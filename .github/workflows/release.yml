@@ -70,7 +70,7 @@ jobs:
           ls -lh android/keystore/release.jks
           keytool -list -keystore android/keystore/release.jks -storepass "$RELEASE_STORE_PASSWORD" | grep -E "sillygirl|SHA-256|SHA256" || true
 
-      - name: Build Standard & System Release APKs
+      - name: Build Standard Release APK
         working-directory: android
         env:
           RELEASE_KEYSTORE_PATH: ${{ github.workspace }}/android/keystore/release.jks
@@ -78,13 +78,10 @@ jobs:
           RELEASE_KEY_ALIAS: sillygirl
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
         run: |
-          ./gradlew :app:assembleStandardRelease :app:assembleSystemRelease \
+          ./gradlew :app:assembleStandardRelease \
             -x lintVitalAnalyzeStandardRelease \
-            -x lintVitalAnalyzeSystemRelease \
             -x lintVitalReportStandardRelease \
-            -x lintVitalReportSystemRelease \
             -x lintVitalStandardRelease \
-            -x lintVitalSystemRelease \
             --build-cache \
             --parallel \
             -Dorg.gradle.java.home="${JAVA_HOME}" \
@@ -104,7 +101,6 @@ jobs:
           TAG="${{ steps.tag.outputs.name }}"
           mkdir -p release-assets
           cp android/app/build/outputs/apk/standard/release/app-standard-release.apk "release-assets/SillyGirl-${TAG}-standard.apk"
-          cp android/app/build/outputs/apk/system/release/app-system-release-unsigned.apk "release-assets/SillyGirl-${TAG}-system-unsigned.apk"
           ls -lh release-assets/
 
       - name: Create GitHub Release
@@ -115,4 +111,3 @@ jobs:
           generate_release_notes: true
           files: |
             release-assets/SillyGirl-${{ steps.tag.outputs.name }}-standard.apk
-            release-assets/SillyGirl-${{ steps.tag.outputs.name }}-system-unsigned.apk
