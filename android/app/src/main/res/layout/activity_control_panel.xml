@@ -273,7 +273,7 @@
                     <ai.sillygirl.ui.HomePixelPetsView
                         android:id="@+id/home_pixel_pets"
                         android:layout_width="match_parent"
-                        android:layout_height="220dp"
+                        android:layout_height="260dp"
                         android:layout_gravity="center_vertical" />
                 </FrameLayout>
 

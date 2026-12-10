@@ -8,16 +8,13 @@ import android.os.Handler
 import android.os.Looper
 import android.util.AttributeSet
 import android.view.View
-import androidx.core.content.ContextCompat
-import androidx.core.graphics.ColorUtils
-import ai.sillygirl.R
 import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * Tiny pixel-art crab that scuttles left and right on the transcript's loading
- * row. It replaces the generic spinner: movement, alternating legs and a raised
- * claw trade places every frame so the row feels alive without being noisy.
+ * Tiny Anthropic Clawd-style pixel crab that scuttles left and right on the
+ * transcript's loading row. Flat blocky head, side arms, shifting dark eyes
+ * and two pairs of stubby alternating legs keep the row alive without noise.
  */
 class PixelCrabView @JvmOverloads constructor(
     context: Context,
@@ -30,18 +27,18 @@ class PixelCrabView @JvmOverloads constructor(
         const val GRID_H = 8
         const val FRAME_MS = 90L
 
-        /** Rows 0-6; row 7 holds the alternating legs. */
+        /** Rows 0-6; row 7 holds the alternating tips of the 4 stubby legs. */
         val BODY = arrayOf(
-            "...##...##...",
-            "....#...#....",
             "..#########..",
-            ".###########.",
-            "##.#######.##",
+            "..#########..",
             "#############",
-            ".###########."
+            "#############",
+            "..#########..",
+            "..#########..",
+            "..#.#...#.#.."
         )
-        val LEGS_A = "..#.#.#.#.#.."
-        val LEGS_B = ".#.#.#.#.#.#."
+        const val LEGS_A = "..#.....#...."
+        const val LEGS_B = "....#.....#.."
     }
 
     private val handler = Handler(Looper.getMainLooper())
@@ -79,10 +76,9 @@ class PixelCrabView @JvmOverloads constructor(
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
         isFocusable = false
         isClickable = false
-        val shell = ContextCompat.getColor(context, R.color.home_tint_orange)
-        shellPaint.color = shell
-        shadePaint.color = ColorUtils.blendARGB(shell, Color.BLACK, 0.22f)
-        eyePaint.color = ColorUtils.blendARGB(shell, Color.BLACK, 0.72f)
+        shellPaint.color = Color.parseColor("#D97757")
+        shadePaint.color = Color.parseColor("#BD5F42")
+        eyePaint.color = Color.parseColor("#1C1917")
     }
 
     override fun onAttachedToWindow() {
@@ -160,38 +156,29 @@ class PixelCrabView @JvmOverloads constructor(
 
         val left = paddingLeft + offsetX
         val top = paddingTop + (height - paddingTop - paddingBottom - GRID_H * cellSize) / 2f
-        val leftClawRaised = legFrame == 0
+        val frameA = legFrame == 0
 
         for (row in BODY.indices) {
             val line = BODY[row]
             for (col in 0 until GRID_W) {
                 if (line[col] != '#') continue
-                // The outer claw lifts on alternating frames.
-                if (row == 4 && ((leftClawRaised && col <= 1) || (!leftClawRaised && col >= 11))) {
-                    continue
-                }
-                val paint = when {
-                    row == 4 && (col <= 1 || col >= 11) -> shadePaint
-                    row == 6 -> shadePaint
-                    else -> shellPaint
-                }
+                val paint = if (row == 5 || row == 6) shadePaint else shellPaint
                 drawCell(canvas, col, row, left, top, paint)
             }
         }
 
-        // Raised claw shares the body's top edge.
-        drawCell(canvas, if (leftClawRaised) 0 else 12, 3, left, top, shadePaint)
-
-        val legs = if (leftClawRaised) LEGS_A else LEGS_B
+        val legs = if (frameA) LEGS_A else LEGS_B
         for (col in 0 until GRID_W) {
             if (legs[col] == '#') drawCell(canvas, col, 7, left, top, shadePaint)
         }
 
-        // Pupils shift toward the running direction so the turn is readable.
-        val leftPupil = if (direction > 0) 4 else 3
-        val rightPupil = if (direction > 0) 9 else 8
-        drawCell(canvas, leftPupil, 0, left, top, eyePaint)
-        drawCell(canvas, rightPupil, 0, left, top, eyePaint)
+        // Classic Clawd dark rectangular eyes (1x2), shifting toward running direction.
+        val leftEye = if (direction > 0) 5 else 3
+        val rightEye = if (direction > 0) 9 else 7
+        drawCell(canvas, leftEye, 1, left, top, eyePaint)
+        drawCell(canvas, leftEye, 2, left, top, eyePaint)
+        drawCell(canvas, rightEye, 1, left, top, eyePaint)
+        drawCell(canvas, rightEye, 2, left, top, eyePaint)
     }
 
     private fun drawCell(canvas: Canvas, col: Int, row: Int, originX: Float, originY: Float, paint: Paint) {

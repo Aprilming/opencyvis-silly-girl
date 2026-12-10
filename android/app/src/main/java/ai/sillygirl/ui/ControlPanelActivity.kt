@@ -1192,7 +1192,7 @@ class ControlPanelActivity : BaseActivity() {
     }
 
     private fun showSoulSwitcher() {
-        scope.launch {
+        scope.launch(Dispatchers.Main) {
             val (souls, activeId) = withContext(Dispatchers.IO) {
                 ai.sillygirl.soul.SoulStore.ensureExists(this@ControlPanelActivity)
                 ai.sillygirl.soul.SoulStore.listSouls(this@ControlPanelActivity) to
@@ -1221,7 +1221,7 @@ class ControlPanelActivity : BaseActivity() {
                     val chosen = souls.getOrNull(which) ?: return@setSingleChoiceItems
                     dialog.dismiss()
                     if (chosen.id == activeId) return@setSingleChoiceItems
-                    scope.launch {
+                    scope.launch(Dispatchers.Main) {
                         withContext(Dispatchers.IO) {
                             ai.sillygirl.soul.SoulStore.selectSoul(this@ControlPanelActivity, chosen.id)
                         }
