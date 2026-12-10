@@ -1505,4 +1505,43 @@
     <string name="pref_battery_optimization_unrestricted">Unrestricted (recommended)</string>
     <string name="pref_battery_optimization_restricted">Optimized — tap to exempt for reliable background startup</string>
     <string name="pref_startup_open_settings_failed">Unable to open system settings</string>
+
+    <!-- About & Updates -->
+    <string name="about_title">About</string>
+    <string name="about_version_format">v%1$s (%2$d)</string>
+    <string name="about_section_update">Software Update</string>
+    <string name="about_section_links">Project &amp; Contact</string>
+    <string name="about_github_title">GitHub Repository</string>
+    <string name="about_homepage_title">Homepage</string>
+    <string name="about_email_title">Contact Email</string>
+    <string name="about_long_press_copy_hint">Tap to open · Long press to copy</string>
+    <string name="about_copied">Copied: %1$s</string>
+    <string name="about_open_link_failed">Unable to open link</string>
+    <string name="pref_check_update_title">Check for Updates</string>
+    <string name="pref_check_update_summary">Check latest release on GitHub</string>
+    <string name="update_checking">Checking for updates…</string>
+    <string name="update_available_title">New Version %1$s</string>
+    <string name="update_available_summary">New version %1$s available</string>
+    <string name="update_version_transition">Current: v%1$s → Latest: v%2$s</string>
+    <string name="update_apk_file">Package: %1$s</string>
+    <string name="update_up_to_date">Already up to date (v%1$s)</string>
+    <string name="update_no_releases">No releases found on GitHub yet</string>
+    <string name="update_now">Update Now</string>
+    <string name="update_later">Later</string>
+    <string name="update_open_github">Open GitHub</string>
+    <string name="update_retry">Retry</string>
+    <string name="update_check_failed_title">Update Check Failed</string>
+    <string name="update_check_failed_message">Could not reach GitHub Releases:\n%1$s</string>
+    <string name="update_downloading_title">Downloading Update</string>
+    <string name="update_downloading_prepare">Connecting…</string>
+    <string name="update_downloading_progress">%1$d%% (%2$s / %3$s)</string>
+    <string name="update_downloading_unknown_total">Downloaded %1$s…</string>
+    <string name="update_download_cancelled">Download cancelled</string>
+    <string name="update_download_failed_title">Download Failed</string>
+    <string name="update_download_failed_message">Failed to download APK:\n%1$s</string>
+    <string name="update_install_permission_title">Allow App Installs</string>
+    <string name="update_install_permission_message">Please allow Silly Girl to install apps from this source in system settings, then return to complete the update.</string>
+    <string name="update_install_permission_grant">Open Settings</string>
+    <string name="update_install_failed">Unable to start APK installer</string>
+    <string name="update_install_failed_detail">Unable to start APK installer: %1$s</string>
 </resources>

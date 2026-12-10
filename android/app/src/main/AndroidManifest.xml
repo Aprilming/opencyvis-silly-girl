@@ -27,6 +27,7 @@
     <!-- Let the user exempt us from battery optimization so aggressive OEM freezers
          (e.g. ColorOS HansManager) are less likely to suspend the pairing service -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- Mount External Folders binds an on-device folder into the sandbox at
          /var/sillygirl/mounts/<name>. PRoot needs a real host path, which
@@ -319,6 +320,12 @@
             android:theme="@style/Theme.SillyGirl.Settings" />
 
         <activity
+            android:name=".ui.AboutActivity"
+            android:exported="false"
+            android:label="@string/about_title"
+            android:theme="@style/Theme.SillyGirl.Settings" />
+
+        <activity
             android:name=".sandbox.SandboxSettingsActivity"
             android:exported="false"
             android:label="@string/rootfs_management_title"
@@ -437,6 +444,16 @@
             android:name=".backend.BinderExchangeProvider"
             android:authorities="${applicationId}.binder_exchange"
             android:exported="true" />
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
 
         <service
             android:name=".backend.AdbPairingService"

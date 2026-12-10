@@ -48,6 +48,7 @@ data class WebDisplayInfo(
     val agentState: String,
     val displayState: String,
     val maxFps: Int = 60,
+    val screenOn: Boolean = true,
 )
 
 /** One captured JPEG plus the VD frame generation it came from (null if unknown). */
@@ -371,7 +372,7 @@ class WebRemoteServer(
                 }
 
                 val info = bridge.displayInfo()
-                val signature = "${info.displayId}/${info.width}x${info.height}/${info.agentState}/${info.displayState}/${info.maxFps}"
+                val signature = "${info.displayId}/${info.width}x${info.height}/${info.agentState}/${info.displayState}/${info.maxFps}/${info.screenOn}"
                 if (signature != lastSignature) {
                     lastSignature = signature
                     for (client in clients) client.sendState()
@@ -639,6 +640,7 @@ class WebRemoteServer(
                     .put("control", control)
                     .put("maxFps", info.maxFps)
                     .put("fps", effective)
+                    .put("screenOn", info.screenOn)
             )
         }
 
@@ -839,6 +841,7 @@ class WebRemoteServer(
                     for (client in clients) client.sendFps(applied)
                 }
                 "control" -> setControl(message.optBoolean("enabled", false))
+                "wake_takeover" -> handleWakeAndTakeover()
                 "destroy_display" -> {
                     val error = bridge.destroyVirtualDisplay()
                     if (error != null) {
@@ -905,6 +908,27 @@ class WebRemoteServer(
             }
             bridge.setControlActive(enabled)
             sendJson(JSONObject().put("t", "control").put("enabled", enabled))
+            sendState()
+        }
+
+        private fun handleWakeAndTakeover() {
+            val info = bridge.displayInfo()
+            val wasControl = control
+            if (!control) {
+                setControl(true)
+            }
+            var woke = false
+            if (!info.screenOn) {
+                woke = bridge.injectKey("power")
+                forceNextFrame = true
+            }
+            sendJson(
+                JSONObject()
+                    .put("t", "wake_takeover")
+                    .put("woke", woke)
+                    .put("control", control)
+                    .put("tookOver", !wasControl && control)
+            )
             sendState()
         }
 

@@ -295,6 +295,7 @@
   let hasFrame = false;
   let hasDisplay = false;
   let displayDestroyed = false;
+  let screenOn = true;
 
   const ICON_TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
   const ICON_ADD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
@@ -408,6 +409,8 @@
       ws = null;
       connected = false;
       control = false;
+      screenOn = true;
+      resetWakeTap();
       updateControl();
       hideCompose();
       toggleInputMenu(false);
@@ -448,6 +451,15 @@
     if (message.t === 'state') {
       control = !!message.control;
       updateControl();
+      if (typeof message.screenOn === 'boolean') {
+        screenOn = message.screenOn;
+        if (screenOn) {
+          resetWakeTap();
+        } else if (pointerDown) {
+          pointerDown = false;
+          pointerId = null;
+        }
+      }
       if (typeof message.maxFps === 'number') {
         maxFps = message.maxFps;
       }
@@ -507,6 +519,14 @@
         targetFps = parseFps(message.fps);
         storage.set('oc_web_fps', String(targetFps));
         updateFpsUi();
+      }
+    } else if (message.t === 'wake_takeover') {
+      if (typeof message.control === 'boolean') {
+        control = message.control;
+        updateControl();
+      }
+      if (message.woke) {
+        toast(message.tookOver ? '已亮屏并接管虚拟桌面' : '已点亮屏幕');
       }
     } else if (message.t === 'ime') {
       toast(message.message || (message.shown ? '已呼出安卓系统键盘' : '未能呼出安卓系统键盘'));
@@ -822,7 +842,65 @@
     };
   }
 
+  let wakeTapDown = null;
+  let lastWakeTap = null;
+  let lastWakeSentAt = 0;
+
+  function resetWakeTap() {
+    wakeTapDown = null;
+    lastWakeTap = null;
+  }
+
+  stage.addEventListener('pointerdown', (event) => {
+    if (!connected || screenOn) return;
+    if (event.button !== undefined && event.button !== 0) return;
+    event.preventDefault();
+    wakeTapDown = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      time: Date.now(),
+    };
+  });
+
+  stage.addEventListener('pointerup', (event) => {
+    if (!wakeTapDown || event.pointerId !== wakeTapDown.id) return;
+    const down = wakeTapDown;
+    wakeTapDown = null;
+    if (!connected || screenOn) {
+      lastWakeTap = null;
+      return;
+    }
+    const now = Date.now();
+    const moveDist = Math.hypot(event.clientX - down.x, event.clientY - down.y);
+    if (moveDist > 24 || now - down.time > 350) {
+      lastWakeTap = null;
+      return;
+    }
+    if (lastWakeTap) {
+      const tapDist = Math.hypot(event.clientX - lastWakeTap.x, event.clientY - lastWakeTap.y);
+      if (now - lastWakeTap.time <= 350 && tapDist <= 40) {
+        lastWakeTap = null;
+        if (now - lastWakeSentAt >= 600) {
+          lastWakeSentAt = now;
+          if (safeSend({ t: 'wake_takeover' })) {
+            toast('正在亮屏并接管…');
+          }
+        }
+        return;
+      }
+    }
+    lastWakeTap = { x: event.clientX, y: event.clientY, time: now };
+  });
+
+  stage.addEventListener('pointercancel', (event) => {
+    if (wakeTapDown && event.pointerId === wakeTapDown.id) {
+      wakeTapDown = null;
+    }
+  });
+
   canvas.addEventListener('pointerdown', (event) => {
+    if (connected && !screenOn) return;
     if (!control) {
       toast('请先点击“远控”');
       return;

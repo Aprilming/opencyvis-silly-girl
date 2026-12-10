@@ -93,7 +93,7 @@ Offload heavy repository analysis, software engineering, and deep research to a 
 
 ### 5. Remote IM & Web Remote Control
 - **IM Control**: Control your phone remotely from **Feishu**, **Telegram**, or **QQ** — send tasks, receive screenshots and progress updates, answer follow-up questions, and monitor/reconnect channels from Settings. See [docs/remote-im-usage.md](docs/remote-im-usage.md).
-- **Web Remote & FRP**: View and interact with the virtual display from any browser on your LAN or over the internet via the built-in FRP client.
+- **Web Remote & FRP**: View and interact with the virtual display from any browser on your LAN, over a VPN (e.g., OpenVPN), or over the internet via the built-in FRP client. See [docs/web-remote-frp.md](docs/web-remote-frp.md).
 
 ### 6. Voice, Routines, Soul & Personalization
 - **On-Device Voice Input**: Offline streaming ASR powered by [Sherpa-ONNX](https://github.com/k2-fsa/sherpa-onnx) with an in-app model downloader.
@@ -180,6 +180,7 @@ For AOSP integration and platform signing, see [android/README-AOSP.md](android/
 - [Architecture Overview](docs/architecture.md)
 - [On-Device Linux Sandbox](docs/linux-sandbox.md)
 - [Remote ACP Delegation (VPS)](docs/remote-acp-vps.md)
+- [Web Remote & FRP Deployment](docs/web-remote-frp.md)
 - [Remote IM Control (Feishu / Telegram / QQ)](docs/remote-im-usage.md)
 - [Model Benchmarks](docs/model-benchmarks.md)
 - [AOSP System App Integration](android/README-AOSP.md)

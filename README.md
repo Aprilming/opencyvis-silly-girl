@@ -93,7 +93,7 @@
 
 ### 5. IM 远程控制与 Web 远程桌面
 - **IM 远程控制**：通过 **飞书**、**Telegram** 或 **QQ** 机器人远程下发任务、接收进度与截图、回答追问，并在设置页实时查看连接状态与一键重连。详见 [docs/remote-im-usage.md](docs/remote-im-usage.md)。
-- **Web 远程桌面 & FRP**：在局域网浏览器或通过内置 FRP 内网穿透公网实时查看并操控虚拟桌面。
+- **Web 远程桌面 & FRP**：在局域网浏览器、异地组网（如 OpenVPN）或通过内置 FRP 内网穿透公网实时查看并操控虚拟桌面。详见 [docs/web-remote-frp.md](docs/web-remote-frp.md)。
 
 ### 6. 离线语音、例行任务、人设与个性化
 - **设备端语音输入**：集成 [Sherpa-ONNX](https://github.com/k2-fsa/sherpa-onnx) 流式端侧语音识别，内置 ASR 模型下载器，全程本地识别。
@@ -180,6 +180,7 @@ AOSP 集成与平台签名说明见 [android/README-AOSP.md](android/README-AOSP
 - [系统架构](docs/architecture.md)
 - [设备端 Linux 沙盒](docs/linux-sandbox.md)
 - [远端 ACP 部署指南（VPS）](docs/remote-acp-vps.md)
+- [Web 远程桌面与 FRP 部署指南](docs/web-remote-frp.md)
 - [IM 远程控制使用说明（飞书 / Telegram / QQ）](docs/remote-im-usage.md)
 - [模型评测报告](docs/model-benchmarks.md)
 - [AOSP 系统应用集成](android/README-AOSP.md)

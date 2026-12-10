@@ -845,10 +845,17 @@
 
         <Preference
             android:icon="@drawable/ic_settings_info"
-            android:key="version_info"
-            android:title="@string/pref_version_title"
-            android:selectable="false"
-            android:summary="1.0" />
+            style="@style/Preference.SillyGirl.Nav"
+            android:key="about_app"
+            android:title="@string/about_title"
+            android:summary="v1.0" />
+
+        <Preference
+            android:icon="@drawable/ic_download"
+            style="@style/Preference.SillyGirl.Nav"
+            android:key="check_update"
+            android:title="@string/pref_check_update_title"
+            android:summary="@string/pref_check_update_summary" />
 
     </PreferenceCategory>
 

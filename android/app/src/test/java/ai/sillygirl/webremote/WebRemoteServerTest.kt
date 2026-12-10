@@ -50,6 +50,11 @@ class WebRemoteServerTest {
         @Volatile
         var imeRequestCount: Int = 0
 
+        @Volatile
+        var screenOn: Boolean = true
+
+        val injectedKeys = java.util.concurrent.CopyOnWriteArrayList<String>()
+
         override fun displayInfo() = WebDisplayInfo(
             displayId = if (displayAlive) 7 else -1,
             width = if (displayAlive) 1080 else 0,
@@ -57,6 +62,7 @@ class WebRemoteServerTest {
             agentState = "running",
             displayState = "CHAT",
             maxFps = maxFps,
+            screenOn = screenOn,
         )
 
         override fun destroyVirtualDisplay(): String? {
@@ -73,7 +79,13 @@ class WebRemoteServerTest {
         override fun captureFrame(maxWidth: Int, quality: Int): WebCapturedFrame? =
             frame?.let { WebCapturedFrame(it, generation) }
         override fun injectTouch(action: Int, x: Float, y: Float, downTime: Long): Boolean = true
-        override fun injectKey(name: String): Boolean = true
+        override fun injectKey(name: String): Boolean {
+            injectedKeys.add(name)
+            if (name == "power") {
+                screenOn = !screenOn
+            }
+            return true
+        }
         override suspend fun injectText(text: String): Boolean = true
         override suspend fun showSystemKeyboard(): Pair<Boolean, String> {
             imeRequestCount++
@@ -401,6 +413,63 @@ class WebRemoteServerTest {
         ws.send("""{"t":"ping"}""")
         assertNotNull(awaitMessage(messages) { it.contains("\"t\":\"pong\"") })
         assertEquals(1, bridge.imeRequestCount)
+
+        ws.close(1000, "done")
+        client.dispatcher.executorService.shutdown()
+        client.connectionPool.evictAll()
+    }
+
+    @Test
+    fun `wake_takeover wakes screen and takes control when screen is off, and is idempotent when already on`() {
+        val bridge = FakeBridge()
+        bridge.screenOn = false
+        val port = startServer(bridge)
+        val client = OkHttpClient.Builder()
+            .readTimeout(0, TimeUnit.MILLISECONDS)
+            .build()
+        val messages = LinkedBlockingQueue<String>()
+
+        val ws = client.newWebSocket(
+            Request.Builder().url("ws://127.0.0.1:$port/ws?token=$TOKEN").build(),
+            object : WebSocketListener() {
+                override fun onMessage(webSocket: WebSocket, text: String) {
+                    messages.offer(text)
+                }
+            }
+        )
+        ws.send("""{"t":"hello"}""")
+        val initialState = awaitMessage(messages) { it.contains("\"t\":\"state\"") }
+        assertNotNull(initialState)
+        assertTrue("state should include screenOn=false: $initialState", initialState!!.contains("\"screenOn\":false"))
+
+        // Release control first so we verify wake_takeover re-acquires control.
+        ws.send("""{"t":"control","enabled":false}""")
+        assertNotNull(awaitMessage(messages) { it.contains("\"t\":\"control\"") && it.contains("\"enabled\":false") })
+        assertEquals(false, bridge.controlEnabled)
+
+        ws.send("""{"t":"wake_takeover"}""")
+        val wakeReply = awaitMessage(messages) { it.contains("\"t\":\"wake_takeover\"") }
+        assertNotNull("expected wake_takeover reply", wakeReply)
+        assertTrue("reply should report woke=true: $wakeReply", wakeReply!!.contains("\"woke\":true"))
+        assertTrue("reply should report control=true: $wakeReply", wakeReply.contains("\"control\":true"))
+        assertTrue("reply should report tookOver=true: $wakeReply", wakeReply.contains("\"tookOver\":true"))
+        assertEquals(true, bridge.controlEnabled)
+        assertEquals(true, bridge.screenOn)
+        assertEquals(listOf("power"), bridge.injectedKeys.toList())
+
+        val awakeState = awaitMessage(messages) {
+            it.contains("\"t\":\"state\"") && it.contains("\"screenOn\":true")
+        }
+        assertNotNull("state should update to screenOn=true", awakeState)
+
+        // Calling wake_takeover again while screen is already on should NOT press power again.
+        ws.send("""{"t":"wake_takeover"}""")
+        val secondReply = awaitMessage(messages) {
+            it.contains("\"t\":\"wake_takeover\"") && it.contains("\"woke\":false")
+        }
+        assertNotNull("second wake_takeover should not press power", secondReply)
+        assertEquals(listOf("power"), bridge.injectedKeys.toList())
+        assertEquals(true, bridge.screenOn)
 
         ws.close(1000, "done")
         client.dispatcher.executorService.shutdown()

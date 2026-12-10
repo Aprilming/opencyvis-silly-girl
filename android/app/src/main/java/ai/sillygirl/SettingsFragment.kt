@@ -44,10 +44,13 @@ import ai.sillygirl.remoteim.ImPairingManager
 import ai.sillygirl.remoteim.RemoteImControlService
 import ai.sillygirl.remoteim.feishu.FeishuRegistrationApi
 import ai.sillygirl.remoteim.qq.QqChannel
+import ai.sillygirl.ui.AboutActivity
 import ai.sillygirl.ui.AiProfilesActivity
 import ai.sillygirl.ui.MemoryActivity
 import ai.sillygirl.ui.SoulSettingsActivity
 import ai.sillygirl.ui.SubAgentsActivity
+import ai.sillygirl.update.AppUpdateManager
+import ai.sillygirl.update.UpdateDialogController
 import ai.sillygirl.webremote.FrpClientManager
 import ai.sillygirl.webremote.FrpConfig
 import ai.sillygirl.webremote.FrpConnectivityTester
@@ -86,6 +89,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
     private var telegramCountdownJob: Job? = null
     private var qrPollingJob: Job? = null
     private var manualConfigVisible = false
+    private var updateController: UpdateDialogController? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -1955,17 +1959,26 @@ class SettingsFragment : PreferenceFragmentCompat() {
             .show()
     }
 
-    // --- Version info ---
+    // --- About & Update ---
 
     private fun setupVersionInfo() {
-        val pref = findPreference<Preference>("version_info") ?: return
-        try {
-            val info = requireContext().packageManager.getPackageInfo(
-                requireContext().packageName, 0
-            )
-            pref.summary = "v${info.versionName}"
-        } catch (_: Exception) {
-            pref.summary = "1.0"
+        val aboutPref = findPreference<Preference>("about_app")
+        aboutPref?.summary = "v${AppUpdateManager.currentVersionName(requireContext())}"
+        aboutPref?.onPreferenceClickListener = Preference.OnPreferenceClickListener {
+            startActivity(Intent(requireContext(), AboutActivity::class.java))
+            true
+        }
+
+        val updatePref = findPreference<Preference>("check_update")
+        updatePref?.onPreferenceClickListener = Preference.OnPreferenceClickListener {
+            val controller = updateController
+                ?: UpdateDialogController(requireActivity(), scope).also { updateController = it }
+            controller.checkForUpdate(showCheckingDialog = true) { _, summary ->
+                if (isAdded) {
+                    updatePref.summary = summary ?: getString(R.string.pref_check_update_summary)
+                }
+            }
+            true
         }
     }
 
@@ -1994,6 +2007,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         refreshDebugLogsSummary()
         refreshAcpSummary()
         refreshBatteryOptimizationStatus()
+        updateController?.resumePendingInstallIfPermitted()
     }
 
     private fun setupStartupPreferences() {
@@ -2226,6 +2240,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
     }
 
     override fun onDestroy() {
+        updateController?.cancel()
         qrPollingJob?.cancel()
         scope.cancel()
         super.onDestroy()

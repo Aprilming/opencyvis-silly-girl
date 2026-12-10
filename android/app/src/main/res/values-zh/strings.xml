@@ -1461,4 +1461,43 @@
     <string name="pref_battery_optimization_unrestricted">已忽略电池优化（推荐）</string>
     <string name="pref_battery_optimization_restricted">受电池优化限制 — 点击设为不受限制以确保稳定自启</string>
     <string name="pref_startup_open_settings_failed">无法打开系统设置</string>
+
+    <!-- About & Updates -->
+    <string name="about_title">关于</string>
+    <string name="about_version_format">v%1$s (%2$d)</string>
+    <string name="about_section_update">软件更新</string>
+    <string name="about_section_links">项目与联系方式</string>
+    <string name="about_github_title">GitHub 仓库</string>
+    <string name="about_homepage_title">个人主页</string>
+    <string name="about_email_title">联系邮箱</string>
+    <string name="about_long_press_copy_hint">点击打开 · 长按可复制</string>
+    <string name="about_copied">已复制：%1$s</string>
+    <string name="about_open_link_failed">无法打开链接</string>
+    <string name="pref_check_update_title">检查更新</string>
+    <string name="pref_check_update_summary">在 GitHub 上检测最新版本</string>
+    <string name="update_checking">正在检查更新…</string>
+    <string name="update_available_title">发现新版本 %1$s</string>
+    <string name="update_available_summary">发现新版本 %1$s</string>
+    <string name="update_version_transition">当前版本：v%1$s → 最新版本：v%2$s</string>
+    <string name="update_apk_file">安装包：%1$s</string>
+    <string name="update_up_to_date">当前已是最新版本 (v%1$s)</string>
+    <string name="update_no_releases">GitHub 暂未发布任何版本</string>
+    <string name="update_now">立即更新</string>
+    <string name="update_later">稍后再说</string>
+    <string name="update_open_github">前往 GitHub</string>
+    <string name="update_retry">重试</string>
+    <string name="update_check_failed_title">检查更新失败</string>
+    <string name="update_check_failed_message">无法获取 GitHub 发布信息：\n%1$s</string>
+    <string name="update_downloading_title">正在下载更新</string>
+    <string name="update_downloading_prepare">正在连接…</string>
+    <string name="update_downloading_progress">%1$d%%（%2$s / %3$s）</string>
+    <string name="update_downloading_unknown_total">已下载 %1$s…</string>
+    <string name="update_download_cancelled">已取消下载</string>
+    <string name="update_download_failed_title">下载失败</string>
+    <string name="update_download_failed_message">安装包下载失败：\n%1$s</string>
+    <string name="update_install_permission_title">需要安装权限</string>
+    <string name="update_install_permission_message">请在系统设置中允许 Silly Girl 安装未知应用，授权后返回即可自动继续安装更新。</string>
+    <string name="update_install_permission_grant">前往设置</string>
+    <string name="update_install_failed">无法启动安装程序</string>
+    <string name="update_install_failed_detail">无法启动安装程序：%1$s</string>
 </resources>

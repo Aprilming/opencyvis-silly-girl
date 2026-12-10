@@ -6,9 +6,12 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
 import android.graphics.Bitmap
 import android.graphics.Point
 import android.hardware.display.DisplayManager
@@ -268,6 +271,23 @@ class AgentService : Service() {
     @Volatile private var lastWebTapX = -1f
     @Volatile private var lastWebTapY = -1f
     @Volatile private var lastWebTapDisplayId = -1
+    @Volatile private var isScreenInteractive = true
+    private var screenStateReceiverRegistered = false
+
+    private val screenStateReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            when (intent?.action) {
+                Intent.ACTION_SCREEN_ON -> isScreenInteractive = true
+                Intent.ACTION_SCREEN_OFF -> isScreenInteractive = false
+            }
+        }
+    }
+
+    private fun queryScreenInteractive(): Boolean {
+        return runCatching {
+            getSystemService(PowerManager::class.java)?.isInteractive
+        }.getOrNull() ?: true
+    }
 
     /**
      * True when the current virtual display was created on demand for the web
@@ -295,6 +315,7 @@ class AgentService : Service() {
                 agentState = agentStateName(),
                 displayState = displayState.name,
                 maxFps = resolveWebRemoteMaxFps(vdm, displayId),
+                screenOn = isScreenInteractive,
             )
         }
 
@@ -365,23 +386,27 @@ class AgentService : Service() {
         }
 
         override fun injectKey(name: String): Boolean {
-            val vdm = virtualDisplayManager ?: return false
             val b = backend ?: return false
-            val displayId = vdm.displayId
-            if (displayId < 0) return false
+            val vdm = virtualDisplayManager
+            val displayId = vdm?.displayId ?: -1
             val normalized = name.lowercase()
-            if (normalized == "home" && launchConfiguredDefaultApp(displayId, b)) {
+            if (normalized == "home" && displayId >= 0 && launchConfiguredDefaultApp(displayId, b)) {
                 return true
             }
             val keyCode = WEB_KEY_MAP[normalized] ?: return false
+            val targetDisplayId = when {
+                displayId >= 0 -> displayId
+                normalized == "power" -> Display.DEFAULT_DISPLAY
+                else -> return false
+            }
             return try {
                 b.injectKeyEvent(
                     KeyEvent.ACTION_DOWN, keyCode, 0, 0,
-                    displayId, INJECT_MODE_WAIT_FOR_FINISH
+                    targetDisplayId, INJECT_MODE_WAIT_FOR_FINISH
                 )
                 b.injectKeyEvent(
                     KeyEvent.ACTION_UP, keyCode, 0, 0,
-                    displayId, INJECT_MODE_WAIT_FOR_FINISH
+                    targetDisplayId, INJECT_MODE_WAIT_FOR_FINISH
                 )
                 true
             } catch (e: Exception) {
@@ -663,6 +688,22 @@ class AgentService : Service() {
     override fun onCreate() {
         super.onCreate()
         App.agentService = this
+        isScreenInteractive = queryScreenInteractive()
+        runCatching {
+            val filter = IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_SCREEN_OFF)
+            }
+            ContextCompat.registerReceiver(
+                this,
+                screenStateReceiver,
+                filter,
+                ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+            screenStateReceiverRegistered = true
+        }.onFailure { e ->
+            Log.w(TAG, "Failed to register screen state receiver: ${e.message}")
+        }
         config = ConfigRepository(this)
         // Auto-apply active profile to ensure config values match saved profile
         val activeProfile = config.activeProfileName
@@ -764,6 +805,10 @@ class AgentService : Service() {
 
     override fun onDestroy() {
         App.agentService = null
+        if (screenStateReceiverRegistered) {
+            runCatching { unregisterReceiver(screenStateReceiver) }
+            screenStateReceiverRegistered = false
+        }
         stopWebRemote()
         if (::browserMcpServer.isInitialized) {
             runCatching { browserMcpServer.stop() }
