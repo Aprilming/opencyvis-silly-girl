@@ -94,6 +94,8 @@
 ### 5. IM 远程控制与 Web 远程桌面
 - **IM 远程控制**：通过 **飞书**、**Telegram** 或 **QQ** 机器人远程下发任务、接收进度与截图、回答追问，并在设置页实时查看连接状态与一键重连。详见 [docs/remote-im-usage.md](docs/remote-im-usage.md)。
 - **Web 远程桌面 & FRP**：在局域网浏览器、异地组网（如 OpenVPN）或通过内置 FRP 内网穿透公网实时查看并操控虚拟桌面。详见 [docs/web-remote-frp.md](docs/web-remote-frp.md)。
+  - **🔒 密码防爆破保护**：Web 远程桌面密码 / 访问令牌**连续输入错误 5 次后会自动关闭远程桌面**，防止公网暴露时的暴力破解。
+  - **🤖 支持 AI 自主开关与管理**：**AI 具备直接操作 Web 远程桌面与 FRP 的能力**——你可以直接在对话中（或通过飞书 / Telegram / QQ 远程 IM）让 AI 按需开启/关闭远程桌面、启停 FRP 内网穿透并发送访问地址，用完即关，安全又省心。
 
 ### 6. 离线语音、例行任务、人设与个性化
 - **设备端语音输入**：集成 [Sherpa-ONNX](https://github.com/k2-fsa/sherpa-onnx) 流式端侧语音识别，内置 ASR 模型下载器，全程本地识别。

@@ -94,6 +94,8 @@ Offload heavy repository analysis, software engineering, and deep research to a 
 ### 5. Remote IM & Web Remote Control
 - **IM Control**: Control your phone remotely from **Feishu**, **Telegram**, or **QQ** — send tasks, receive screenshots and progress updates, answer follow-up questions, and monitor/reconnect channels from Settings. See [docs/remote-im-usage.md](docs/remote-im-usage.md).
 - **Web Remote & FRP**: View and interact with the virtual display from any browser on your LAN, over a VPN (e.g., OpenVPN), or over the internet via the built-in FRP client. See [docs/web-remote-frp.md](docs/web-remote-frp.md).
+  - **🔒 Brute-Force Protection**: Entering the wrong Web Remote password/token **5 times automatically shuts down the remote desktop** to protect your device.
+  - **🤖 AI-Managed Remote Desktop & FRP**: **The AI agent can directly control Web Remote Desktop and FRP** — simply ask the AI (in-app or via Feishu / Telegram / QQ) to turn on/off the remote desktop, start/stop FRP tunneling, and share the access link on demand.
 
 ### 6. Voice, Routines, Soul & Personalization
 - **On-Device Voice Input**: Offline streaming ASR powered by [Sherpa-ONNX](https://github.com/k2-fsa/sherpa-onnx) with an in-app model downloader.
