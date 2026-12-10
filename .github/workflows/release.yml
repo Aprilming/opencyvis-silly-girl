@@ -45,6 +45,7 @@ jobs:
         working-directory: android
         run: |
           ./gradlew :app:assembleStandardRelease :app:assembleSystemRelease \
+            -Dorg.gradle.java.home="${JAVA_HOME}" \
             -Dorg.gradle.jvmargs="-Xmx4096m -Dfile.encoding=UTF-8"
 
       - name: Prepare release artifacts
