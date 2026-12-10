@@ -1062,7 +1062,7 @@
     <string name="sandbox_reinstall">创建 / 重新安装虚拟机</string>
     <string name="sandbox_variant_title">选择虚拟机类型</string>
     <string name="sandbox_variant_minimal_option">不含基础环境 — 仅 Alpine + apk（约 8 MB）</string>
-    <string name="sandbox_variant_full_option">包含基础环境 — Python、Node.js、Git、GCC、Vim 等（约 415 MB）</string>
+    <string name="sandbox_variant_full_option">包含基础环境 — Python、Node.js、Git、GCC、Vim 等（从 GitHub 下载约 133 MB）</string>
     <string name="sandbox_variant_minimal_label">精简版</string>
     <string name="sandbox_variant_full_label">开发版</string>
     <string name="sandbox_status_installed_variant">已安装 · %1$s</string>
@@ -1077,6 +1077,8 @@
     <string name="sandbox_reset_keep_confirm_title">重置并保留 /root？</string>
     <string name="sandbox_reset_keep_confirm_message">根文件系统会重新安装，/root 中的文件会先备份再恢复。</string>
     <string name="sandbox_state_preparing">准备中…</string>
+    <string name="sandbox_state_downloading">正在从 GitHub 下载基础环境… %1$d%%（%2$s / %3$s）</string>
+    <string name="sandbox_state_downloading_indeterminate">正在从 GitHub 下载基础环境…</string>
     <string name="sandbox_state_extracting">正在解压根文件系统… %1$d%%</string>
     <string name="sandbox_state_finalizing">收尾中…</string>
     <string name="sandbox_state_failed">安装失败：%1$s</string>

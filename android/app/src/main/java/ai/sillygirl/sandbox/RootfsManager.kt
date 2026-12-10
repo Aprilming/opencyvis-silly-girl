@@ -9,24 +9,36 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
 import java.io.FilterInputStream
+import java.io.IOException
 import java.io.InputStream
 import java.nio.charset.Charset
+import java.util.concurrent.TimeUnit
 import java.util.zip.GZIPInputStream
 
 /**
- * Observable state for rootfs installation. Mirrors the conceptual iOS
- * `downloadRootfs(progress:)` contract: discrete phases with a 0..1 fraction
- * during the long-running extract step. Neither platform actually downloads
- * the rootfs from the network today — it ships bundled as an asset — so
- * "progress" tracks asset-stream consumption (compressed bytes) instead of
- * HTTP transfer. The fraction semantics are identical from the UI's viewpoint.
+ * Observable state for rootfs installation.
+ *
+ * [MINIMAL] ships bundled in APK assets (offline). [FULL] checks APK assets
+ * first, then a cached archive in [Context.getCacheDir], and otherwise
+ * downloads `alpine-minirootfs-full.tgz` from GitHub Releases while emitting
+ * [Downloading] progress before [Extracting].
  */
 sealed class RootfsInstallState {
     object Idle : RootfsInstallState()
     object Preparing : RootfsInstallState()
-    /** progress in 0f..1f, based on compressed asset bytes consumed. */
+    /** progress in 0f..1f (or 0f when totalBytes <= 0). */
+    data class Downloading(
+        val progress: Float,
+        val downloadedBytes: Long = 0L,
+        val totalBytes: Long = 0L,
+    ) : RootfsInstallState()
+    /** progress in 0f..1f, based on compressed archive bytes consumed. */
     data class Extracting(val progress: Float) : RootfsInstallState()
     object Finalizing : RootfsInstallState()
     object Installed : RootfsInstallState()
@@ -36,9 +48,9 @@ sealed class RootfsInstallState {
 /**
  * Which rootfs image is installed.
  *
- * [MINIMAL] is the stock Alpine minirootfs (BusyBox + apk only). [FULL] adds
- * the development toolchain (Python, Node.js, Git, GCC/G++, Vim, curl, ...).
- * Both are bundled in the APK so creation works offline.
+ * [MINIMAL] is the stock Alpine minirootfs (BusyBox + apk only, bundled offline).
+ * [FULL] adds the development toolchain (Python, Node.js, Git, GCC/G++, Vim, curl, ...),
+ * downloaded on demand from GitHub Releases when not bundled in APK assets.
  */
 enum class RootfsVariant(val id: String) {
     MINIMAL("minimal"),
@@ -46,7 +58,7 @@ enum class RootfsVariant(val id: String) {
 
     companion object {
         /** Used when the caller (agent/terminal) boots before the user chose. */
-        val DEFAULT = FULL
+        val DEFAULT = MINIMAL
 
         fun fromId(value: String?): RootfsVariant? = when (value?.trim()?.lowercase()) {
             "minimal" -> MINIMAL
@@ -124,9 +136,9 @@ class RootfsManager private constructor(private val context: Context) {
             }
             rootfsDir.mkdirs()
 
-            // Extract rootfs from assets. Both variants ship as ".tgz" so
-            // AAPT leaves the gzip bytes intact. Legacy names are accepted for
-            // builds made before the variant split.
+            // Extract rootfs from bundled assets when present; for FULL builds
+            // where the large archive is not bundled in the APK, download it
+            // from GitHub Releases (reusing a previously cached download if present).
             val candidates = when (variant) {
                 RootfsVariant.MINIMAL -> listOf(ROOTFS_ASSET_MINIMAL)
                 RootfsVariant.FULL -> listOf(
@@ -135,32 +147,32 @@ class RootfsManager private constructor(private val context: Context) {
             }
             val assetName = candidates.firstOrNull { name ->
                 runCatching { context.assets.open(name).close() }.isSuccess
-            } ?: throw IllegalStateException("Rootfs asset for $variant is missing")
+            }
 
-            // Asset size for progress calculation — compressed length (for .gz)
-            // or uncompressed length (for .tar). openFd() fails for 0-length
-            // assets on some devices; fall back to 0 which disables progress.
-            val assetTotal: Long = try {
-                context.assets.openFd(assetName).use { it.length }
-            } catch (_: Exception) { 0L }
+            if (assetName != null) {
+                val assetTotal: Long = try {
+                    context.assets.openFd(assetName).use { it.length }
+                } catch (_: Exception) { 0L }
 
-            // Emit an initial 0% so the UI flips from Preparing → progress bar.
-            _installState.value = RootfsInstallState.Extracting(0f)
+                _installState.value = RootfsInstallState.Extracting(0f)
 
-            context.assets.open(assetName).use { rawAsset ->
-                // Wrap the ASSET stream (not the gzip stream) so progress tracks
-                // compressed bytes consumed — monotonic and matches the size we
-                // have a total for. Throttle updates to avoid flooding the StateFlow.
-                val progressStream = ProgressInputStream(rawAsset, assetTotal) { fraction ->
-                    _installState.value = RootfsInstallState.Extracting(fraction)
+                context.assets.open(assetName).use { rawAsset ->
+                    extractArchiveStream(rawAsset, assetTotal, isGzip = assetName.endsWith(".gz") || assetName.endsWith(".tgz"))
                 }
-                if (assetName.endsWith(".gz") || assetName.endsWith(".tgz")) {
-                    GZIPInputStream(progressStream).use { gzipStream ->
-                        extractTar(gzipStream, rootfsDir)
+            } else if (variant == RootfsVariant.FULL) {
+                val cachedArchive = ensureFullRootfsDownloaded()
+                _installState.value = RootfsInstallState.Extracting(0f)
+                try {
+                    FileInputStream(cachedArchive).use { fis ->
+                        extractArchiveStream(fis, cachedArchive.length(), isGzip = true)
                     }
-                } else {
-                    extractTar(progressStream, rootfsDir)
+                } catch (t: Throwable) {
+                    // If the cached download was corrupted/truncated, remove it so the next retry re-downloads.
+                    cachedArchive.delete()
+                    throw t
                 }
+            } else {
+                throw IllegalStateException("Rootfs asset for $variant is missing")
             }
 
             _installState.value = RootfsInstallState.Finalizing
@@ -195,6 +207,108 @@ class RootfsManager private constructor(private val context: Context) {
         } catch (t: Throwable) {
             Log.e(TAG, "Rootfs installation failed", t)
             _installState.value = RootfsInstallState.Failed(t.message ?: t.javaClass.simpleName)
+            throw t
+        }
+    }
+
+    private fun extractArchiveStream(rawStream: InputStream, totalBytes: Long, isGzip: Boolean) {
+        val progressStream = ProgressInputStream(rawStream, totalBytes) { fraction ->
+            _installState.value = RootfsInstallState.Extracting(fraction)
+        }
+        if (isGzip) {
+            GZIPInputStream(progressStream).use { gzipStream ->
+                extractTar(gzipStream, rootfsDir)
+            }
+        } else {
+            extractTar(progressStream, rootfsDir)
+        }
+    }
+
+    /**
+     * Download `alpine-minirootfs-full.tgz` from GitHub Releases into [Context.getCacheDir],
+     * reusing a previously downloaded file when present.
+     */
+    private fun ensureFullRootfsDownloaded(): File {
+        val target = File(context.cacheDir, ROOTFS_ASSET_FULL)
+        if (target.exists() && target.length() > 0L) {
+            Log.i(TAG, "Reusing cached full rootfs archive at ${target.absolutePath} (${target.length()} bytes)")
+            return target
+        }
+
+        val partFile = File(context.cacheDir, "$ROOTFS_ASSET_FULL.part")
+        if (partFile.exists()) partFile.delete()
+
+        _installState.value = RootfsInstallState.Downloading(0f, 0L, 0L)
+        Log.i(TAG, "Downloading full rootfs from $FULL_ROOTFS_DOWNLOAD_URL")
+
+        val client = OkHttpClient.Builder()
+            .connectTimeout(30, TimeUnit.SECONDS)
+            .readTimeout(60, TimeUnit.SECONDS)
+            .writeTimeout(30, TimeUnit.SECONDS)
+            .callTimeout(0, TimeUnit.SECONDS)
+            .followRedirects(true)
+            .followSslRedirects(true)
+            .build()
+
+        val request = Request.Builder()
+            .url(FULL_ROOTFS_DOWNLOAD_URL)
+            .header("User-Agent", "SillyGirl-Android")
+            .build()
+
+        try {
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    throw IOException("HTTP ${response.code} downloading full rootfs from GitHub")
+                }
+                val body = response.body ?: throw IOException("Empty response body from GitHub")
+                val totalBytes = body.contentLength()
+                var downloadedBytes = 0L
+                var lastEmitTime = 0L
+
+                body.byteStream().use { input ->
+                    FileOutputStream(partFile).use { output ->
+                        val buffer = ByteArray(64 * 1024)
+                        while (true) {
+                            val read = input.read(buffer)
+                            if (read == -1) break
+                            output.write(buffer, 0, read)
+                            downloadedBytes += read
+
+                            val now = System.currentTimeMillis()
+                            if (now - lastEmitTime >= 100L) {
+                                lastEmitTime = now
+                                val fraction = if (totalBytes > 0L) {
+                                    (downloadedBytes.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
+                                } else {
+                                    0f
+                                }
+                                _installState.value = RootfsInstallState.Downloading(
+                                    progress = fraction,
+                                    downloadedBytes = downloadedBytes,
+                                    totalBytes = totalBytes,
+                                )
+                            }
+                        }
+                        output.flush()
+                    }
+                }
+
+                if (totalBytes > 0L && downloadedBytes < totalBytes) {
+                    throw IOException("Incomplete download: $downloadedBytes / $totalBytes bytes")
+                }
+
+                _installState.value = RootfsInstallState.Downloading(1f, downloadedBytes, totalBytes)
+            }
+
+            if (target.exists()) target.delete()
+            if (!partFile.renameTo(target)) {
+                partFile.copyTo(target, overwrite = true)
+                partFile.delete()
+            }
+            Log.i(TAG, "Downloaded full rootfs to ${target.absolutePath} (${target.length()} bytes)")
+            return target
+        } catch (t: Throwable) {
+            partFile.delete()
             throw t
         }
     }
@@ -832,6 +946,8 @@ class RootfsManager private constructor(private val context: Context) {
         private const val ROOTFS_ASSET_LEGACY = "alpine-minirootfs.tgz"
         private const val ROOTFS_ASSET_GZ = "alpine-minirootfs.tar.gz"
         private const val ROOTFS_ASSET_TAR = "alpine-minirootfs.tar"
+        const val FULL_ROOTFS_DOWNLOAD_URL =
+            "https://github.com/Aprilming/opencyvis-silly-girl/releases/latest/download/alpine-minirootfs-full.tgz"
         private const val PROOT_ASSET = "proot-aarch64"
         private const val DEFAULT_MOUNT_ASSET = "default_mount"
 

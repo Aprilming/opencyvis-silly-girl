@@ -83,6 +83,26 @@ class SandboxSettingsActivity : BaseActivity() {
                     is RootfsInstallState.Idle -> showIdle()
                     is RootfsInstallState.Preparing ->
                         showBusy(getString(R.string.sandbox_state_preparing), indeterminate = true)
+                    is RootfsInstallState.Downloading -> {
+                        if (state.totalBytes > 0L) {
+                            val pct = (state.progress * 100).toInt()
+                            showBusy(
+                                getString(
+                                    R.string.sandbox_state_downloading,
+                                    pct,
+                                    formatSize(state.downloadedBytes),
+                                    formatSize(state.totalBytes),
+                                ),
+                                indeterminate = false,
+                                progress = pct,
+                            )
+                        } else {
+                            showBusy(
+                                getString(R.string.sandbox_state_downloading_indeterminate),
+                                indeterminate = true,
+                            )
+                        }
+                    }
                     is RootfsInstallState.Extracting ->
                         showBusy(
                             getString(R.string.sandbox_state_extracting, (state.progress * 100).toInt()),

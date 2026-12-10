@@ -1105,7 +1105,7 @@
     <string name="sandbox_reinstall">Create / reinstall virtual machine</string>
     <string name="sandbox_variant_title">Choose virtual machine type</string>
     <string name="sandbox_variant_minimal_option">Minimal — Alpine + apk only (~8 MB)</string>
-    <string name="sandbox_variant_full_option">With dev tools — Python, Node.js, Git, GCC, Vim… (~415 MB)</string>
+    <string name="sandbox_variant_full_option">With dev tools — Python, Node.js, Git, GCC, Vim… (~133 MB download from GitHub)</string>
     <string name="sandbox_variant_minimal_label">Minimal</string>
     <string name="sandbox_variant_full_label">Dev tools</string>
     <string name="sandbox_status_installed_variant">Installed · %1$s</string>
@@ -1120,6 +1120,8 @@
     <string name="sandbox_reset_keep_confirm_title">Reset and keep /root?</string>
     <string name="sandbox_reset_keep_confirm_message">The root filesystem is reinstalled, but files in /root are backed up and restored.</string>
     <string name="sandbox_state_preparing">Preparing…</string>
+    <string name="sandbox_state_downloading">Downloading full image from GitHub… %1$d%% (%2$s / %3$s)</string>
+    <string name="sandbox_state_downloading_indeterminate">Downloading full image from GitHub…</string>
     <string name="sandbox_state_extracting">Extracting root filesystem… %1$d%%</string>
     <string name="sandbox_state_finalizing">Finishing…</string>
     <string name="sandbox_state_failed">Install failed: %1$s</string>
