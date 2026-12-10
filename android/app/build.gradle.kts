@@ -98,6 +98,11 @@ android {
         }
         release {
             isMinifyEnabled = false
+            // Ship arm64-v8a only in release APKs (jniLibs/proot is arm64-only anyway).
+            // Cuts native CMake builds by 4x and significantly reduces APK size.
+            ndk {
+                abiFilters += "arm64-v8a"
+            }
             if (signingConfigs.findByName("platform") != null) {
                 signingConfig = signingConfigs.getByName("platform")
             }

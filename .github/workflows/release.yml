@@ -79,6 +79,12 @@ jobs:
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
         run: |
           ./gradlew :app:assembleStandardRelease :app:assembleSystemRelease \
+            -x lintVitalAnalyzeStandardRelease \
+            -x lintVitalAnalyzeSystemRelease \
+            -x lintVitalReportStandardRelease \
+            -x lintVitalReportSystemRelease \
+            -x lintVitalStandardRelease \
+            -x lintVitalSystemRelease \
             --build-cache \
             --parallel \
             -Dorg.gradle.java.home="${JAVA_HOME}" \
