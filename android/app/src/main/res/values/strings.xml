@@ -1558,4 +1558,24 @@
     <string name="update_install_permission_grant">Open Settings</string>
     <string name="update_install_failed">Unable to start APK installer</string>
     <string name="update_install_failed_detail">Unable to start APK installer: %1$s</string>
+
+    <!-- Backup & Migration -->
+    <string name="pref_category_backup">Backup &amp; Migration</string>
+    <string name="pref_export_config_title">Export All Config</string>
+    <string name="pref_export_config_summary">Export AI profiles, settings, IM, ACP, Web Remote/FRP, MCP, Soul, memories &amp; routines</string>
+    <string name="pref_import_config_title">Import Config</string>
+    <string name="pref_import_config_summary">Restore all settings from a backup JSON file</string>
+    <string name="backup_export_dialog_title">Export All Configuration</string>
+    <string name="backup_export_dialog_message">This exports all your AI profiles, general settings, IM channels, ACP servers, Web Remote &amp; FRP, MCP servers, Soul personas, memories, routines, browser settings/bookmarks, and sandbox settings into a single JSON file.\n\nSecurity note: The exported file contains sensitive credentials (API keys, IM tokens, FRP/ACP tokens). Keep it safe and do not share it publicly.</string>
+    <string name="backup_export_choose_location">Choose Save Location</string>
+    <string name="backup_export_success">Configuration exported successfully</string>
+    <string name="backup_export_failed_title">Export Failed</string>
+    <string name="backup_import_invalid_title">Invalid Backup File</string>
+    <string name="backup_import_invalid_message">Could not parse the selected backup file:\n%1$s</string>
+    <string name="backup_import_confirm_title">Import Configuration?</string>
+    <string name="backup_import_confirm_message">Exported at: %1$s\nApp version: v%2$s\n\nContents:\n• Settings entries: %3$d\n• AI profiles: %4$d\n• ACP servers: %5$d\n• MCP servers: %6$d\n• Soul files: %7$d\n• Memories: %8$d\n• Routines: %9$d\n• Bookmarks: %10$d\n\nImporting will overwrite your current settings. Continue?</string>
+    <string name="backup_import_confirm_action">Import Now</string>
+    <string name="backup_import_success_title">Import Complete</string>
+    <string name="backup_import_success_message">All configurations have been restored. If IM, Web Remote/FRP, or scheduled routines were enabled in the backup, restarting the app is recommended to apply background services cleanly.</string>
+    <string name="backup_import_failed_title">Import Failed</string>
 </resources>

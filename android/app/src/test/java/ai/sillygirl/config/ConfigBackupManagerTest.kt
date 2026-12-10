@@ -1,0 +1,140 @@
+package ai.sillygirl.config
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.File
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class ConfigBackupManagerTest {
+
+    @Test
+    fun roundTrip_preservesAllPrefsAndFiles() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+
+        // Populate main config (AI, IM, FRP, Web Remote, Blacklist, UI, Int/Long/Float)
+        val mainPrefs = context.getSharedPreferences(ConfigRepository.PREFS_NAME, Context.MODE_PRIVATE)
+        mainPrefs.edit()
+            .clear()
+            .putString("api_provider", "deepseek")
+            .putString("api_key", "sk-secret-123")
+            .putString("telegram_bot_token", "tg-token-abc")
+            .putString("web_remote_frp_server_addr", "frp.example.com")
+            .putBoolean("web_remote_frp_enabled", true)
+            .putInt("launcher_icon_variant", 3)
+            .putLong("sample_long", 9876543210L)
+            .putFloat("sample_float", 1.25f)
+            .putStringSet("app_blacklist", setOf("com.bank.a", "com.bank.b"))
+            .commit()
+
+        // Populate AI profiles & ACP servers
+        context.getSharedPreferences("sillygirl_profiles", Context.MODE_PRIVATE)
+            .edit().clear()
+            .putString("profiles_json", """[{"name":"DeepSeek","provider":"deepseek"},{"name":"OpenAI","provider":"openai"}]""")
+            .commit()
+        context.getSharedPreferences("sillygirl_acp_servers", Context.MODE_PRIVATE)
+            .edit().clear()
+            .putString("servers_json", """[{"id":"1","name":"MyVPS","url":"wss://vps.example.com"}]""")
+            .putString("active_server_id", "1")
+            .commit()
+
+        // Populate file-backed configs: MCP, Bookmarks, Soul & Soul library
+        val mcpFile = File(context.filesDir, "alpine-rootfs/var/sillygirl/mcp-servers/servers.json")
+        mcpFile.parentFile?.mkdirs()
+        mcpFile.writeText("""{"mcpServers":{"browser":{"url":"http://127.0.0.1:46883/mcp"}}}""")
+
+        val bookmarksFile = File(context.filesDir, "browser_bookmarks.json")
+        bookmarksFile.writeText("""[{"title":"Home","url":"https://www.91kfc.vip/"}]""")
+
+        val soulFile = File(context.filesDir, "sillygirl-global/memory/SOUL.md")
+        soulFile.parentFile?.mkdirs()
+        soulFile.writeText("# Silly Girl\nFriendly assistant")
+
+        val soulsDir = File(context.filesDir, "sillygirl-global/memory/souls")
+        soulsDir.deleteRecursively()
+        val soulLibFile = File(soulsDir, "coder.md")
+        soulLibFile.parentFile?.mkdirs()
+        soulLibFile.writeText("# Coder\nConcise engineer")
+
+        // Export
+        val backupJson = ConfigBackupManager.exportToJson(context, includeDatabase = false)
+
+        // Inspect summary
+        val summary = ConfigBackupManager.inspectBackup(backupJson).getOrThrow()
+        assertEquals(ConfigBackupManager.BACKUP_VERSION, summary.formatVersion)
+        assertEquals(2, summary.aiProfilesCount)
+        assertEquals(1, summary.acpServersCount)
+        assertEquals(1, summary.mcpServersCount)
+        assertEquals(1, summary.bookmarksCount)
+        assertTrue(summary.hasSoul)
+        assertEquals(1, summary.soulLibraryFilesCount)
+
+        // Wipe local state to simulate a fresh device
+        for (name in ConfigBackupManager.BACKUP_PREFS_NAMES) {
+            context.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear().commit()
+        }
+        mcpFile.delete()
+        bookmarksFile.delete()
+        soulFile.delete()
+        soulLibFile.delete()
+
+        // Import
+        val importResult = ConfigBackupManager.importFromJson(
+            context,
+            backupJson,
+            includeDatabase = false,
+            applyRuntimeEffects = false,
+        )
+        assertTrue("Import should succeed: ${importResult.exceptionOrNull()}", importResult.isSuccess)
+
+        // Verify restored SharedPreferences
+        val restoredMain = context.getSharedPreferences(ConfigRepository.PREFS_NAME, Context.MODE_PRIVATE)
+        assertEquals("deepseek", restoredMain.getString("api_provider", null))
+        assertEquals("sk-secret-123", restoredMain.getString("api_key", null))
+        assertEquals("tg-token-abc", restoredMain.getString("telegram_bot_token", null))
+        assertEquals("frp.example.com", restoredMain.getString("web_remote_frp_server_addr", null))
+        assertTrue(restoredMain.getBoolean("web_remote_frp_enabled", false))
+        assertEquals(3, restoredMain.getInt("launcher_icon_variant", -1))
+        assertEquals(9876543210L, restoredMain.getLong("sample_long", -1L))
+        assertEquals(1.25f, restoredMain.getFloat("sample_float", 0f), 0.0001f)
+        assertEquals(setOf("com.bank.a", "com.bank.b"), restoredMain.getStringSet("app_blacklist", emptySet()))
+
+        val restoredAcp = context.getSharedPreferences("sillygirl_acp_servers", Context.MODE_PRIVATE)
+        assertEquals("1", restoredAcp.getString("active_server_id", null))
+
+        // Verify restored files
+        assertTrue(mcpFile.exists())
+        assertTrue(mcpFile.readText().contains("46883"))
+        assertTrue(bookmarksFile.exists())
+        assertTrue(bookmarksFile.readText().contains("91kfc.vip"))
+        assertEquals("# Silly Girl\nFriendly assistant", soulFile.readText())
+        assertEquals("# Coder\nConcise engineer", soulLibFile.readText())
+    }
+
+    @Test
+    fun inspectBackup_rejectsInvalidFormatAndUnsupportedVersion() {
+        assertTrue(ConfigBackupManager.inspectBackup("""{"hello":"world"}""").isFailure)
+        assertTrue(
+            ConfigBackupManager.inspectBackup(
+                """{"format":"${ConfigBackupManager.BACKUP_FORMAT}","version":999}"""
+            ).isFailure
+        )
+    }
+
+    @Test
+    fun isSafeFileName_blocksTraversal() {
+        assertTrue(ConfigBackupManager.isSafeFileName("coder.md"))
+        assertFalse(ConfigBackupManager.isSafeFileName("../evil.md"))
+        assertFalse(ConfigBackupManager.isSafeFileName("sub/file.md"))
+        assertFalse(ConfigBackupManager.isSafeFileName(".."))
+        assertFalse(ConfigBackupManager.isSafeFileName(""))
+    }
+}

@@ -1514,4 +1514,24 @@
     <string name="update_install_permission_grant">前往设置</string>
     <string name="update_install_failed">无法启动安装程序</string>
     <string name="update_install_failed_detail">无法启动安装程序：%1$s</string>
+
+    <!-- Backup & Migration -->
+    <string name="pref_category_backup">备份与迁移</string>
+    <string name="pref_export_config_title">导出全部配置</string>
+    <string name="pref_export_config_summary">导出 AI 方案、全部设置、IM、ACP、Web 远程/FRP、MCP、人设、记忆与例行任务</string>
+    <string name="pref_import_config_title">导入配置</string>
+    <string name="pref_import_config_summary">从备份 JSON 文件一键还原全部配置</string>
+    <string name="backup_export_dialog_title">导出全部配置</string>
+    <string name="backup_export_dialog_message">将导出你的全部 AI 配置方案、通用设置、IM 远程控制、ACP 服务器、Web 远程桌面与 FRP、MCP 服务器、Soul 人设与人设库、长期记忆、例行任务、浏览器设置/书签及沙盒镜像设置到单个 JSON 文件，方便无痛迁移。\n\n安全提示：导出文件包含 API Key、IM 令牌、FRP/ACP 密码等敏感凭据，请妥善保管，切勿公开分享。</string>
+    <string name="backup_export_choose_location">选择保存位置</string>
+    <string name="backup_export_success">全部配置已导出</string>
+    <string name="backup_export_failed_title">导出失败</string>
+    <string name="backup_import_invalid_title">备份文件无效</string>
+    <string name="backup_import_invalid_message">无法解析所选的备份文件：\n%1$s</string>
+    <string name="backup_import_confirm_title">确认导入配置？</string>
+    <string name="backup_import_confirm_message">导出时间：%1$s\n来源版本：v%2$s\n\n备份内容：\n• 设置项：%3$d 项\n• AI 配置方案：%4$d 个\n• ACP 服务器：%5$d 个\n• MCP 服务器：%6$d 个\n• Soul 人设文件：%7$d 个\n• 长期记忆：%8$d 条\n• 例行/定时任务：%9$d 条\n• 浏览器书签：%10$d 条\n\n导入将覆盖当前已有配置，是否继续？</string>
+    <string name="backup_import_confirm_action">确认导入</string>
+    <string name="backup_import_success_title">导入完成</string>
+    <string name="backup_import_success_message">全部配置已还原。如果备份中启用了 IM 远程控制、Web 远程桌面/FRP 或定时任务，建议重启应用以确保后台服务按新配置生效。</string>
+    <string name="backup_import_failed_title">导入失败</string>
 </resources>

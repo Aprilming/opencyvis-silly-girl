@@ -840,6 +840,25 @@
 
     </PreferenceCategory>
 
+    <!-- Backup & Migration -->
+    <PreferenceCategory app:title="@string/pref_category_backup">
+
+        <Preference
+            android:icon="@drawable/ic_share"
+            style="@style/Preference.SillyGirl.Nav"
+            android:key="export_all_config"
+            android:title="@string/pref_export_config_title"
+            android:summary="@string/pref_export_config_summary" />
+
+        <Preference
+            android:icon="@drawable/ic_download"
+            style="@style/Preference.SillyGirl.Nav"
+            android:key="import_all_config"
+            android:title="@string/pref_import_config_title"
+            android:summary="@string/pref_import_config_summary" />
+
+    </PreferenceCategory>
+
     <!-- About -->
     <PreferenceCategory app:title="@string/pref_category_about">
 

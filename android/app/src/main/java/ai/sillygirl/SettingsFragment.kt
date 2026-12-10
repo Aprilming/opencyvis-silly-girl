@@ -20,6 +20,7 @@ import android.widget.ImageView
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import androidx.preference.EditTextPreference
@@ -29,6 +30,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.SwitchPreferenceCompat
+import ai.sillygirl.config.ConfigBackupManager
 import ai.sillygirl.config.ConfigRepository
 import ai.sillygirl.config.ProfileRepository
 import ai.sillygirl.config.SubAgentLimits
@@ -91,6 +93,22 @@ class SettingsFragment : PreferenceFragmentCompat() {
     private var manualConfigVisible = false
     private var updateController: UpdateDialogController? = null
 
+    private val exportBackupLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            performConfigExport(uri)
+        }
+    }
+
+    private val importBackupLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            previewAndConfirmConfigImport(uri)
+        }
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         // Keep the last card above the gesture/navigation bar. The settings
@@ -150,6 +168,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         setupStartupPreferences()
         setupDebugLogsPreference()
         setupAcpPreference()
+        setupBackupPreferences()
         setupVersionInfo()
         refreshPairStatus("telegram")
         refreshPairStatus("feishu")
@@ -1957,6 +1976,150 @@ class SettingsFragment : PreferenceFragmentCompat() {
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
+    }
+
+    // --- Backup & Migration ---
+
+    private fun setupBackupPreferences() {
+        findPreference<Preference>("export_all_config")?.onPreferenceClickListener =
+            Preference.OnPreferenceClickListener {
+                AlertDialog.Builder(requireContext())
+                    .setTitle(R.string.backup_export_dialog_title)
+                    .setMessage(R.string.backup_export_dialog_message)
+                    .setPositiveButton(R.string.backup_export_choose_location) { _, _ ->
+                        val ts = java.text.SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US)
+                            .format(Date())
+                        exportBackupLauncher.launch("sillygirl-backup-$ts.json")
+                    }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
+                true
+            }
+
+        findPreference<Preference>("import_all_config")?.onPreferenceClickListener =
+            Preference.OnPreferenceClickListener {
+                importBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+                true
+            }
+    }
+
+    private fun performConfigExport(uri: android.net.Uri) {
+        val ctx = context ?: return
+        scope.launch {
+            try {
+                val json = ConfigBackupManager.exportToJson(ctx)
+                withContext(Dispatchers.IO) {
+                    ctx.contentResolver.openOutputStream(uri)?.use { out ->
+                        out.write(json.toByteArray(Charsets.UTF_8))
+                        out.flush()
+                    } ?: error("Cannot open output stream")
+                }
+                if (isAdded) {
+                    Toast.makeText(ctx, R.string.backup_export_success, Toast.LENGTH_LONG).show()
+                }
+            } catch (e: Exception) {
+                if (isAdded) {
+                    AlertDialog.Builder(ctx)
+                        .setTitle(R.string.backup_export_failed_title)
+                        .setMessage(e.message ?: e.javaClass.simpleName)
+                        .setPositiveButton(android.R.string.ok, null)
+                        .show()
+                }
+            }
+        }
+    }
+
+    private fun previewAndConfirmConfigImport(uri: android.net.Uri) {
+        val ctx = context ?: return
+        scope.launch {
+            try {
+                val json = withContext(Dispatchers.IO) {
+                    ctx.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)
+                        ?.use { it.readText() }
+                        ?: error("Cannot read selected file")
+                }
+                val summary = ConfigBackupManager.inspectBackup(json).getOrElse { err ->
+                    if (isAdded) {
+                        AlertDialog.Builder(ctx)
+                            .setTitle(R.string.backup_import_invalid_title)
+                            .setMessage(
+                                getString(
+                                    R.string.backup_import_invalid_message,
+                                    err.message ?: err.javaClass.simpleName,
+                                )
+                            )
+                            .setPositiveButton(android.R.string.ok, null)
+                            .show()
+                    }
+                    return@launch
+                }
+
+                if (!isAdded) return@launch
+                val timeStr = if (summary.exportedAt > 0L) {
+                    java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
+                        .format(Date(summary.exportedAt))
+                } else {
+                    "-"
+                }
+                val versionStr = summary.appVersion.ifBlank { "-" }
+                val message = getString(
+                    R.string.backup_import_confirm_message,
+                    timeStr,
+                    versionStr,
+                    summary.totalPrefKeys,
+                    summary.aiProfilesCount,
+                    summary.acpServersCount,
+                    summary.mcpServersCount,
+                    summary.soulLibraryFilesCount + if (summary.hasSoul) 1 else 0,
+                    summary.memoriesCount,
+                    summary.routinesCount,
+                    summary.bookmarksCount,
+                )
+
+                AlertDialog.Builder(ctx)
+                    .setTitle(R.string.backup_import_confirm_title)
+                    .setMessage(message)
+                    .setPositiveButton(R.string.backup_import_confirm_action) { _, _ ->
+                        performConfigImport(json)
+                    }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
+            } catch (e: Exception) {
+                if (isAdded) {
+                    AlertDialog.Builder(ctx)
+                        .setTitle(R.string.backup_import_failed_title)
+                        .setMessage(e.message ?: e.javaClass.simpleName)
+                        .setPositiveButton(android.R.string.ok, null)
+                        .show()
+                }
+            }
+        }
+    }
+
+    private fun performConfigImport(json: String) {
+        val ctx = context ?: return
+        scope.launch {
+            val result = ConfigBackupManager.importFromJson(ctx, json)
+            if (!isAdded) return@launch
+            result.onSuccess {
+                AlertDialog.Builder(ctx)
+                    .setTitle(R.string.backup_import_success_title)
+                    .setMessage(R.string.backup_import_success_message)
+                    .setPositiveButton(android.R.string.ok) { _, _ ->
+                        activity?.recreate()
+                    }
+                    .setOnDismissListener {
+                        activity?.recreate()
+                    }
+                    .show()
+            }.onFailure { err ->
+                AlertDialog.Builder(ctx)
+                    .setTitle(R.string.backup_import_failed_title)
+                    .setMessage(err.message ?: err.javaClass.simpleName)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show()
+            }
+        }
     }
 
     // --- About & Update ---
