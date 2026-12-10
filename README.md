@@ -25,6 +25,11 @@
   <img src="https://img.shields.io/badge/Sandbox-Alpine_Linux_3.21-0D597F.svg?logo=alpinelinux&logoColor=white" alt="Alpine Linux 3.21">
 </p>
 
+> [!NOTE]
+> **项目来源与声明**
+> - **项目来源与借鉴**：本项目基于 **opencyvis-phone** 开发，同时借鉴了 **open minis** 与 **billion-context** 的设计思路与能力。
+> - **AI 协同开发**：本项目由 **DeepSeek 4.1 Flash** 与 **Google Gemini 4 Neon** 共同开发完成。
+
 ---
 
 ## 项目简介
@@ -186,9 +191,7 @@ AOSP 集成与平台签名说明见 [android/README-AOSP.md](android/README-AOSP
 
 本项目基于 [Apache License 2.0](LICENSE) 开源。
 
-### 声明与致谢
-- **项目来源与借鉴**：本项目基于 **opencyvis-phone** 开发，同时借鉴了 **open minis** 与 **billion-context** 的设计思路与能力。
-- **AI 协同开发**：本项目由 **DeepSeek 4.1 Flash** 与 **Google Gemini 4 Neon** 共同开发完成。
+### 致谢
 - [PRoot](https://github.com/OpenMinis/proot) — 免 Root Linux 用户态沙盒
 - [Shizuku](https://shizuku.rikka.app/) — 用户态权限后端与 ADB 配对协议
 - [Sherpa-ONNX](https://github.com/k2-fsa/sherpa-onnx) — 设备端流式语音识别

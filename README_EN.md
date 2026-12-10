@@ -25,6 +25,11 @@
   <img src="https://img.shields.io/badge/Sandbox-Alpine_Linux_3.21-0D597F.svg?logo=alpinelinux&logoColor=white" alt="Alpine Linux 3.21">
 </p>
 
+> [!NOTE]
+> **Origin & Attribution**
+> - **Upstream & Inspiration**: This project is developed based on **opencyvis-phone**, and draws inspiration from **open minis** and **billion-context**.
+> - **AI Co-Development**: This project is co-developed by **DeepSeek 4.1 Flash** and **Google Gemini 4 Neon**.
+
 ---
 
 ## Overview
@@ -186,9 +191,7 @@ Contributions, bug reports, security audits, and translations are welcome — se
 
 Licensed under the [Apache License 2.0](LICENSE).
 
-### Declaration & Acknowledgments
-- **Upstream & Inspiration**: This project is developed based on **opencyvis-phone**, and draws inspiration from **open minis** and **billion-context**.
-- **AI Co-Development**: This project is co-developed by **DeepSeek 4.1 Flash** and **Google Gemini 4 Neon**.
+### Acknowledgments
 - [PRoot](https://github.com/OpenMinis/proot) — unprivileged Linux userland sandbox
 - [Shizuku](https://shizuku.rikka.app/) — user-space privilege backend & ADB pairing protocol
 - [Sherpa-ONNX](https://github.com/k2-fsa/sherpa-onnx) — on-device streaming speech recognition
