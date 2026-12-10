@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -22,12 +24,47 @@ android {
         }
     }
 
+    // Formal release signing for the standard flavor.
+    // Reads from CI env vars first, then local android/keystore/keystore.properties.
+    val releaseKeystorePropsFile = file("../keystore/keystore.properties")
+    val releaseKeystoreProps = Properties().apply {
+        if (releaseKeystorePropsFile.exists()) {
+            releaseKeystorePropsFile.inputStream().use { load(it) }
+        }
+    }
+    val envKeystorePath = System.getenv("RELEASE_KEYSTORE_PATH")?.takeIf { it.isNotBlank() }
+    val releaseKeyFile = when {
+        envKeystorePath != null -> file(envKeystorePath)
+        releaseKeystoreProps.getProperty("storeFile") != null ->
+            file(releaseKeystoreProps.getProperty("storeFile"))
+        else -> null
+    }
+    val releaseStorePassword = System.getenv("RELEASE_STORE_PASSWORD")?.takeIf { it.isNotBlank() }
+        ?: releaseKeystoreProps.getProperty("storePassword")
+    val releaseKeyAlias = System.getenv("RELEASE_KEY_ALIAS")?.takeIf { it.isNotBlank() }
+        ?: releaseKeystoreProps.getProperty("keyAlias")
+        ?: "sillygirl"
+    val releaseKeyPassword = System.getenv("RELEASE_KEY_PASSWORD")?.takeIf { it.isNotBlank() }
+        ?: releaseKeystoreProps.getProperty("keyPassword")
+        ?: releaseStorePassword
+
+    if (releaseKeyFile != null && releaseKeyFile.exists() && !releaseStorePassword.isNullOrBlank()) {
+        signingConfigs {
+            create("standardRelease") {
+                storeFile = releaseKeyFile
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     defaultConfig {
         applicationId = "ai.sillygirl"
         minSdk = 30  // Android 11+ for SurfaceControl.screenshot()
         targetSdk = 36
-        versionCode = 222
-        versionName = "2.2.2"
+        versionCode = 223
+        versionName = "2.2.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         externalNativeBuild {
@@ -67,11 +104,15 @@ android {
         }
     }
 
-    // Standard flavor uses default debug keystore — not platform signing
+    // Standard flavor uses the dedicated release.jks when configured (so local
+    // builds and GitHub Releases share one permanent signing identity), falling
+    // back to the default debug keystore for unconfigured contributor builds.
     androidComponents {
         onVariants { variant ->
             if (variant.flavorName == "standard") {
-                variant.signingConfig.setConfig(signingConfigs.getByName("debug"))
+                val cfg = signingConfigs.findByName("standardRelease")
+                    ?: signingConfigs.getByName("debug")
+                variant.signingConfig.setConfig(cfg)
             }
         }
     }

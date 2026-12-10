@@ -14,7 +14,22 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.security.SecureRandom
+import java.util.Base64
+import java.util.zip.GZIPInputStream
+import java.util.zip.GZIPOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
+import javax.crypto.AEADBadTagException
+import javax.crypto.Cipher
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.PBEKeySpec
+import javax.crypto.spec.SecretKeySpec
 
 /**
  * Full configuration backup & restore for seamless device migration.
@@ -34,6 +49,18 @@ object ConfigBackupManager {
 
     const val BACKUP_FORMAT = "sillygirl_config_backup"
     const val BACKUP_VERSION = 1
+
+    private const val ZIP_ENTRY_MANIFEST = "manifest.json"
+    private const val ZIP_ENTRY_PAYLOAD = "config.enc"
+    private const val KDF_ALGORITHM = "PBKDF2WithHmacSHA256"
+    private const val KDF_ITERATIONS = 120_000
+    private const val KEY_LENGTH_BITS = 256
+    private const val SALT_BYTES = 16
+    private const val IV_BYTES = 12
+    private const val GCM_TAG_BITS = 128
+    private const val CIPHER_TRANSFORMATION = "AES/GCM/NoPadding"
+
+    class DecryptionException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
     /**
      * All SharedPreferences files included in full migration backups.
@@ -151,6 +178,170 @@ object ConfigBackupManager {
 
         root.toString(2)
     }
+
+    /**
+     * Generates a readable, high-entropy random backup key (e.g. `SG-XXXX-XXXX-XXXX-XXXX`).
+     */
+    fun generateRandomKey(): String {
+        val alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+        val random = SecureRandom()
+        return (1..4).joinToString("-", prefix = "SG-") {
+            (1..4).map { alphabet[random.nextInt(alphabet.length)] }.joinToString("")
+        }
+    }
+
+    /**
+     * Exports all portable configuration into a password/key-encrypted ZIP archive:
+     * - `manifest.json`: unencrypted metadata + KDF/AES-GCM parameters (no secrets)
+     * - `config.enc`: GZIP-compressed JSON encrypted with AES-256-GCM
+     */
+    suspend fun exportToEncryptedZip(
+        context: Context,
+        passphrase: String,
+        includeDatabase: Boolean = true,
+    ): ByteArray = withContext(Dispatchers.IO) {
+        val json = exportToJson(context, includeDatabase = includeDatabase)
+        encryptJsonToZip(
+            jsonString = json,
+            passphrase = passphrase,
+            appVersion = AppUpdateManager.currentVersionName(context.applicationContext),
+        )
+    }
+
+    internal fun encryptJsonToZip(
+        jsonString: String,
+        passphrase: String,
+        appVersion: String = "",
+    ): ByteArray {
+        val keyText = passphrase.trim()
+        require(keyText.isNotEmpty()) { "Encryption key must not be empty" }
+
+        val random = SecureRandom()
+        val salt = ByteArray(SALT_BYTES).also { random.nextBytes(it) }
+        val iv = ByteArray(IV_BYTES).also { random.nextBytes(it) }
+        val secretKey = deriveAesKey(keyText, salt, KDF_ITERATIONS)
+
+        val compressedPayload = gzipCompress(jsonString.toByteArray(Charsets.UTF_8))
+        val cipher = Cipher.getInstance(CIPHER_TRANSFORMATION)
+        cipher.init(Cipher.ENCRYPT_MODE, secretKey, GCMParameterSpec(GCM_TAG_BITS, iv))
+        val ciphertext = cipher.doFinal(compressedPayload)
+
+        val manifest = JSONObject().apply {
+            put("format", BACKUP_FORMAT)
+            put("version", BACKUP_VERSION)
+            put("encrypted", true)
+            put("cipher", CIPHER_TRANSFORMATION)
+            put("kdf", KDF_ALGORITHM)
+            put("iterations", KDF_ITERATIONS)
+            put("compression", "gzip")
+            put("salt", Base64.getEncoder().encodeToString(salt))
+            put("iv", Base64.getEncoder().encodeToString(iv))
+            put("exportedAt", System.currentTimeMillis())
+            put("appVersion", appVersion)
+        }.toString(2).toByteArray(Charsets.UTF_8)
+
+        val baos = ByteArrayOutputStream()
+        ZipOutputStream(baos).use { zos ->
+            zos.putNextEntry(ZipEntry(ZIP_ENTRY_MANIFEST))
+            zos.write(manifest)
+            zos.closeEntry()
+
+            zos.putNextEntry(ZipEntry(ZIP_ENTRY_PAYLOAD))
+            zos.write(ciphertext)
+            zos.closeEntry()
+        }
+        return baos.toByteArray()
+    }
+
+    /**
+     * Checks whether [bytes] begins with the ZIP local file header magic (`PK\x03\x04`).
+     */
+    fun isZipArchive(bytes: ByteArray): Boolean =
+        bytes.size >= 4 &&
+            bytes[0] == 0x50.toByte() &&
+            bytes[1] == 0x4B.toByte() &&
+            bytes[2] == 0x03.toByte() &&
+            bytes[3] == 0x04.toByte()
+
+    /**
+     * Decrypts an encrypted backup ZIP produced by [exportToEncryptedZip] and returns
+     * the underlying configuration JSON string.
+     */
+    fun decryptZipToJson(zipBytes: ByteArray, passphrase: String): Result<String> = runCatching {
+        val keyText = passphrase.trim()
+        if (keyText.isEmpty()) {
+            throw DecryptionException("Decryption key is empty")
+        }
+
+        var manifestBytes: ByteArray? = null
+        var payloadBytes: ByteArray? = null
+
+        ZipInputStream(ByteArrayInputStream(zipBytes)).use { zis ->
+            var entry = zis.nextEntry
+            while (entry != null) {
+                if (!entry.isDirectory) {
+                    when (entry.name) {
+                        ZIP_ENTRY_MANIFEST -> manifestBytes = zis.readBytes()
+                        ZIP_ENTRY_PAYLOAD -> payloadBytes = zis.readBytes()
+                    }
+                }
+                zis.closeEntry()
+                entry = zis.nextEntry
+            }
+        }
+
+        val manifestRaw = manifestBytes
+            ?: throw DecryptionException("Missing $ZIP_ENTRY_MANIFEST in backup zip")
+        val ciphertext = payloadBytes
+            ?: throw DecryptionException("Missing $ZIP_ENTRY_PAYLOAD in backup zip")
+
+        val manifest = JSONObject(String(manifestRaw, Charsets.UTF_8))
+        val format = manifest.optString("format", "")
+        if (format != BACKUP_FORMAT) {
+            throw DecryptionException("Not a valid Silly Girl encrypted backup")
+        }
+        val iterations = manifest.optInt("iterations", KDF_ITERATIONS).coerceIn(10_000, 1_000_000)
+        val salt = Base64.getDecoder().decode(manifest.getString("salt"))
+        val iv = Base64.getDecoder().decode(manifest.getString("iv"))
+        val compression = manifest.optString("compression", "gzip")
+
+        val secretKey = deriveAesKey(keyText, salt, iterations)
+        val plaintextCompressed = try {
+            val cipher = Cipher.getInstance(CIPHER_TRANSFORMATION)
+            cipher.init(Cipher.DECRYPT_MODE, secretKey, GCMParameterSpec(GCM_TAG_BITS, iv))
+            cipher.doFinal(ciphertext)
+        } catch (e: AEADBadTagException) {
+            throw DecryptionException("Invalid key or corrupted backup", e)
+        } catch (e: Exception) {
+            throw DecryptionException("Decryption failed: ${e.message}", e)
+        }
+
+        val jsonBytes = if (compression == "gzip") {
+            gzipDecompress(plaintextCompressed)
+        } else {
+            plaintextCompressed
+        }
+        String(jsonBytes, Charsets.UTF_8)
+    }
+
+    private fun deriveAesKey(passphrase: String, salt: ByteArray, iterations: Int): SecretKeySpec {
+        val factory = SecretKeyFactory.getInstance(KDF_ALGORITHM)
+        val spec = PBEKeySpec(passphrase.toCharArray(), salt, iterations, KEY_LENGTH_BITS)
+        return try {
+            SecretKeySpec(factory.generateSecret(spec).encoded, "AES")
+        } finally {
+            spec.clearPassword()
+        }
+    }
+
+    private fun gzipCompress(data: ByteArray): ByteArray {
+        val baos = ByteArrayOutputStream()
+        GZIPOutputStream(baos).use { it.write(data) }
+        return baos.toByteArray()
+    }
+
+    private fun gzipDecompress(data: ByteArray): ByteArray =
+        GZIPInputStream(ByteArrayInputStream(data)).use { it.readBytes() }
 
     /**
      * Parses and validates a backup JSON string and returns a human-readable summary

@@ -26,6 +26,10 @@
         <item>特大（120%）</item>
     </string-array>
     <string name="pref_app_icon_title">应用图标</string>
+    <string name="pref_home_recent_count_title">首页最近对话条数</string>
+    <string name="pref_home_recent_count_summary">首页最多显示 %1$d 条最近对话（设为 0 则不显示）</string>
+    <string name="pref_home_recent_count_summary_hidden">不显示（0）—— 首页展示像素宠物</string>
+    <string name="pref_home_recent_count_dialog_message">输入 0 表示不显示最近对话并展示像素宠物（范围 0–20）</string>
     <string name="app_icon_dialog_title">选择应用图标</string>
     <string-array name="app_icon_names">
         <item>暮色</item>
@@ -1517,15 +1521,26 @@
 
     <!-- Backup & Migration -->
     <string name="pref_category_backup">备份与迁移</string>
-    <string name="pref_export_config_title">导出全部配置</string>
-    <string name="pref_export_config_summary">导出 AI 方案、全部设置、IM、ACP、Web 远程/FRP、MCP、人设、记忆与例行任务</string>
+    <string name="pref_export_config_title">导出全部配置（加密 ZIP）</string>
+    <string name="pref_export_config_summary">使用密钥将 AI、设置、IM、ACP、FRP、MCP、人设、记忆与任务加密打包为 ZIP</string>
     <string name="pref_import_config_title">导入配置</string>
-    <string name="pref_import_config_summary">从备份 JSON 文件一键还原全部配置</string>
-    <string name="backup_export_dialog_title">导出全部配置</string>
-    <string name="backup_export_dialog_message">将导出你的全部 AI 配置方案、通用设置、IM 远程控制、ACP 服务器、Web 远程桌面与 FRP、MCP 服务器、Soul 人设与人设库、长期记忆、例行任务、浏览器设置/书签及沙盒镜像设置到单个 JSON 文件，方便无痛迁移。\n\n安全提示：导出文件包含 API Key、IM 令牌、FRP/ACP 密码等敏感凭据，请妥善保管，切勿公开分享。</string>
+    <string name="pref_import_config_summary">从加密 ZIP 或旧版 JSON 备份文件一键还原全部配置</string>
+    <string name="backup_export_dialog_title">设置加密密钥</string>
+    <string name="backup_export_dialog_message">将使用 AES-256-GCM 把你的全部配置（AI 方案、通用设置、IM、ACP、Web 远程与 FRP、MCP、人设与人设库、记忆、例行任务、浏览器与沙盒设置）加密打包为 ZIP 文件。\n\n请输入自定义密钥或点击“随机生成密钥”，导入时需要此密钥解密：</string>
+    <string name="backup_key_input_hint">请输入加密密钥（至少 4 位）</string>
+    <string name="backup_generate_random_key">随机生成密钥</string>
+    <string name="backup_key_generated_copied">已生成随机密钥并复制到剪贴板</string>
+    <string name="backup_key_too_short">密钥长度至少为 4 位</string>
     <string name="backup_export_choose_location">选择保存位置</string>
-    <string name="backup_export_success">全部配置已导出</string>
+    <string name="backup_export_success">加密备份已导出</string>
+    <string name="backup_export_success_remember_key">加密 ZIP 备份已保存。\n\n请妥善保存本次解密密钥（导入时必需）：\n%1$s</string>
+    <string name="backup_copy_key">复制密钥</string>
+    <string name="backup_key_copied">密钥已复制到剪贴板</string>
     <string name="backup_export_failed_title">导出失败</string>
+    <string name="backup_import_enter_key_title">输入解密密钥</string>
+    <string name="backup_import_enter_key_message">该备份 ZIP 使用 AES-256-GCM 加密，请输入导出时设置的密钥：</string>
+    <string name="backup_decrypt_and_preview">解密并预览</string>
+    <string name="backup_decrypt_wrong_key">解密失败：密钥错误或备份文件已损坏，请重新输入。</string>
     <string name="backup_import_invalid_title">备份文件无效</string>
     <string name="backup_import_invalid_message">无法解析所选的备份文件：\n%1$s</string>
     <string name="backup_import_confirm_title">确认导入配置？</string>

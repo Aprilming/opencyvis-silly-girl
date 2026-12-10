@@ -173,6 +173,7 @@ class ControlPanelActivity : BaseActivity() {
     private lateinit var textGreeting: TextView
     private lateinit var labelRecent: TextView
     private lateinit var containerRecentRoutines: LinearLayout
+    private lateinit var containerHomePixelPets: View
     private lateinit var drawerLayout: DrawerLayout
     private lateinit var drawerPanel: View
     private lateinit var drawerSearch: EditText
@@ -700,6 +701,7 @@ class ControlPanelActivity : BaseActivity() {
         textGreeting = findViewById(R.id.text_greeting)
         labelRecent = findViewById(R.id.label_recent)
         containerRecentRoutines = findViewById(R.id.container_recent_routines)
+        containerHomePixelPets = findViewById(R.id.container_home_pixel_pets)
 
         routineDao = AppDatabase.getInstance(this).routineDao()
         scope.launch {
@@ -1491,6 +1493,10 @@ class ControlPanelActivity : BaseActivity() {
         refreshSoulHeader()
         // Provider/profile may have changed while we were in Settings.
         refreshBalanceHeader()
+        // Homepage recent conversation count may have changed in Settings.
+        if (routinesContainer.visibility == View.VISIBLE) {
+            showHomepage()
+        }
 
         // Re-check backend on resume — handles case where user enabled wireless debugging
         // while we were in the background (SetupActivity may have been destroyed)
@@ -1862,25 +1868,35 @@ class ControlPanelActivity : BaseActivity() {
             // Update greeting
             textGreeting.text = getGreeting()
 
-            // Load data from DB on IO thread
-            val recent: List<ConversationEntity>
-            withContext(Dispatchers.IO) {
-                recent = historyRepo.getRecentConversations(6)
-            }
-
-            if (recent.isNotEmpty()) {
-                labelRecent.visibility = View.VISIBLE
-                containerRecentRoutines.visibility = View.VISIBLE
-                containerRecentRoutines.removeAllViews()
-                recent.forEach { conv ->
-                    val itemView = layoutInflater.inflate(R.layout.item_routine_recent, containerRecentRoutines, false)
-                    bindRecentItem(itemView, conv)
-                    itemView.setOnClickListener { openConversation(conv) }
-                    containerRecentRoutines.addView(itemView)
-                }
-            } else {
+            val recentLimit = config.homeRecentConversationsCount
+            if (recentLimit <= 0) {
                 labelRecent.visibility = View.GONE
                 containerRecentRoutines.visibility = View.GONE
+                containerRecentRoutines.removeAllViews()
+                containerHomePixelPets.visibility = View.VISIBLE
+            } else {
+                containerHomePixelPets.visibility = View.GONE
+
+                // Load data from DB on IO thread
+                val recent: List<ConversationEntity>
+                withContext(Dispatchers.IO) {
+                    recent = historyRepo.getRecentConversations(recentLimit)
+                }
+
+                if (recent.isNotEmpty()) {
+                    labelRecent.visibility = View.VISIBLE
+                    containerRecentRoutines.visibility = View.VISIBLE
+                    containerRecentRoutines.removeAllViews()
+                    recent.forEach { conv ->
+                        val itemView = layoutInflater.inflate(R.layout.item_routine_recent, containerRecentRoutines, false)
+                        bindRecentItem(itemView, conv)
+                        itemView.setOnClickListener { openConversation(conv) }
+                        containerRecentRoutines.addView(itemView)
+                    }
+                } else {
+                    labelRecent.visibility = View.GONE
+                    containerRecentRoutines.visibility = View.GONE
+                }
             }
 
             // Show routines container, hide chat

@@ -137,4 +137,48 @@ class ConfigBackupManagerTest {
         assertFalse(ConfigBackupManager.isSafeFileName(".."))
         assertFalse(ConfigBackupManager.isSafeFileName(""))
     }
+
+    @Test
+    fun encryptedZip_roundTripAndWrongKeyRejection() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = context.getSharedPreferences(ConfigRepository.PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit().clear()
+            .putString("api_key", "sk-top-secret-key-999")
+            .putString("web_remote_frp_token", "frp-super-secret")
+            .commit()
+
+        val key = ConfigBackupManager.generateRandomKey()
+        assertTrue(key.startsWith("SG-"))
+        assertEquals(22, key.length)
+
+        val zipBytes = ConfigBackupManager.exportToEncryptedZip(
+            context,
+            passphrase = key,
+            includeDatabase = false,
+        )
+        assertTrue(ConfigBackupManager.isZipArchive(zipBytes))
+
+        // Ensure plaintext secrets are not exposed inside the ZIP archive bytes.
+        val rawAsText = String(zipBytes, Charsets.ISO_8859_1)
+        assertFalse(rawAsText.contains("sk-top-secret-key-999"))
+        assertFalse(rawAsText.contains("frp-super-secret"))
+
+        // Wrong key must fail decryption
+        val wrongResult = ConfigBackupManager.decryptZipToJson(zipBytes, "SG-WRONG-KEY-0000")
+        assertTrue(wrongResult.isFailure)
+
+        // Correct key decrypts cleanly and restores state
+        val decryptedJson = ConfigBackupManager.decryptZipToJson(zipBytes, key).getOrThrow()
+        prefs.edit().clear().commit()
+
+        val restored = ConfigBackupManager.importFromJson(
+            context,
+            decryptedJson,
+            includeDatabase = false,
+            applyRuntimeEffects = false,
+        )
+        assertTrue(restored.isSuccess)
+        assertEquals("sk-top-secret-key-999", prefs.getString("api_key", null))
+        assertEquals("frp-super-secret", prefs.getString("web_remote_frp_token", null))
+    }
 }

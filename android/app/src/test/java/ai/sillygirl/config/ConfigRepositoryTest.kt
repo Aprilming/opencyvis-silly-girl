@@ -451,4 +451,26 @@ class ConfigRepositoryTest {
         repo.autoStartOnBoot = false
         assertFalse(repo.autoStartOnBoot)
     }
+
+    @Test
+    fun `homeRecentConversationsCount defaults to 6, supports 0, and clamps bounds`() {
+        val repo = ConfigRepository(mockContext)
+        assertEquals(ConfigRepository.DEFAULT_HOME_RECENT_CONVERSATIONS_COUNT, repo.homeRecentConversationsCount)
+
+        repo.homeRecentConversationsCount = 0
+        assertEquals(0, repo.homeRecentConversationsCount)
+        assertEquals("0", prefsStore["home_recent_conversations_count"])
+
+        repo.homeRecentConversationsCount = 12
+        assertEquals(12, repo.homeRecentConversationsCount)
+
+        repo.homeRecentConversationsCount = -5
+        assertEquals(ConfigRepository.MIN_HOME_RECENT_CONVERSATIONS_COUNT, repo.homeRecentConversationsCount)
+
+        repo.homeRecentConversationsCount = 99
+        assertEquals(ConfigRepository.MAX_HOME_RECENT_CONVERSATIONS_COUNT, repo.homeRecentConversationsCount)
+
+        prefsStore["home_recent_conversations_count"] = "not-a-number"
+        assertEquals(ConfigRepository.DEFAULT_HOME_RECENT_CONVERSATIONS_COUNT, repo.homeRecentConversationsCount)
+    }
 }

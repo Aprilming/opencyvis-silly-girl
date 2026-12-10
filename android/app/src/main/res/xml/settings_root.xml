@@ -51,6 +51,15 @@
             android:title="@string/pref_app_icon_title"
             android:summary="@string/pref_app_icon_title" />
 
+        <EditTextPreference
+            android:icon="@drawable/ic_settings_chat"
+            android:key="home_recent_conversations_count"
+            android:title="@string/pref_home_recent_count_title"
+            android:summary="@string/pref_home_recent_count_summary"
+            android:dialogMessage="@string/pref_home_recent_count_dialog_message"
+            android:inputType="number"
+            android:defaultValue="6" />
+
     </PreferenceCategory>
 
     <!-- Startup & Background -->

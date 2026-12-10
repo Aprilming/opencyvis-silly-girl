@@ -56,17 +56,27 @@ jobs:
         with:
           cache-overwrite-existing: true
 
-      - name: Restore fixed signing keystore
-        if: env.STANDARD_KEYSTORE_BASE64 != ''
+      - name: Restore release signing keystore
         env:
-          STANDARD_KEYSTORE_BASE64: ${{ secrets.STANDARD_KEYSTORE_BASE64 }}
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
         run: |
-          mkdir -p "$HOME/.android"
-          printf '%s' "$STANDARD_KEYSTORE_BASE64" | tr -d '\n\r ' | base64 --decode > "$HOME/.android/debug.keystore"
-          ls -lh "$HOME/.android/debug.keystore"
+          if [ -z "$RELEASE_KEYSTORE_BASE64" ] || [ -z "$RELEASE_STORE_PASSWORD" ]; then
+            echo "::error::RELEASE_KEYSTORE_BASE64 or RELEASE_STORE_PASSWORD secret is missing!"
+            exit 1
+          fi
+          mkdir -p android/keystore
+          printf '%s' "$RELEASE_KEYSTORE_BASE64" | tr -d '\n\r ' | base64 --decode > android/keystore/release.jks
+          ls -lh android/keystore/release.jks
+          keytool -list -keystore android/keystore/release.jks -storepass "$RELEASE_STORE_PASSWORD" | grep -E "sillygirl|SHA-256|SHA256" || true
 
       - name: Build Standard & System Release APKs
         working-directory: android
+        env:
+          RELEASE_KEYSTORE_PATH: ${{ github.workspace }}/android/keystore/release.jks
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: sillygirl
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
         run: |
           ./gradlew :app:assembleStandardRelease :app:assembleSystemRelease \
             --build-cache \

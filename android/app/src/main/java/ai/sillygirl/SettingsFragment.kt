@@ -92,12 +92,15 @@ class SettingsFragment : PreferenceFragmentCompat() {
     private var qrPollingJob: Job? = null
     private var manualConfigVisible = false
     private var updateController: UpdateDialogController? = null
+    private var pendingExportKey: String? = null
 
     private val exportBackupLauncher = registerForActivityResult(
-        ActivityResultContracts.CreateDocument("application/json")
+        ActivityResultContracts.CreateDocument("application/zip")
     ) { uri ->
-        if (uri != null) {
-            performConfigExport(uri)
+        val key = pendingExportKey
+        pendingExportKey = null
+        if (uri != null && !key.isNullOrBlank()) {
+            performConfigExport(uri, key)
         }
     }
 
@@ -105,7 +108,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
-            previewAndConfirmConfigImport(uri)
+            handleSelectedImportFile(uri)
         }
     }
 
@@ -165,6 +168,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         setupFontSizePreference()
         setupDisplayScalePreference()
         setupAppIconPreference()
+        setupHomeRecentCountPreference()
         setupStartupPreferences()
         setupDebugLogsPreference()
         setupAcpPreference()
@@ -1929,6 +1933,33 @@ class SettingsFragment : PreferenceFragmentCompat() {
         }
     }
 
+    private fun setupHomeRecentCountPreference() {
+        val pref = findPreference<EditTextPreference>("home_recent_conversations_count") ?: return
+        val min = ConfigRepository.MIN_HOME_RECENT_CONVERSATIONS_COUNT
+        val max = ConfigRepository.MAX_HOME_RECENT_CONVERSATIONS_COUNT
+        val default = ConfigRepository.DEFAULT_HOME_RECENT_CONVERSATIONS_COUNT
+        pref.setOnBindEditTextListener { editText ->
+            editText.inputType = InputType.TYPE_CLASS_NUMBER
+            editText.setSelection(editText.text?.length ?: 0)
+        }
+        pref.text = config.homeRecentConversationsCount.coerceIn(min, max).toString()
+        pref.summaryProvider = Preference.SummaryProvider<EditTextPreference> {
+            val value = it.text?.toIntOrNull()?.coerceIn(min, max) ?: default
+            if (value == 0) {
+                getString(R.string.pref_home_recent_count_summary_hidden)
+            } else {
+                getString(R.string.pref_home_recent_count_summary, value)
+            }
+        }
+        pref.onPreferenceChangeListener = Preference.OnPreferenceChangeListener { _, newValue ->
+            val parsed = (newValue as? String)?.trim()?.toIntOrNull() ?: default
+            val clamped = parsed.coerceIn(min, max)
+            config.homeRecentConversationsCount = clamped
+            pref.text = clamped.toString()
+            false
+        }
+    }
+
     private fun updateAppIconSummary() {
         val pref = findPreference<Preference>("app_icon") ?: return
         val names = resources.getStringArray(R.array.app_icon_names)
@@ -1983,39 +2014,99 @@ class SettingsFragment : PreferenceFragmentCompat() {
     private fun setupBackupPreferences() {
         findPreference<Preference>("export_all_config")?.onPreferenceClickListener =
             Preference.OnPreferenceClickListener {
-                AlertDialog.Builder(requireContext())
-                    .setTitle(R.string.backup_export_dialog_title)
-                    .setMessage(R.string.backup_export_dialog_message)
-                    .setPositiveButton(R.string.backup_export_choose_location) { _, _ ->
-                        val ts = java.text.SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US)
-                            .format(Date())
-                        exportBackupLauncher.launch("sillygirl-backup-$ts.json")
-                    }
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show()
+                showExportKeyDialog()
                 true
             }
 
         findPreference<Preference>("import_all_config")?.onPreferenceClickListener =
             Preference.OnPreferenceClickListener {
-                importBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+                importBackupLauncher.launch(
+                    arrayOf("application/zip", "application/json", "application/octet-stream", "*/*")
+                )
                 true
             }
     }
 
-    private fun performConfigExport(uri: android.net.Uri) {
+    private fun showExportKeyDialog() {
+        val ctx = requireContext()
+        val dp = resources.displayMetrics.density
+        val container = android.widget.LinearLayout(ctx).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding((24 * dp).toInt(), (12 * dp).toInt(), (24 * dp).toInt(), (4 * dp).toInt())
+        }
+        val hintText = TextView(ctx).apply {
+            text = getString(R.string.backup_export_dialog_message)
+            textSize = 13.5f
+            setLineSpacing(0f, 1.2f)
+        }
+        val keyInput = EditText(ctx).apply {
+            hint = getString(R.string.backup_key_input_hint)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+            setSingleLine(true)
+            layoutParams = android.widget.LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply {
+                topMargin = (14 * dp).toInt()
+            }
+        }
+        container.addView(hintText)
+        container.addView(keyInput)
+
+        val dialog = AlertDialog.Builder(ctx)
+            .setTitle(R.string.backup_export_dialog_title)
+            .setView(container)
+            .setPositiveButton(R.string.backup_export_choose_location, null)
+            .setNeutralButton(R.string.backup_generate_random_key, null)
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                val generated = ConfigBackupManager.generateRandomKey()
+                keyInput.setText(generated)
+                keyInput.setSelection(generated.length)
+                val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                cm.setPrimaryClip(ClipData.newPlainText("SillyGirl Backup Key", generated))
+                Toast.makeText(ctx, R.string.backup_key_generated_copied, Toast.LENGTH_SHORT).show()
+            }
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val key = keyInput.text?.toString()?.trim().orEmpty()
+                if (key.length < 4) {
+                    keyInput.error = getString(R.string.backup_key_too_short)
+                    return@setOnClickListener
+                }
+                pendingExportKey = key
+                dialog.dismiss()
+                val ts = java.text.SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+                exportBackupLauncher.launch("sillygirl-backup-$ts.zip")
+            }
+        }
+        dialog.show()
+    }
+
+    private fun performConfigExport(uri: android.net.Uri, key: String) {
         val ctx = context ?: return
         scope.launch {
             try {
-                val json = ConfigBackupManager.exportToJson(ctx)
+                val zipBytes = ConfigBackupManager.exportToEncryptedZip(ctx, key)
                 withContext(Dispatchers.IO) {
                     ctx.contentResolver.openOutputStream(uri)?.use { out ->
-                        out.write(json.toByteArray(Charsets.UTF_8))
+                        out.write(zipBytes)
                         out.flush()
                     } ?: error("Cannot open output stream")
                 }
                 if (isAdded) {
-                    Toast.makeText(ctx, R.string.backup_export_success, Toast.LENGTH_LONG).show()
+                    AlertDialog.Builder(ctx)
+                        .setTitle(R.string.backup_export_success)
+                        .setMessage(getString(R.string.backup_export_success_remember_key, key))
+                        .setPositiveButton(android.R.string.ok, null)
+                        .setNeutralButton(R.string.backup_copy_key) { _, _ ->
+                            val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            cm.setPrimaryClip(ClipData.newPlainText("SillyGirl Backup Key", key))
+                            Toast.makeText(ctx, R.string.backup_key_copied, Toast.LENGTH_SHORT).show()
+                        }
+                        .show()
                 }
             } catch (e: Exception) {
                 if (isAdded) {
@@ -2029,61 +2120,21 @@ class SettingsFragment : PreferenceFragmentCompat() {
         }
     }
 
-    private fun previewAndConfirmConfigImport(uri: android.net.Uri) {
+    private fun handleSelectedImportFile(uri: android.net.Uri) {
         val ctx = context ?: return
         scope.launch {
             try {
-                val json = withContext(Dispatchers.IO) {
-                    ctx.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)
-                        ?.use { it.readText() }
+                val bytes = withContext(Dispatchers.IO) {
+                    ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                         ?: error("Cannot read selected file")
                 }
-                val summary = ConfigBackupManager.inspectBackup(json).getOrElse { err ->
-                    if (isAdded) {
-                        AlertDialog.Builder(ctx)
-                            .setTitle(R.string.backup_import_invalid_title)
-                            .setMessage(
-                                getString(
-                                    R.string.backup_import_invalid_message,
-                                    err.message ?: err.javaClass.simpleName,
-                                )
-                            )
-                            .setPositiveButton(android.R.string.ok, null)
-                            .show()
-                    }
-                    return@launch
-                }
-
                 if (!isAdded) return@launch
-                val timeStr = if (summary.exportedAt > 0L) {
-                    java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
-                        .format(Date(summary.exportedAt))
+                if (ConfigBackupManager.isZipArchive(bytes)) {
+                    showImportDecryptKeyDialog(bytes)
                 } else {
-                    "-"
+                    val json = String(bytes, Charsets.UTF_8)
+                    previewAndConfirmConfigImport(json)
                 }
-                val versionStr = summary.appVersion.ifBlank { "-" }
-                val message = getString(
-                    R.string.backup_import_confirm_message,
-                    timeStr,
-                    versionStr,
-                    summary.totalPrefKeys,
-                    summary.aiProfilesCount,
-                    summary.acpServersCount,
-                    summary.mcpServersCount,
-                    summary.soulLibraryFilesCount + if (summary.hasSoul) 1 else 0,
-                    summary.memoriesCount,
-                    summary.routinesCount,
-                    summary.bookmarksCount,
-                )
-
-                AlertDialog.Builder(ctx)
-                    .setTitle(R.string.backup_import_confirm_title)
-                    .setMessage(message)
-                    .setPositiveButton(R.string.backup_import_confirm_action) { _, _ ->
-                        performConfigImport(json)
-                    }
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show()
             } catch (e: Exception) {
                 if (isAdded) {
                     AlertDialog.Builder(ctx)
@@ -2094,6 +2145,115 @@ class SettingsFragment : PreferenceFragmentCompat() {
                 }
             }
         }
+    }
+
+    private fun showImportDecryptKeyDialog(zipBytes: ByteArray, errorHint: String? = null) {
+        val ctx = context ?: return
+        val dp = resources.displayMetrics.density
+        val container = android.widget.LinearLayout(ctx).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding((24 * dp).toInt(), (12 * dp).toInt(), (24 * dp).toInt(), (4 * dp).toInt())
+        }
+        val promptText = TextView(ctx).apply {
+            text = errorHint ?: getString(R.string.backup_import_enter_key_message)
+            textSize = 13.5f
+            if (errorHint != null) {
+                setTextColor(ContextCompat.getColor(ctx, R.color.color_danger))
+            }
+        }
+        val keyInput = EditText(ctx).apply {
+            hint = getString(R.string.backup_key_input_hint)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+            setSingleLine(true)
+            layoutParams = android.widget.LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply {
+                topMargin = (12 * dp).toInt()
+            }
+        }
+        container.addView(promptText)
+        container.addView(keyInput)
+
+        val dialog = AlertDialog.Builder(ctx)
+            .setTitle(R.string.backup_import_enter_key_title)
+            .setView(container)
+            .setPositiveButton(R.string.backup_decrypt_and_preview, null)
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val key = keyInput.text?.toString()?.trim().orEmpty()
+                if (key.isEmpty()) {
+                    keyInput.error = getString(R.string.backup_key_too_short)
+                    return@setOnClickListener
+                }
+                dialog.dismiss()
+                scope.launch {
+                    val decrypted = withContext(Dispatchers.IO) {
+                        ConfigBackupManager.decryptZipToJson(zipBytes, key)
+                    }
+                    if (!isAdded) return@launch
+                    decrypted.onSuccess { json ->
+                        previewAndConfirmConfigImport(json)
+                    }.onFailure {
+                        showImportDecryptKeyDialog(
+                            zipBytes,
+                            getString(R.string.backup_decrypt_wrong_key),
+                        )
+                    }
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun previewAndConfirmConfigImport(json: String) {
+        val ctx = context ?: return
+        val summary = ConfigBackupManager.inspectBackup(json).getOrElse { err ->
+            AlertDialog.Builder(ctx)
+                .setTitle(R.string.backup_import_invalid_title)
+                .setMessage(
+                    getString(
+                        R.string.backup_import_invalid_message,
+                        err.message ?: err.javaClass.simpleName,
+                    )
+                )
+                .setPositiveButton(android.R.string.ok, null)
+                .show()
+            return
+        }
+
+        val timeStr = if (summary.exportedAt > 0L) {
+            java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
+                .format(Date(summary.exportedAt))
+        } else {
+            "-"
+        }
+        val versionStr = summary.appVersion.ifBlank { "-" }
+        val message = getString(
+            R.string.backup_import_confirm_message,
+            timeStr,
+            versionStr,
+            summary.totalPrefKeys,
+            summary.aiProfilesCount,
+            summary.acpServersCount,
+            summary.mcpServersCount,
+            summary.soulLibraryFilesCount + if (summary.hasSoul) 1 else 0,
+            summary.memoriesCount,
+            summary.routinesCount,
+            summary.bookmarksCount,
+        )
+
+        AlertDialog.Builder(ctx)
+            .setTitle(R.string.backup_import_confirm_title)
+            .setMessage(message)
+            .setPositiveButton(R.string.backup_import_confirm_action) { _, _ ->
+                performConfigImport(json)
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun performConfigImport(json: String) {

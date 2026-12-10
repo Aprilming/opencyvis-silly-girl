@@ -18,3 +18,6 @@ android/build/
 android/.kotlin/
 .DS_Store
 android/app/src/main/assets/alpine-minirootfs-full.tgz
+android/keystore/
+*.jks
+*.keystore

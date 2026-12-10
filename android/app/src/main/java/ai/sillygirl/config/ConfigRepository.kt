@@ -68,6 +68,7 @@ class ConfigRepository(context: Context) {
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_FONT_SIZE = "font_size"
         private const val KEY_DISPLAY_SCALE = "display_scale"
+        private const val KEY_HOME_RECENT_CONVERSATIONS_COUNT = "home_recent_conversations_count"
         private const val KEY_NOTIFICATION_LISTENER_ENABLED = "notification_listener_enabled"
         private const val KEY_NOTIFICATION_LISTENER_SCOPE = "notification_listener_scope"
         private const val KEY_NOTIFICATION_LISTENER_PACKAGES = "notification_listener_packages"
@@ -96,6 +97,10 @@ class ConfigRepository(context: Context) {
         const val DISPLAY_SCALE_STANDARD = "standard"
         const val DISPLAY_SCALE_LARGE = "large"
         const val DISPLAY_SCALE_XLARGE = "xlarge"
+
+        const val DEFAULT_HOME_RECENT_CONVERSATIONS_COUNT = 6
+        const val MIN_HOME_RECENT_CONVERSATIONS_COUNT = 0
+        const val MAX_HOME_RECENT_CONVERSATIONS_COUNT = 20
 
         /** Read persisted font size preset without instantiating full ConfigRepository. */
         fun readFontSize(context: Context): String {
@@ -728,6 +733,21 @@ class ConfigRepository(context: Context) {
         set(value) {
             prefs.edit().putString(KEY_DISPLAY_SCALE, normalizeDisplayScale(value)).apply()
         }
+
+    /** Number of recent conversations shown on the homepage (0 hides the list and shows pixel pets). */
+    var homeRecentConversationsCount: Int
+        get() = intPreference(
+            KEY_HOME_RECENT_CONVERSATIONS_COUNT,
+            DEFAULT_HOME_RECENT_CONVERSATIONS_COUNT,
+            MIN_HOME_RECENT_CONVERSATIONS_COUNT,
+            MAX_HOME_RECENT_CONVERSATIONS_COUNT,
+        )
+        set(value) = setIntPreference(
+            KEY_HOME_RECENT_CONVERSATIONS_COUNT,
+            value,
+            MIN_HOME_RECENT_CONVERSATIONS_COUNT,
+            MAX_HOME_RECENT_CONVERSATIONS_COUNT,
+        )
 
     /** Whether background services should start automatically when the device boots. */
     var autoStartOnBoot: Boolean

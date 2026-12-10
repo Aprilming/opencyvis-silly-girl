@@ -46,6 +46,10 @@
         <item>xlarge</item>
     </string-array>
     <string name="pref_app_icon_title">App icon</string>
+    <string name="pref_home_recent_count_title">Homepage recent conversations</string>
+    <string name="pref_home_recent_count_summary">Show up to %1$d recent conversations on the home screen (0 to hide)</string>
+    <string name="pref_home_recent_count_summary_hidden">Hidden (0) — showing pixel pets on the home screen</string>
+    <string name="pref_home_recent_count_dialog_message">Enter 0 to hide recent conversations and show pixel pets instead (0–20)</string>
     <string name="app_icon_dialog_title">Choose app icon</string>
     <string-array name="app_icon_names">
         <item>Sunset</item>
@@ -1561,15 +1565,26 @@
 
     <!-- Backup & Migration -->
     <string name="pref_category_backup">Backup &amp; Migration</string>
-    <string name="pref_export_config_title">Export All Config</string>
-    <string name="pref_export_config_summary">Export AI profiles, settings, IM, ACP, Web Remote/FRP, MCP, Soul, memories &amp; routines</string>
+    <string name="pref_export_config_title">Export All Config (Encrypted ZIP)</string>
+    <string name="pref_export_config_summary">Encrypt AI profiles, settings, IM, ACP, Web Remote/FRP, MCP, Soul, memories &amp; routines into a ZIP</string>
     <string name="pref_import_config_title">Import Config</string>
-    <string name="pref_import_config_summary">Restore all settings from a backup JSON file</string>
-    <string name="backup_export_dialog_title">Export All Configuration</string>
-    <string name="backup_export_dialog_message">This exports all your AI profiles, general settings, IM channels, ACP servers, Web Remote &amp; FRP, MCP servers, Soul personas, memories, routines, browser settings/bookmarks, and sandbox settings into a single JSON file.\n\nSecurity note: The exported file contains sensitive credentials (API keys, IM tokens, FRP/ACP tokens). Keep it safe and do not share it publicly.</string>
+    <string name="pref_import_config_summary">Restore all settings from an encrypted ZIP or legacy JSON backup</string>
+    <string name="backup_export_dialog_title">Set Encryption Key</string>
+    <string name="backup_export_dialog_message">All configurations (AI, IM, ACP, Web Remote/FRP, MCP, Soul, memories, routines, etc.) will be encrypted with AES-256-GCM into a ZIP archive. Enter a key or generate a random key and keep it safe — it is required to decrypt on import.</string>
+    <string name="backup_key_input_hint">Enter encryption key (min 4 chars)</string>
+    <string name="backup_generate_random_key">Random Key</string>
+    <string name="backup_key_generated_copied">Random key generated and copied to clipboard</string>
+    <string name="backup_key_too_short">Please enter at least 4 characters</string>
     <string name="backup_export_choose_location">Choose Save Location</string>
-    <string name="backup_export_success">Configuration exported successfully</string>
+    <string name="backup_export_success">Encrypted Backup Exported</string>
+    <string name="backup_export_success_remember_key">Your encrypted backup ZIP has been saved.\n\nPlease keep your decryption key safe:\n%1$s</string>
+    <string name="backup_copy_key">Copy Key</string>
+    <string name="backup_key_copied">Key copied to clipboard</string>
     <string name="backup_export_failed_title">Export Failed</string>
+    <string name="backup_import_enter_key_title">Enter Decryption Key</string>
+    <string name="backup_import_enter_key_message">This backup ZIP is encrypted with AES-256-GCM. Enter the key used when exporting:</string>
+    <string name="backup_decrypt_and_preview">Decrypt</string>
+    <string name="backup_decrypt_wrong_key">Decryption failed: wrong key or corrupted file. Please try again.</string>
     <string name="backup_import_invalid_title">Invalid Backup File</string>
     <string name="backup_import_invalid_message">Could not parse the selected backup file:\n%1$s</string>
     <string name="backup_import_confirm_title">Import Configuration?</string>
