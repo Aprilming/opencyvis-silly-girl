@@ -136,7 +136,7 @@
 ## 快速开始
 
 ### 方式一：直接安装 APK（标准模式，推荐）
-1. 前往 [Releases](https://github.com/sillygirl/sillygirl-phone/releases) 下载 `app-standard-release.apk` 并安装到任意 Android 11+ 手机。
+1. 前往 [Releases](https://github.com/Aprilming/opencyvis-silly-girl/releases) 下载 `app-standard-release.apk` 并安装到任意 Android 11+ 手机。
 2. 打开 **傻妞**，按引导完成 **ADB 无线配对**（看到 6 位配对码后下拉通知栏直接输入）或授权已运行的 **Shizuku**。
 3. 进入 **设置 → AI 服务配置** 填写你的云端或本地 LLM 接口即可使用。
 

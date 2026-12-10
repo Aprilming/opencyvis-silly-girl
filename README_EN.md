@@ -136,7 +136,7 @@ See [docs/model-benchmarks.md](docs/model-benchmarks.md) for full benchmark resu
 ## Quick Start
 
 ### Option 1: Install APK (Standard Mode)
-1. Download `app-standard-release.apk` from [Releases](https://github.com/sillygirl/sillygirl-phone/releases) and install on any Android 11+ phone.
+1. Download `app-standard-release.apk` from [Releases](https://github.com/Aprilming/opencyvis-silly-girl/releases) and install on any Android 11+ phone.
 2. Open **Silly Girl** and complete the setup wizard via **ADB wireless pairing** (enter the 6-digit code directly in the notification shade) or grant access via **Shizuku**.
 3. Open **Settings → AI Service Profiles** and add your LLM endpoint (cloud or local).
 

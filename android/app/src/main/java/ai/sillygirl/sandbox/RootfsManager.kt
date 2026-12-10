@@ -947,7 +947,7 @@ class RootfsManager private constructor(private val context: Context) {
         private const val ROOTFS_ASSET_GZ = "alpine-minirootfs.tar.gz"
         private const val ROOTFS_ASSET_TAR = "alpine-minirootfs.tar"
         const val FULL_ROOTFS_DOWNLOAD_URL =
-            "https://github.com/Aprilming/opencyvis-silly-girl/releases/latest/download/alpine-minirootfs-full.tgz"
+            "https://github.com/Aprilming/opencyvis-silly-girl/releases/download/v2.1.5/alpine-minirootfs-full.tgz"
         private const val PROOT_ASSET = "proot-aarch64"
         private const val DEFAULT_MOUNT_ASSET = "default_mount"
 
