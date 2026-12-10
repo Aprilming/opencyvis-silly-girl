@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/card_memory"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:layout_marginBottom="10dp"
+    android:background="@drawable/bg_memory_card"
+    android:clickable="true"
+    android:focusable="true"
     android:orientation="vertical"
-    android:background="@drawable/bg_conversation_card"
-    android:padding="12dp"
-    android:layout_marginBottom="8dp">
+    android:padding="14dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -13,22 +16,42 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
+        <FrameLayout
+            android:id="@+id/badge_icon_bg"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:background="@drawable/bg_memory_icon_badge">
+
+            <ImageView
+                android:id="@+id/icon_memory"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_home_memory" />
+        </FrameLayout>
+
         <TextView
             android:id="@+id/text_key"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_marginEnd="8dp"
             android:layout_weight="1"
-            android:textColor="@color/on_surface"
-            android:textSize="14sp"
+            android:ellipsize="end"
             android:fontFamily="sans-serif-medium"
             android:maxLines="1"
-            android:ellipsize="end" />
+            android:textColor="@color/home_on_surface"
+            android:textSize="15sp" />
 
         <TextView
             android:id="@+id/text_enabled"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="@color/color_success"
+            android:background="@drawable/bg_memory_pill"
+            android:fontFamily="sans-serif-medium"
+            android:paddingHorizontal="9dp"
+            android:paddingVertical="3dp"
             android:textSize="11sp" />
     </LinearLayout>
 
@@ -36,16 +59,53 @@
         android:id="@+id/text_value"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="10dp"
+        android:ellipsize="end"
+        android:lineSpacingMultiplier="1.35"
+        android:maxLines="4"
         android:textColor="@color/on_surface_medium"
-        android:textSize="13sp"
-        android:lineSpacingMultiplier="1.25" />
+        android:textSize="14sp" />
 
-    <TextView
-        android:id="@+id/text_meta"
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="12dp"
+        android:background="@color/surface_overlay_5" />
+
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:textColor="@color/text_subtitle"
-        android:textSize="11sp" />
+        android:layout_marginTop="10dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/text_category"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/bg_memory_pill"
+            android:fontFamily="sans-serif-medium"
+            android:paddingHorizontal="8dp"
+            android:paddingVertical="2dp"
+            android:textSize="11sp" />
+
+        <TextView
+            android:id="@+id/text_source"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/home_on_surface_muted"
+            android:textSize="11sp" />
+
+        <TextView
+            android:id="@+id/text_updated"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:textColor="@color/home_on_surface_muted"
+            android:textSize="11sp" />
+    </LinearLayout>
 </LinearLayout>

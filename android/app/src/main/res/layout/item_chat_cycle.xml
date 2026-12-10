@@ -5,21 +5,20 @@
     android:paddingVertical="4dp"
     android:orientation="horizontal">
 
-    <ProgressBar
-        android:id="@+id/cycle_spinner"
-        style="?android:attr/progressBarStyleSmall"
-        android:layout_width="16dp"
+    <ai.sillygirl.ui.PixelCrabView
+        android:id="@+id/cycle_crab"
+        android:layout_width="72dp"
         android:layout_height="16dp"
         android:layout_gravity="center_vertical"
-        android:indeterminateTint="@color/color_progress_green" />
+        android:importantForAccessibility="no" />
 
-    <ai.opencyvis.ui.TypewriterTextView
+    <ai.sillygirl.ui.TypewriterTextView
         android:id="@+id/cycle_text"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center_vertical"
         android:layout_marginStart="8dp"
-        android:textColor="@color/text_cycle"
+        android:textColor="@color/home_on_surface_variant"
         android:textSize="13sp"
         android:fontFamily="sans-serif" />
 </LinearLayout>

@@ -30,9 +30,13 @@ AgentEngine（observe-think-act 循环）
 **截图路径（VD 模式）：**
 
 1. `RemoteBackend.captureScreen()` → AIDL → `PrivilegedService.captureScreen()`
-2. 优先从 Mirror VD 的 `ImageReader` 缓存读帧（Mirror VD 镜像主 VD，半分辨率，500ms 节流）
+2. 优先从 Mirror VD 的 `ImageReader` 缓存读帧（Mirror VD 镜像主 VD，与主 VD 同分辨率，不做缩放）
 3. 回退到主 VD 的 `ImageReader` 直接读帧（仅 surface 未被 SurfaceView 占用时有效）
 4. 回退到 `CaptureOps.captureScreen()` 策略链（SurfaceFlinger API 36+ → SurfaceControl → screencap）
+
+**IM 步骤截图转发：** 引擎每一步仍然用 VD 画面做模型观察；转发到聊天/IM 时，如果本次任务
+执行过 Linux VM 的 shell 命令（`usingVm`），则不发送步骤截图（VM 无自己的画面，VD 画面只是
+桌面），否则转发 VD 画面。
 
 **Mirror VD 架构（ADB 模式特有）：**
 
@@ -41,7 +45,7 @@ AgentEngine（observe-think-act 循环）
   └─ surface → SurfaceView（VIEW/TAKEOVER 模式）或 ImageReader（后台模式）
 
 Mirror VD (镜像 displayId=N)
-  └─ surface → 专用 ImageReader（永久挂载，半分辨率，500ms 节流编码）
+  └─ surface → 专用 ImageReader（永久挂载，与主 VD 同分辨率）
 ```
 
 Mirror VD 使用 `DisplayManager.createVirtualDisplay(name, w, h, displayIdToMirror, surface)` 静态
@@ -58,8 +62,8 @@ System flavor 不需要 Mirror VD：VD 在进程内创建，`captureViaImageRead
 
 | Flavor | applicationId | 签名 | 特权来源 |
 |--------|---------------|------|----------|
-| `system` | `ai.opencyvis` | 平台签名（sharedUserId） | SystemBackend（进程内，uid 1000） |
-| `standard` | `ai.opencyvis.standard` | 普通签名 | RemoteBackend（shell uid 2000 via Shizuku 或 ADB） |
+| `system` | `ai.sillygirl` | 平台签名（sharedUserId） | SystemBackend（进程内，uid 1000） |
+| `standard` | `ai.sillygirl.standard` | 普通签名 | RemoteBackend（shell uid 2000 via Shizuku 或 ADB） |
 
 `standard` flavor 无 `sharedUserId`，可安装在非平台签名设备（普通用户设备、开发机）。
 
@@ -100,8 +104,8 @@ System flavor 不需要 Mirror VD：VD 在进程内创建，`captureViaImageRead
 
 ```
 CLASSPATH=<apk> app_process /system/bin \
-  --nice-name=opencyvis:privilege \
-  ai.opencyvis.backend.PrivilegedServiceMain \
+  --nice-name=sillygirl:privilege \
+  ai.sillygirl.backend.PrivilegedServiceMain \
   --token=<uuid> --authority=<package>.binder_exchange
 ```
 
@@ -115,9 +119,9 @@ Binder 传递流程：
 `RemoteBackend` 通过 AIDL 调用远程 `PrivilegedService.createVirtualDisplay()`。`PrivilegedService` 中：
 - 使用 `DisplayManager` 公共 API（通过 `FakeContext` 提供最小化 Context），调用 `DisplayManagerGlobal.createVirtualDisplay()` 绕过需要 `UserManager` 的 `DisplayManager.createVirtualDisplay()` API 34+ 限制
 - 创建 `ImageReader`（RGBA_8888, 4 buffer）作为 VD Surface
-- 创建 Mirror VD（半分辨率 ImageReader, 4 buffer）镜像主 VD，带 `OnImageAvailableListener` 持续缓存帧
-- `mirrorReady` flag 防止 VD 初始化阶段缓存 OpenCyvis 自身的 UI 帧
-- 初始化 drain 线程（800ms 后）清理旧帧并将 OpenCyvis task 从 VD 移走
+- 创建 Mirror VD（与主 VD 同分辨率的 ImageReader, 3 buffer）镜像主 VD，带 `OnImageAvailableListener` 持续缓存帧。截图保持 VD 原生像素尺寸，与 prompt 中声明的坐标系及 view tree 坐标一致，不做 540 宽降采样
+- `mirrorReady` flag 防止 VD 初始化阶段缓存 Silly Girl 自身的 UI 帧
+- 初始化 drain 线程（800ms 后）清理旧帧并将 Silly Girl task 从 VD 移走
 - `captureScreen()` 优先读 Mirror 缓存 → 回退到主 ImageReader → 回退到 CaptureOps
 
 ### Activity 在 VD 上启动
@@ -189,7 +193,7 @@ NoneAvailable → 引导到 SetupActivity
 | `accessibility/` | VdAccessibilityService（UI 树） |
 | `overlay/` | OverlayWindow、OverlayService（后台运行提示） |
 | `ui/` | ControlPanelActivity、ViewActivity |
-| `remoteim/` | Telegram / 飞书远程控制 |
+| `remoteim/` | Telegram / 飞书 / QQ 远程控制 |
 | `db/` | Room 数据库（对话历史、例行任务） |
 | `schedule/` | 定时任务调度（AlarmManager、地理围栏） |
 | `voice/` | Sherpa-ONNX 离线语音识别 |

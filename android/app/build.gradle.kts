@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "ai.opencyvis"
+    namespace = "ai.sillygirl"
     compileSdk = 36
 
     // Platform signing: only enable if platform-key/platform.jks exists.
@@ -23,11 +23,11 @@ android {
     }
 
     defaultConfig {
-        applicationId = "ai.opencyvis"
+        applicationId = "ai.sillygirl"
         minSdk = 30  // Android 11+ for SurfaceControl.screenshot()
         targetSdk = 36
-        versionCode = 201
-        versionName = "2.0.1"
+        versionCode = 217
+        versionName = "2.1.7"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         externalNativeBuild {
@@ -102,12 +102,24 @@ android {
         prefab = true
     }
 
+    androidResources {
+        // The Alpine rootfs is a tar archive read straight from assets.
+        noCompress += listOf("tar", "tar.gz", "tgz", "proot-aarch64")
+        // Keep dotfiles (default_mount/root/.ashrc); the default AAPT pattern
+        // drops everything starting with a dot.
+        ignoreAssetsPattern =
+            "!.svn:!.git:!.ds_store:!*.scc:!CVS:!thumbs.db:!picasa.ini:!*~"
+    }
+
     packaging {
         resources {
             // Bouncy Castle OSGI manifests conflict
             excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
         }
         jniLibs {
+            // proot and its ELF loaders are executed from nativeLibraryDir,
+            // so they must be extracted rather than mmap'd from the APK.
+            useLegacyPackaging = true
             excludes += listOf("**/libonnxruntime.so", "**/libsherpa-onnx-jni.so")
         }
     }
@@ -120,6 +132,7 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("com.google.android.material:material:1.12.0")
     implementation("androidx.constraintlayout:constraintlayout:2.2.0")
+    implementation("androidx.drawerlayout:drawerlayout:1.2.0")
     implementation("androidx.preference:preference-ktx:1.2.1")
 
     // Coroutines
@@ -139,8 +152,26 @@ dependencies {
     // OkHttp for LLM API calls
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
-    // QR code generation (for Feishu bot registration)
-    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
+    // Markdown rendering for chat messages
+    val markwonVersion = "4.6.2"
+    implementation("io.noties.markwon:core:$markwonVersion") {
+        exclude(group = "org.jetbrains", module = "annotations-java5")
+    }
+    implementation("io.noties.markwon:ext-strikethrough:$markwonVersion") {
+        exclude(group = "org.jetbrains", module = "annotations-java5")
+    }
+    implementation("io.noties.markwon:ext-tables:$markwonVersion") {
+        exclude(group = "org.jetbrains", module = "annotations-java5")
+    }
+    implementation("io.noties.markwon:ext-tasklist:$markwonVersion") {
+        exclude(group = "org.jetbrains", module = "annotations-java5")
+    }
+    implementation("io.noties.markwon:linkify:$markwonVersion") {
+        exclude(group = "org.jetbrains", module = "annotations-java5")
+    }
+
+    // QR code generation (Feishu bot registration / Web Remote)
+    implementation("com.google.zxing:core:3.4.1")
 
     // JSON parsing
     implementation("org.json:json:20240303")

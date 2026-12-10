@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.1.0] - 2026-12-09
+
+### Added
+- Remote IM: live QQ service status in Settings (WebSocket gateway online/offline)
+- Remote IM: "Restart QQ service" action that reconnects the QQ bot without restarting the app
+- Kimi provider routing with custom temperature and disabled thinking
+- App blacklist to prevent the AI from accessing sensitive apps
+
+### Changed
+- Rebranded from OpenCyvis to Silly Girl: `ai.sillygirl` package and app IDs, docs, and in-app strings
+- `dumpsys sillygirl im state` now reports each channel's connection state
+
+### Fixed
+- Shizuku backend selection and dialog contrast
+
 ## [2.0.0] - 2026-05-17
 
 ### Added
@@ -60,7 +75,7 @@
 
 ## v1.1.0 (2026-05-16)
 
-Compared to v1.0.0 (opencyvis initial release).
+Compared to v1.0.0 (sillygirl initial release).
 
 ### New Features
 
@@ -74,7 +89,7 @@ Compared to v1.0.0 (opencyvis initial release).
 - Device status reporting (`/status`) with phone state and LLM backend info
 - Screenshot forwarding to IM conversations
 - Remote IM Control settings UI in SettingsActivity
-- Dumpsys test commands (`dumpsys opencyvis im`)
+- Dumpsys test commands (`dumpsys sillygirl im`)
 - Unit tests (`ImSessionRouterTest`, `ImPairingManagerTest`, `FeishuRegistrationApiTest`)
 - E2E IM scenarios (cold start, inbound message)
 
@@ -145,4 +160,4 @@ values-night/colors.xml                  values-night/themes.xml
 
 ## v1.0.0
 
-Initial open-source release (opencyvis). See [opencyvis repo](https://github.com/opencyvis/opencyvis) for details.
+Initial open-source release (sillygirl). See [sillygirl repo](https://github.com/sillygirl/sillygirl) for details.

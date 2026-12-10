@@ -85,7 +85,7 @@ suspend fun detect(context: Context): DetectionResult
 
 `app_process` 入口点（`object`，非 Activity/Service）。接受 `--token` 和 `--authority` 参数，创建 `PrivilegedService`，通过 `IActivityManager.getContentProviderExternal()` 或 `ActivityThread` fallback 将 Binder 发送给主应用，然后进入 `Looper.loop()`。注册 `binder.linkToDeath` 在主进程退出时自动 `System.exit(0)`。
 
-文件路径：`app/src/main/java/ai/opencyvis/backend/PrivilegedServiceMain.kt`
+文件路径：`app/src/main/java/ai/sillygirl/backend/PrivilegedServiceMain.kt`
 
 ---
 
@@ -97,7 +97,7 @@ ContentProvider，接收来自提权进程的 IBinder。
 - `awaitBinder(timeoutMs)` — 阻塞等待 Binder 到达（最多 10 秒）
 - `call("exchangeBinder", ...)` — 只接受来自 uid 2000/0/1000 的调用；token 匹配后 `latch.countDown()`
 
-文件路径：`app/src/main/java/ai/opencyvis/backend/BinderExchangeProvider.kt`
+文件路径：`app/src/main/java/ai/sillygirl/backend/BinderExchangeProvider.kt`
 
 ---
 
@@ -112,7 +112,7 @@ ContentProvider，接收来自提权进程的 IBinder。
 
 绕过 API 34+ `DisplayManager.createVirtualDisplay()` 对 `UserManager` 和 `WindowManager` 的依赖。
 
-文件路径：`app/src/main/java/ai/opencyvis/backend/FakeContext.kt`
+文件路径：`app/src/main/java/ai/sillygirl/backend/FakeContext.kt`
 
 ---
 
@@ -137,7 +137,7 @@ override fun disconnect()
 
 **连接信息持久化：** 成功连接后 host:port 保存到 `adb_connection` SharedPreferences，下次启动时跳过 mDNS 发现直接重连。
 
-文件路径：`app/src/main/java/ai/opencyvis/backend/DirectConnector.kt`
+文件路径：`app/src/main/java/ai/sillygirl/backend/DirectConnector.kt`
 
 ---
 
@@ -167,7 +167,7 @@ private fun connectAfterPairing(key: AdbKey) // 配对成功后自动建立连�
 
 **OEM 适配：** `OemHelper.supportsRemoteInput()` 为 false（MIUI）时，使用 `createMiuiCodeInputNotification()` 打开系统设置页替代内联输入。
 
-文件路径：`app/src/main/java/ai/opencyvis/backend/AdbPairingService.kt`
+文件路径：`app/src/main/java/ai/sillygirl/backend/AdbPairingService.kt`
 
 ---
 
@@ -182,7 +182,7 @@ Setup wizard Activity，当 `BackendDetector` 返回 `SetupRequired` 时从 `Con
 - 否则直接进入 ADB 无线配对流程
 - `onStart()` 调用 `SetupStateDetector.detect()` 跳过已完成的步骤
 
-文件路径：`app/src/main/java/ai/opencyvis/backend/SetupActivity.kt`
+文件路径：`app/src/main/java/ai/sillygirl/backend/SetupActivity.kt`
 
 ---
 
@@ -200,7 +200,7 @@ fun isDevOptionsEnabled(context: Context): Boolean
 
 `SetupState` enum：`NEED_WIFI` / `UNSUPPORTED_VERSION` / `NEED_DEVELOPER_OPTIONS` / `NEED_WIRELESS_DEBUGGING` / `NEED_PAIRING` / `ALREADY_CONNECTED`
 
-文件路径：`app/src/main/java/ai/opencyvis/backend/SetupStateDetector.kt`
+文件路径：`app/src/main/java/ai/sillygirl/backend/SetupStateDetector.kt`
 
 ---
 
@@ -220,7 +220,7 @@ fun getAboutPhoneIntent(): String?  // MIUI 专用"关于手机"Intent
 
 用于 `AdbPairingService` 决定使用 RemoteInput 内联输入还是 MIUI 降级方案，以及 `SetupActivity` 显示 OEM 特定警告。
 
-文件路径：`app/src/main/java/ai/opencyvis/backend/OemHelper.kt`
+文件路径：`app/src/main/java/ai/sillygirl/backend/OemHelper.kt`
 
 ---
 
@@ -228,7 +228,7 @@ fun getAboutPhoneIntent(): String?  // MIUI 专用"关于手机"Intent
 
 MIUI 降级方案：当 `OemHelper.supportsRemoteInput()` 为 false 时，`AdbPairingService` 打开此 Activity 而非 RemoteInput 通知，让用户在界面上输入 6 位配对码，提交后通过 Intent 发回 `AdbPairingService`。
 
-文件路径：`app/src/main/java/ai/opencyvis/backend/PairingDialogActivity.kt`
+文件路径：`app/src/main/java/ai/sillygirl/backend/PairingDialogActivity.kt`
 
 ---
 
@@ -242,10 +242,9 @@ uid 无关的 AIDL IPC 合约。同一接口无论服务运行在 shell (2000)�
 - 调用者认证：首次调用者 uid 被记录，后续调用必须匹配
 - 委托 InputOps/CaptureOps/DisplayOps 执行反射操作
 - VD 创建使用 `DisplayManagerGlobal` 反射（远程进程无法使用 DisplayManager 公共 API）
-- **Mirror VD**：主 VD 创建后自动创建半分辨率镜像 VD，`OnImageAvailableListener` 持续缓存帧
-  - `mirrorReady` flag 防止 VD 初始化阶段缓存 OpenCyvis 自身帧
-  - 500ms 节流避免过度 JPEG 编码影响 SurfaceView 渲染性能
-  - Drain 线程（800ms）清理旧帧并移走 OpenCyvis task
+- **Mirror VD**：主 VD 创建后自动创建同分辨率镜像 VD，`OnImageAvailableListener` 持续缓存帧；截图保持 VD 原生分辨率，确保图片像素与 view tree / 点击坐标一致
+  - `mirrorReady` flag 防止 VD 初始化阶段缓存 Silly Girl 自身帧
+  - Drain 线程（800ms）清理旧帧并移走 Silly Girl task
 - 截图优先级：Mirror 缓存 → 主 ImageReader → CaptureOps
 - 截图通过 `SharedMemory` 返回（避免 1MB Binder 限制）
 
@@ -325,6 +324,21 @@ private fun stripImagesFromHistory(messages: MutableList<Map<String, Any>>)
 2. 若返回 null（API <36，ScreenCapture API 不可用）或全黑帧（FLAG_SECURE 窗口），回退到 `VirtualDisplayManager.captureViaImageReader()` 直接从 VD Surface 读取
 3. `captureBitmap()` 内部：当 `displayId != 0`（虚拟屏）时，跳过只能截取物理屏的降级方法（`captureViaScreenCaptureInternal`/`captureViaOldSurfaceControl`/`captureViaCommand`），避免错误截取主屏画面
 4. ImageReader 路径采用**监听器+缓存**机制（见 `VirtualDisplayManager`），即使 VD 静止画面（producer 没有新帧）也能拿到最新一帧；引擎再用 `VD_CAPTURE_MAX_ATTEMPTS=8` × `VD_CAPTURE_RETRY_DELAY_MS=300ms` 兜底活动转场抖动
+5. IM 步骤截图转发：本次任务执行过 VM shell（`usingVm`）时，`resolveForwardedScreenshot()` 返回 null，不发送步骤截图；否则转发 VD 画面。模型观察始终使用 VD 画面
+
+---
+
+## `engine/context/` — 上下文压缩
+
+参考 billion-context 的增量折叠（fold）思路，为手机 Agent 做的轻量实现。
+
+**核心行为：**
+- **按压力触发**：每步调用 LLM 前估算历史 token（文本按字符/4、CJK 按字、截图按 850），超过工作窗口 70%（默认 64k 窗口 → 约 45k）时触发；压缩后必须再增长 4k 才允许下一次，避免抖动；达到 90% 时忽略增长门槛（紧急压缩）。
+- **只压缩已消费的旧步骤**：保留最近 12 条原始消息（含当前截图），只把更早、尚未压缩的区间折叠掉。
+- **摘要块可查看**：每次压缩生成一个 `ContextBlock`（摘要、原消息数、原/压缩 token、原文预览），摘要块以 `[CONTEXT_SUMMARY]` 用户消息放在历史头部；旧摘要块不会被再次摘要，避免多代压缩累积损失。
+- **模型摘要 + 确定性兜底**：通过 `TextCompletionClient`（OpenAI 兼容 / Anthropic / Ollama 均已实现）做一次无工具文本补全；失败或不可用时退化为“任务目标 + 最近动作”的确定性摘要，压缩本身不会让任务失败。
+- **严格角色交替**：压缩区间结束于 assistant 消息，插入一条 user 摘要后仍是 user/assistant 交替，兼容 Anthropic Messages API。
+- **开关与查看**：设置 `上下文 → 上下文压缩` 默认开启；`上下文详情` 弹窗显示当前 token 用量、触发阈值、压缩次数和每个摘要块。运行时数据由进程内 `ContextCompressionStore` 保存，仅用于查看，不参与恢复。
 
 ---
 
@@ -504,7 +518,7 @@ override fun shutdown()
 |------|------|------|
 | `thought` | string (required) | LLM 的思考过程 |
 | `action_type` | string (required) | 动作类型（enum） |
-| `x`, `y` | int (0-1000) | 归一化坐标 |
+| `x`, `y` | int (device px) | 真实设备像素坐标（启动时按屏幕分辨率注入 prompt） |
 | `app_name` | string | open_app 使用 |
 | `direction` | string | swipe 方向：up/down/left/right |
 | `key` | string | key_event：back/home/enter/recent |
@@ -560,7 +574,7 @@ data class Note(val note: String, ...) : Action("note", ...)
 suspend fun execute(action: Action, step: Int): StepResult
 ```
 
-**Swipe 方向预设：** up/down/left/right → 归一化坐标范围
+**Swipe 方向预设：** up/down/left/right → 设备像素范围（30%..70%）
 
 ---
 
@@ -748,9 +762,9 @@ fun toJpegBase64(bitmap: Bitmap, quality: Int = 85): String
 
 **主要方法：**
 ```kotlin
-fun tap(nx: Int, ny: Int): Boolean                    // 归一化坐标点击
-suspend fun longPress(nx: Int, ny: Int, durationMs: Long = 1000): Boolean
-suspend fun swipe(nx1: Int, ny1: Int, nx2: Int, ny2: Int, durationMs: Long = 300): Boolean  // 20步插值
+fun tap(x: Int, y: Int): Boolean                    // 真实设备像素坐标点击
+suspend fun longPress(x: Int, y: Int, durationMs: Long = 1000): Boolean
+suspend fun swipe(x1: Int, y1: Int, x2: Int, y2: Int, durationMs: Long = 300): Boolean  // 20步插值
 fun keyEvent(keyName: String): Boolean                // back/home/enter/recent
 suspend fun typeText(text: String): Boolean           // ASCII逐键，非ASCII剪贴板(Ctrl+V)
 fun getDisplaySize(): Point
@@ -768,7 +782,7 @@ fun injectKeyToDisplay(context, event: KeyEvent, targetDisplayId: Int): Boolean 
 
 ### `CoordinateMapper.kt`
 
-归一化坐标（0-1000）↔ 像素坐标的转换，处理屏幕旋转。
+显示尺寸与像素边界工具。Agent 的 tap/swipe 现在直接使用真实设备像素坐标；`normalizedToPixel` / `pixelToNormalized` 仅保留给历史调用和测试。
 
 **主要方法：**
 ```kotlin
@@ -791,7 +805,7 @@ AccessibilityService 实现，在每步截图时同时获取 VirtualDisplay 上�
 **核心原理：**
 - 通过 `getWindowsOnAllDisplays().get(displayId)` 获取 VD 上的窗口列表
 - 递归遍历 `AccessibilityNodeInfo` 树，提取 text、contentDescription、className、bounds、交互属性
-- 输出紧凑文本格式，可交互元素带 `[id]` 编号，坐标归一化到 0-1000
+- 输出紧凑文本格式，可交互元素带 `[id]` 编号，坐标为真实设备像素
 
 **Singleton 模式：** `companion object { var instance }` + `captureViewTree(displayId, width, height)` 静态方法
 
@@ -926,6 +940,10 @@ SharedPreferences 封装，存储所有持久化配置。
 | `feishu_app_secret` | String | — | 飞书 App Secret |
 | `feishu_allowed_open_id` | String | — | 允许的飞书 Open ID |
 | `feishu_target_chat_id` | String | — | 飞书目标 Chat ID |
+| `qq_app_id` | String | — | QQ 机器人 App ID |
+| `qq_app_secret` | String | — | QQ 机器人 App Secret |
+| `qq_allowed_open_id` | String | — | 允许的 QQ 用户 Open ID |
+| `qq_sandbox` | Boolean | false | 使用 QQ 沙箱环境 API |
 | `active_profile` | String | — | 当前激活的 Provider Profile 名称 |
 
 **批量写入方法：**
@@ -937,7 +955,7 @@ Provider 配置快照数据类：`{name, provider, apiKey, model, baseUrl}`。�
 
 ### `ProfileRepository.kt`
 
-Provider profile 管理。profiles 存储在独立 SharedPreferences 文件 `opencyvis_profiles`（JSON 格式）。
+Provider profile 管理。profiles 存储在独立 SharedPreferences 文件 `sillygirl_profiles`（JSON 格式）。
 
 - `listProfiles()` — 返回所有已保存的 profile
 - `saveCurrentAsProfile(name)` — 将当前配置保存为指定名称的 profile
@@ -949,15 +967,15 @@ Provider profile 管理。profiles 存储在独立 SharedPreferences 文件 `ope
 
 ### `ConfigDeepLink.kt`
 
-Deep link 解析（`opencyvis://config?...`）。`ImportedConfig` 包含可选 `profile` 字段（最后一个参数，默认 null）。导入时自动生成 profile 名称。
+Deep link 解析（`sillygirl://config?...`）。`ImportedConfig` 包含可选 `profile` 字段（最后一个参数，默认 null）。导入时自动生成 profile 名称。
 
 ## `remoteim/` — IM 远程控制
 
-通过 Telegram/飞书 IM 消息远程控制 AI agent。详见 [remote-im-usage.md](remote-im-usage.md)。
+通过 Telegram/飞书/QQ IM 消息远程控制 AI agent。详见 [remote-im-usage.md](remote-im-usage.md)。
 
 ### `ImChannel.kt`
 
-IM 通道抽象接口：`channelId`、`isConnected: StateFlow<Boolean>`、`start()`、`stop()`、`sendText()`、`sendPhoto()`、`setMessageHandler()`。数据类 `ImInboundMessage`（含 `chatType` 字段区分私聊/群聊）、`ImOutboundRecord`（Kind.TEXT/PHOTO）。
+IM 通道抽象接口：`channelId`、`isConnected: StateFlow<Boolean>`、`start()`、`stop()`、`sendText()`（含 `priority` 参数，QQ 用它在被动回复额度中为完成/错误通知预留位置）、`sendPhoto()`、`setMessageHandler()`。数据类 `ImInboundMessage`（含 `chatType` 字段区分私聊/群聊）、`ImOutboundRecord`（Kind.TEXT/PHOTO）。
 
 ### `ImChannelManager.kt`
 
@@ -990,6 +1008,10 @@ OkHttp 长轮询 getUpdates，offset 持久化（bot-token 作用域），429 Re
 ### `feishu/FeishuOpenApi.kt` + `FeishuWsClient.kt` + `FeishuChannel.kt`
 
 飞书 tenant_access_token TTL 90% 刷新。WebSocket 通过 POST `https://open.feishu.cn/callback/ws/endpoint`（参数 `AppID`+`AppSecret`）获取动态 WSS URL 后连接。消息以 protobuf 二进制帧到达，解析时在帧中搜索 `{"schema":"2.0"` 起始的嵌入 JSON，提取完整事件。每 30 秒发送 `{"type":"ping"}` 心跳。断线后 5 秒自动重连。
+
+### `qq/QqOpenApi.kt` + `QqWsClient.kt` + `QqChannel.kt` + `QqProtocol.kt`
+
+QQ 官方机器人（QQ 开放平台）通道。`QqOpenApi` 用 AppID + ClientSecret 从 `https://bots.qq.com/app/getAppAccessToken` 换取 access token（前缀 `QQBot`，提前 5 分钟刷新），并提供发文本、上传/发送图片接口。`QqWsClient` 通过 `GET /gateway` 获取 WSS 地址，处理 Hello(10)/Identify(2)/Heartbeat(1)/Resume(6)/Reconnect(7)/Invalid Session(9)，订阅 `GROUP_AND_C2C_EVENT`（`1<<25`）。`QqProtocol` 是无 Android 依赖的纯协议层（帧构造、事件解析、`msg_id`/`msg_seq` 被动回复）。QQ 每个入站消息只允许少量被动回复，`QqChannel` 为进度消息预留额度，把最后一个回复位留给完成/错误通知；主动消息不可用，因此必须先由用户发消息触发。
 
 ### `feishu/FeishuRegistrationApi.kt`
 
@@ -1046,7 +1068,7 @@ BroadcastReceiver，接收闹钟触发和地理围栏事件。收到触发后：
 
 ## `TestShellService.kt` — 测试命令接口
 
-通过 `adb shell dumpsys opencyvis` 暴露同步 Binder 调用的测试接口。仅在 debuggable 构建中由 `App.onCreate()` 注册到 ServiceManager。
+通过 `adb shell dumpsys sillygirl` 暴露同步 Binder 调用的测试接口。仅在 debuggable 构建中由 `App.onCreate()` 注册到 ServiceManager。
 
 **线程模型：** `dump()` 在 Binder 线程执行，所有状态修改操作通过 `Handler(MainLooper).post{}` + `CountDownLatch(5s)` 分发到主线程。
 

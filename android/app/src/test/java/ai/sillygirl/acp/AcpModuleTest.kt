@@ -1,0 +1,153 @@
+package ai.sillygirl.acp
+
+import ai.sillygirl.config.SubAgentConfig
+import ai.sillygirl.engine.SubAgentResult
+import ai.sillygirl.engine.SubAgentRunner
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Semaphore
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class AcpModuleTest {
+
+    @Test
+    fun `AcpServerConfig serializes, restores, and maps to delegation definition`() {
+        val cfg = AcpServerConfig(
+            id = "srv-1",
+            name = "AGY VPS",
+            description = "Remote coding",
+            url = "wss://acp.example.com/acp",
+            token = "tok-123",
+            cwd = "/home/ubuntu/workspace",
+            instructions = "Be concise",
+            autoApprove = false,
+            allowMainAgent = true,
+            enabled = true,
+        )
+        val restored = AcpServerConfig.fromJson(cfg.toJson())
+        assertEquals(cfg, restored)
+        assertEquals("acp.example.com", restored.displayHost())
+
+        val delegation = restored.toDelegationDefinition(sortOrder = 2)
+        assertTrue(AcpServerConfig.isAcpDelegationId(delegation.id))
+        assertEquals("srv-1", AcpServerConfig.serverIdFromDelegationId(delegation.id))
+        assertEquals("AGY VPS", delegation.name)
+    }
+
+    @Test
+    fun `AcpProtocol extracts message, thought, and tool updates`() {
+        val msgParams = JSONObject(
+            """
+            {"sessionId":"s1","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"Hi"}}}
+            """.trimIndent()
+        )
+        assertEquals("Hi", AcpProtocol.extractMessageChunk(msgParams))
+        assertNull(AcpProtocol.extractThoughtChunk(msgParams))
+
+        val thoughtParams = JSONObject(
+            """
+            {"sessionId":"s1","update":{"sessionUpdate":"agent_thought_chunk","content":{"type":"text","text":"Planning..."}}}
+            """.trimIndent()
+        )
+        assertEquals("Planning...", AcpProtocol.extractThoughtChunk(thoughtParams))
+
+        val toolParams = JSONObject(
+            """
+            {"sessionId":"s1","update":{"sessionUpdate":"tool_call","title":"Run tests","status":"in_progress"}}
+            """.trimIndent()
+        )
+        assertEquals("Run tests (in_progress)", AcpProtocol.extractToolCallTitle(toolParams))
+        assertTrue(AcpProtocol.isNewToolCall(toolParams))
+    }
+
+    @Test
+    fun `AcpProtocol parses permission prompt and selects option by autoApprove`() {
+        val params = JSONObject().apply {
+            put("toolCall", JSONObject().put("title", "Execute bash"))
+            put("options", JSONArray().apply {
+                put(JSONObject().put("optionId", "rej").put("name", "Reject").put("kind", "reject_once"))
+                put(JSONObject().put("optionId", "ok").put("name", "Allow once").put("kind", "allow_once"))
+            })
+        }
+        val prompt = AcpProtocol.parsePermissionPrompt(7, params)
+        assertEquals("Execute bash", prompt.title)
+        assertEquals(2, prompt.options.size)
+
+        val autoReply = JSONObject(AcpProtocol.buildPermissionResponse(7, params, autoApprove = true))
+        assertEquals("ok", autoReply.getJSONObject("result").getJSONObject("outcome").getString("optionId"))
+
+        val rejectReply = JSONObject(AcpProtocol.buildPermissionResponse(7, params, autoApprove = false))
+        assertEquals("rej", rejectReply.getJSONObject("result").getJSONObject("outcome").getString("optionId"))
+    }
+
+    @Test
+    fun `SubAgentRunner routes acp delegation definitions to acpRunner`() = runBlocking {
+        val server = AcpServerConfig(
+            id = "vps-1",
+            name = "AGY VPS",
+            description = "Remote agent",
+            url = "wss://acp.example.com/acp",
+        )
+        val def = server.toDelegationDefinition(sortOrder = 1)
+        var localCalled = false
+        var delegatedTask = ""
+
+        val runner = SubAgentRunner(
+            limits = SubAgentConfig(roster = listOf(def)),
+            llmClientFactory = {
+                localCalled = true
+                error("Should not call local LLM for ACP delegation")
+            },
+            parallelSemaphore = Semaphore(2),
+            shellRunner = { _, _ -> "" },
+            acpRunner = { d, task ->
+                delegatedTask = task
+                SubAgentResult(d.name, true, "Completed remotely", 1, 2)
+            },
+        )
+
+        val result = runner.run(def, "Analyze repo", depth = 1)
+        assertFalse(localCalled)
+        assertEquals("Analyze repo", delegatedTask)
+        assertTrue(result.success)
+        assertEquals("Completed remotely", result.summary)
+    }
+
+    @Test
+    fun `AcpClient derives health and HTTP endpoint URLs and classifies probe codes`() {
+        assertEquals(
+            "http://100.64.0.12:8765/health",
+            AcpClient.healthCheckUrl("ws://100.64.0.12:8765/acp"),
+        )
+        assertEquals(
+            "https://acp.example.com/health",
+            AcpClient.healthCheckUrl("wss://acp.example.com/sub/acp?v=1"),
+        )
+        assertNull(AcpClient.healthCheckUrl("https://acp.example.com/acp"))
+        assertNull(AcpClient.healthCheckUrl(""))
+
+        assertEquals(
+            "http://100.64.0.12:8765/acp",
+            AcpClient.httpEndpointUrl("ws://100.64.0.12:8765/acp"),
+        )
+        assertEquals(
+            "https://acp.example.com/sub/acp?v=1",
+            AcpClient.httpEndpointUrl("wss://acp.example.com/sub/acp?v=1"),
+        )
+        assertNull(AcpClient.httpEndpointUrl("http://100.64.0.12:8765/acp"))
+
+        assertTrue(AcpClient.isEndpointProbeOnlineCode(101))
+        assertTrue(AcpClient.isEndpointProbeOnlineCode(200))
+        assertTrue(AcpClient.isEndpointProbeOnlineCode(400))
+        assertTrue(AcpClient.isEndpointProbeOnlineCode(426))
+        assertFalse(AcpClient.isEndpointProbeOnlineCode(401))
+        assertFalse(AcpClient.isEndpointProbeOnlineCode(404))
+        assertFalse(AcpClient.isEndpointProbeOnlineCode(502))
+        assertFalse(AcpClient.isEndpointProbeOnlineCode(503))
+    }
+}

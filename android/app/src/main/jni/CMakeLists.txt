@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project("opencyvis-adb")
+project("sillygirl-adb")
 
 set(CMAKE_CXX_STANDARD 17)
 
@@ -14,6 +14,11 @@ endif ()
 
 find_package(boringssl REQUIRED CONFIG)
 find_package(cxx REQUIRED CONFIG)
+
+# PTY bridge for the Linux sandbox terminal (forkpty + termios + waitpid).
+add_library(pty_bridge SHARED
+    pty_bridge.c)
+target_link_libraries(pty_bridge log)
 
 add_library(adb SHARED
     adb_pairing.cpp)

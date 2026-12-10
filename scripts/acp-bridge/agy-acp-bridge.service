@@ -1,0 +1,19 @@
+[Unit]
+Description=Google Antigravity (agy acp) WebSocket Bridge
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Replace with your Linux username on the VPS
+User=ubuntu
+WorkingDirectory=/home/ubuntu
+Environment=PATH=/home/ubuntu/.local/bin:/usr/local/bin:/usr/bin:/bin
+# Generate a strong random token: openssl rand -hex 32
+Environment=ACP_BRIDGE_TOKEN=CHANGE_ME_TO_A_STRONG_RANDOM_TOKEN
+ExecStart=/usr/bin/python3 /home/ubuntu/agy_acp_bridge.py --host 127.0.0.1 --port 8765 --path /acp --cwd /home/ubuntu/workspace
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

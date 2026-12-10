@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#00030F</color>
+    <color name="ic_launcher_background">#9CC0CC</color>
+    <color name="ic_launcher_v1_background">#192F48</color>
+    <color name="ic_launcher_v2_background">#171A39</color>
+    <color name="ic_launcher_v3_background">#071326</color>
+    <color name="ic_launcher_v4_background">#9388B3</color>
+    <color name="ic_launcher_v5_background">#ABC5D1</color>
+    <color name="ic_launcher_v6_background">#E5E6E5</color>
+    <color name="ic_launcher_v7_background">#40289D</color>
+    <color name="ic_launcher_v8_background">#B36140</color>
 
     <!-- Surface / Background colors (light defaults) -->
     <color name="surface">#FFFFFF</color>
@@ -41,4 +49,83 @@
     <color name="color_info">#FF2563EB</color>
     <color name="color_progress_green">#6EE7B7</color>
     <color name="color_countdown_light">#9CC7FF</color>
+
+    <!-- Settings screen -->
+    <color name="settings_background">#F2F2F7</color>
+    <color name="settings_card">#FFFFFF</color>
+    <color name="settings_card_stroke">#E5E5EA</color>
+    <color name="settings_icon_bg">#F2F2F7</color>
+    <color name="settings_icon_tint">#6E6E73</color>
+    <color name="settings_section">#6E6E73</color>
+    <color name="settings_section_bar">#E5E5EA</color>
+    <color name="settings_divider">#E5E5EA</color>
+    <color name="settings_title">#1A1A1A</color>
+    <color name="settings_summary">#6E6E73</color>
+    <color name="settings_chevron">#C7C7CC</color>
+    <color name="settings_ripple">#14000000</color>
+    <color name="settings_switch_thumb_on">#FFFFFF</color>
+    <color name="settings_switch_thumb_off">#FFFFFF</color>
+    <color name="settings_switch_track_on">#34C759</color>
+    <color name="settings_switch_track_off">#E9E9EA</color>
+    <color name="settings_accent">#007AFF</color>
+    <color name="settings_on_accent">#FFFFFF</color>
+
+    <!-- Home screen (OpenMinis-style grouped list) -->
+    <color name="home_background">#F2F2F7</color>
+    <color name="home_surface">#FFFFFF</color>
+    <color name="home_surface_variant">#F2F2F7</color>
+    <color name="home_surface_container">#FFFFFF</color>
+    <color name="home_chat_background">#FFFFFF</color>
+    <color name="home_outline">#E5E5EA</color>
+    <color name="home_outline_strong">#D1D1D6</color>
+    <color name="home_on_surface">#1A1A1A</color>
+    <color name="home_on_surface_variant">#6E6E73</color>
+    <color name="home_on_surface_muted">#8E8E93</color>
+    <color name="home_primary">#007AFF</color>
+    <color name="home_ask_selected">#1A007AFF</color>
+    <color name="home_on_primary">#FFFFFF</color>
+    <color name="home_send_bg">#000000</color>
+    <color name="home_send_on">#FFFFFF</color>
+    <color name="home_icon_bg">#F2F2F7</color>
+    <color name="home_icon_outline">#00000000</color>
+    <color name="home_user_bubble">#E9E9EB</color>
+    <color name="home_user_bubble_text">#000000</color>
+    <color name="home_avatar_tint_default">#2EFF9500</color>
+    <color name="home_status_idle">#8E8E93</color>
+    <color name="home_status_running">#34C759</color>
+    <color name="home_status_paused">#FF9500</color>
+    <color name="home_status_error">#FF3B30</color>
+    <color name="home_status_waiting">#007AFF</color>
+    <color name="tool_capsule_bg">#F7F7FA</color>
+    <color name="tool_capsule_border">#E5E5EA</color>
+
+    <!-- Category avatar tints (iOS system colours, used at 18% for the circle) -->
+    <color name="home_tint_orange">#FF9500</color>
+    <color name="home_tint_blue">#007AFF</color>
+    <color name="home_tint_teal">#30B0C7</color>
+    <color name="home_tint_indigo">#5856D6</color>
+    <color name="home_tint_pink">#FF2D55</color>
+    <color name="home_tint_green">#34C759</color>
+    <color name="home_tint_purple">#AF52DE</color>
+    <color name="home_tint_cyan">#32ADE6</color>
+    <color name="home_tint_red">#FF3B30</color>
+    <color name="home_tint_mint">#00C7BE</color>
+    <color name="home_tint_yellow">#FFCC00</color>
+    <color name="home_tint_brown">#A2845E</color>
+    <color name="home_tint_gray">#8E8E93</color>
+
+    <!-- Scheduled tasks -->
+    <color name="schedule_hero_start">#007AFF</color>
+    <color name="schedule_hero_end">#5856D6</color>
+
+    <!-- Context inspector charts -->
+    <color name="metrics_system_prompt">#007AFF</color>
+    <color name="metrics_tool_definitions">#FF9500</color>
+    <color name="metrics_user_messages">#34C759</color>
+    <color name="metrics_injected">#AF52DE</color>
+    <color name="metrics_skill_injection">#32ADE6</color>
+    <color name="metrics_assistant_messages">#FF2D55</color>
+    <color name="metrics_tool_results">#FFCC00</color>
+    <color name="metrics_output">#8E8E93</color>
+    <color name="metrics_donut_track">#E5E5EA</color>
 </resources>

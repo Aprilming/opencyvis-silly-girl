@@ -1,55 +1,165 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.OpenCyvis" parent="Theme.Material3.DayNight">
+    <style name="Theme.SillyGirl" parent="Theme.Material3.DayNight">
         <item name="colorPrimary">@color/surface_container</item>
         <item name="colorOnPrimary">@color/on_surface</item>
         <item name="colorAccent">@color/color_accent</item>
         <item name="android:windowBackground">@color/surface</item>
-        <item name="alertDialogTheme">@style/ThemeOverlay.OpenCyvis.AlertDialog</item>
-        <item name="android:alertDialogTheme">@style/ThemeOverlay.OpenCyvis.AlertDialog</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.SillyGirl.AlertDialog</item>
+        <item name="android:alertDialogTheme">@style/ThemeOverlay.SillyGirl.AlertDialog</item>
     </style>
 
-    <style name="Theme.OpenCyvis.Settings" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/dialog_action</item>
-        <item name="colorOnPrimary">@color/on_surface</item>
-        <item name="colorAccent">@color/color_accent</item>
-        <item name="android:windowBackground">@color/surface</item>
-        <item name="alertDialogTheme">@style/ThemeOverlay.OpenCyvis.AlertDialog</item>
-        <item name="android:alertDialogTheme">@style/ThemeOverlay.OpenCyvis.AlertDialog</item>
-        <item name="preferenceTheme">@style/PreferenceThemeOverlay</item>
+    <style name="Theme.SillyGirl.Settings" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/settings_accent</item>
+        <item name="colorOnPrimary">@color/settings_on_accent</item>
+        <item name="colorAccent">@color/settings_accent</item>
+        <item name="android:windowBackground">@color/settings_background</item>
+        <item name="android:statusBarColor">@color/settings_background</item>
+        <item name="android:navigationBarColor">@color/settings_background</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.SillyGirl.SettingsDialog</item>
+        <item name="android:alertDialogTheme">@style/ThemeOverlay.SillyGirl.SettingsDialog</item>
+        <item name="preferenceTheme">@style/PreferenceThemeOverlay.SillyGirl</item>
     </style>
 
-    <style name="Theme.OpenCyvis.NoActionBar" parent="Theme.Material3.DayNight.NoActionBar">
+    <style name="Theme.SillyGirl.NoActionBar" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/surface_container</item>
         <item name="colorOnPrimary">@color/on_surface</item>
         <item name="colorAccent">@color/color_accent</item>
         <item name="android:windowBackground">@color/surface</item>
-        <item name="alertDialogTheme">@style/ThemeOverlay.OpenCyvis.AlertDialog</item>
-        <item name="android:alertDialogTheme">@style/ThemeOverlay.OpenCyvis.AlertDialog</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.SillyGirl.AlertDialog</item>
+        <item name="android:alertDialogTheme">@style/ThemeOverlay.SillyGirl.AlertDialog</item>
     </style>
 
-    <style name="Theme.OpenCyvis.Dialog" parent="Theme.Material3.DayNight.Dialog">
+    <style name="Theme.SillyGirl.Terminal" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:windowBackground">#000000</item>
+        <item name="android:statusBarColor">#111111</item>
+        <item name="android:navigationBarColor">#111111</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+
+    <style name="Theme.SillyGirl.Dialog" parent="Theme.Material3.DayNight.Dialog">
         <item name="colorPrimary">@color/surface_container</item>
         <item name="colorOnPrimary">@color/on_surface</item>
         <item name="colorAccent">@color/color_accent</item>
         <item name="android:windowBackground">@color/surface</item>
-        <item name="alertDialogTheme">@style/ThemeOverlay.OpenCyvis.AlertDialog</item>
-        <item name="android:alertDialogTheme">@style/ThemeOverlay.OpenCyvis.AlertDialog</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.SillyGirl.AlertDialog</item>
+        <item name="android:alertDialogTheme">@style/ThemeOverlay.SillyGirl.AlertDialog</item>
     </style>
 
-    <style name="ThemeOverlay.OpenCyvis.AlertDialog" parent="ThemeOverlay.Material3.Dialog.Alert">
+    <style name="ThemeOverlay.SillyGirl.SettingsDialog" parent="ThemeOverlay.Material3.Dialog.Alert">
+        <item name="colorPrimary">@color/settings_accent</item>
+        <item name="colorAccent">@color/settings_accent</item>
+        <item name="android:colorAccent">@color/settings_accent</item>
+    </style>
+
+    <style name="ThemeOverlay.SillyGirl.AlertDialog" parent="ThemeOverlay.Material3.Dialog.Alert">
         <item name="colorPrimary">@color/dialog_action</item>
         <item name="colorAccent">@color/dialog_action</item>
         <item name="android:colorAccent">@color/dialog_action</item>
     </style>
 
     <!-- Button style that respects android:background drawable -->
-    <style name="OpenCyvis.Button.Custom" parent="Widget.Material3.Button.TextButton">
+    <style name="SillyGirl.Button.Custom" parent="Widget.Material3.Button.TextButton">
         <item name="backgroundTint">@null</item>
         <item name="android:stateListAnimator">@null</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
         <item name="android:minWidth">0dp</item>
         <item name="android:minHeight">0dp</item>
+    </style>
+
+    <!-- Settings typography -->
+    <style name="TextAppearance.SillyGirl.SettingsTitle" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:textSize">16sp</item>
+        <item name="android:textColor">@color/settings_title</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <style name="TextAppearance.SillyGirl.SettingsSummary" parent="TextAppearance.Material3.BodySmall">
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/settings_summary</item>
+    </style>
+
+    <style name="TextAppearance.SillyGirl.SettingsSection" parent="TextAppearance.Material3.LabelSmall">
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/settings_section</item>
+        <item name="android:letterSpacing">0.04</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <style name="TextAppearance.SillyGirl.ToolbarTitle" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:textSize">26sp</item>
+        <item name="android:textColor">@color/settings_title</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <style name="TextAppearance.SillyGirl.ToolbarSubtitle" parent="TextAppearance.Material3.BodySmall">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/settings_summary</item>
+        <item name="android:letterSpacing">0.02</item>
+    </style>
+
+    <!-- Settings preference styles -->
+    <style name="Preference.SillyGirl" parent="Preference.Material">
+        <item name="android:layout">@layout/preference_settings_item</item>
+        <item name="iconSpaceReserved">false</item>
+        <item name="allowDividerAbove">false</item>
+        <item name="allowDividerBelow">false</item>
+    </style>
+
+    <style name="Preference.SillyGirl.Nav" parent="Preference.SillyGirl">
+        <item name="android:layout">@layout/preference_settings_nav</item>
+    </style>
+
+    <style name="Preference.SillyGirl.Switch" parent="Preference.SwitchPreferenceCompat.Material">
+        <item name="android:layout">@layout/preference_settings_switch</item>
+        <item name="android:widgetLayout">@layout/preference_settings_switch_widget</item>
+        <item name="iconSpaceReserved">false</item>
+        <item name="allowDividerAbove">false</item>
+        <item name="allowDividerBelow">false</item>
+    </style>
+
+    <style name="Preference.SillyGirl.Category" parent="Preference.Category.Material">
+        <item name="android:layout">@layout/preference_settings_category</item>
+        <item name="allowDividerAbove">false</item>
+        <item name="allowDividerBelow">false</item>
+    </style>
+
+    <style name="Preference.SillyGirl.Screen" parent="Preference.PreferenceScreen.Material">
+        <item name="android:layout">@layout/preference_settings_nav</item>
+        <item name="iconSpaceReserved">false</item>
+        <item name="allowDividerAbove">false</item>
+        <item name="allowDividerBelow">false</item>
+    </style>
+
+    <style name="Preference.SillyGirl.EditText" parent="Preference.DialogPreference.EditTextPreference.Material">
+        <item name="android:layout">@layout/preference_settings_nav</item>
+        <item name="iconSpaceReserved">false</item>
+        <item name="allowDividerAbove">false</item>
+        <item name="allowDividerBelow">false</item>
+    </style>
+
+    <style name="Preference.SillyGirl.Dialog" parent="Preference.DialogPreference.Material">
+        <item name="android:layout">@layout/preference_settings_nav</item>
+        <item name="iconSpaceReserved">false</item>
+        <item name="allowDividerAbove">false</item>
+        <item name="allowDividerBelow">false</item>
+    </style>
+
+    <style name="PreferenceThemeOverlay.SillyGirl" parent="PreferenceThemeOverlay">
+        <item name="preferenceStyle">@style/Preference.SillyGirl</item>
+        <item name="preferenceScreenStyle">@style/Preference.SillyGirl.Screen</item>
+        <item name="editTextPreferenceStyle">@style/Preference.SillyGirl.EditText</item>
+        <item name="dialogPreferenceStyle">@style/Preference.SillyGirl.Dialog</item>
+        <item name="switchPreferenceCompatStyle">@style/Preference.SillyGirl.Switch</item>
+        <item name="switchPreferenceStyle">@style/Preference.SillyGirl.Switch</item>
+        <item name="preferenceCategoryStyle">@style/Preference.SillyGirl.Category</item>
     </style>
 </resources>

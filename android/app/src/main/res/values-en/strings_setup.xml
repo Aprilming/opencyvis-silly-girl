@@ -19,7 +19,7 @@
     <string name="setup_wireless_notif_enter_title">Tap \"Wireless debugging\"</string>
     <string name="setup_wireless_notif_enter_desc">In Developer Options, scroll down and tap \"Wireless debugging\" to enter</string>
     <string name="setup_wireless_notif_guide_title">Tap \"Pair device with pairing code\"</string>
-    <string name="setup_wireless_notif_guide_desc">In Wireless Debugging settings, tap \"Pair device with pairing code\", then enter the %1$d-digit code in OpenCyvis</string>
+    <string name="setup_wireless_notif_guide_desc">In Wireless Debugging settings, tap \"Pair device with pairing code\", then enter the %1$d-digit code in Silly Girl</string>
 
     <string name="setup_pair_title">Step 3: Enter Pairing Code</string>
     <string name="setup_pair_desc">1. Tap \"Open Wireless Debugging\" below\n2. Tap \"Wireless debugging\" to enter its settings\n3. Tap \"Pair device with pairing code\"\n4. Enter the %1$d-digit code shown in the dialog below</string>
@@ -38,7 +38,7 @@
 
     <string name="setup_success_title">Paired successfully</string>
     <string name="setup_success_desc">Device connected. Ready to use.</string>
-    <string name="setup_success_notif">Paired! Tap to return to OpenCyvis</string>
+    <string name="setup_success_notif">Paired! Tap to return to Silly Girl</string>
     <string name="setup_done_btn">Done</string>
 
     <string name="setup_miui_sim_warning">Xiaomi devices may require a SIM card and Mi Account login to enable USB debugging security.</string>

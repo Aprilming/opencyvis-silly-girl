@@ -1,6 +1,62 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">OpenCyvis</string>
+    <string name="app_name">Silly Girl</string>
+    <string name="pref_category_appearance">Appearance</string>
+    <string name="pref_theme_mode_title">Theme</string>
+    <string-array name="theme_mode_entries">
+        <item>Follow system</item>
+        <item>Light</item>
+        <item>Dark</item>
+    </string-array>
+    <string-array name="theme_mode_values">
+        <item>system</item>
+        <item>light</item>
+        <item>dark</item>
+    </string-array>
+    <string name="pref_font_size_title">Font size</string>
+    <string-array name="font_size_entries">
+        <item>Follow system</item>
+        <item>Small</item>
+        <item>Standard</item>
+        <item>Large</item>
+        <item>Extra large</item>
+    </string-array>
+    <string-array name="font_size_values">
+        <item>system</item>
+        <item>small</item>
+        <item>standard</item>
+        <item>large</item>
+        <item>xlarge</item>
+    </string-array>
+    <string name="pref_display_scale_title">Display size</string>
+    <string-array name="display_scale_entries">
+        <item>Follow system</item>
+        <item>Compact (85%)</item>
+        <item>Small (92%)</item>
+        <item>Standard (100%)</item>
+        <item>Large (110%)</item>
+        <item>Extra large (120%)</item>
+    </string-array>
+    <string-array name="display_scale_values">
+        <item>system</item>
+        <item>compact</item>
+        <item>small</item>
+        <item>standard</item>
+        <item>large</item>
+        <item>xlarge</item>
+    </string-array>
+    <string name="pref_app_icon_title">App icon</string>
+    <string name="app_icon_dialog_title">Choose app icon</string>
+    <string-array name="app_icon_names">
+        <item>Sunset</item>
+        <item>Halo</item>
+        <item>Neon</item>
+        <item>Dusk</item>
+        <item>Sky</item>
+        <item>Minimal</item>
+        <item>Aurora</item>
+        <item>Sunrise</item>
+    </string-array>
     <string name="hint_api_key">API Key</string>
     <string name="hint_model">Model (e.g. gpt-5.5, claude-sonnet-4-7)</string>
     <string name="hint_base_url">Base URL</string>
@@ -13,6 +69,7 @@
     <string name="vd_btn_back">Back</string>
     <string name="vd_btn_minimize">Min</string>
     <string name="vd_btn_take_over">Take over</string>
+    <string name="vd_cd_keyboard">Toggle Android keyboard</string>
     <string name="vd_btn_return_control">Return</string>
     <string name="vd_btn_stop">Stop</string>
     <string name="vd_hint_answer">Your answer...</string>
@@ -28,12 +85,75 @@
         <item>Anthropic</item>
         <item>Ollama (Local)</item>
         <item>Kimi</item>
+        <item>DeepSeek</item>
     </string-array>
     <string-array name="api_provider_values">
         <item>openai</item>
         <item>anthropic</item>
         <item>ollama</item>
         <item>kimi</item>
+        <item>deepseek</item>
+    </string-array>
+
+    <string-array name="reasoning_effort_entries">
+        <item>Off</item>
+        <item>Low</item>
+        <item>Medium</item>
+        <item>High</item>
+    </string-array>
+    <string-array name="reasoning_effort_values">
+        <item>off</item>
+        <item>low</item>
+        <item>medium</item>
+        <item>high</item>
+    </string-array>
+
+    <string-array name="permission_mode_entries">
+        <item>View only</item>
+        <item>Ask before acting</item>
+        <item>Fully autonomous</item>
+    </string-array>
+    <string-array name="permission_mode_values">
+        <item>view_only</item>
+        <item>ask</item>
+        <item>autonomous</item>
+    </string-array>
+
+    <string-array name="im_reasoning_effort_entries">
+        <item>Follow global</item>
+        <item>Off</item>
+        <item>Low</item>
+        <item>Medium</item>
+        <item>High</item>
+    </string-array>
+    <string-array name="im_reasoning_effort_values">
+        <item>inherit</item>
+        <item>off</item>
+        <item>low</item>
+        <item>medium</item>
+        <item>high</item>
+    </string-array>
+
+    <string-array name="im_permission_mode_entries">
+        <item>Follow global</item>
+        <item>View only</item>
+        <item>Ask before acting</item>
+        <item>Fully autonomous</item>
+    </string-array>
+    <string-array name="im_permission_mode_values">
+        <item>inherit</item>
+        <item>view_only</item>
+        <item>ask</item>
+        <item>autonomous</item>
+    </string-array>
+
+    <string-array name="im_session_mode_entries">
+        <item>Continue last session of this channel</item>
+        <item>Start a new session each time</item>
+    </string-array>
+    <string-array name="im_session_mode_values">
+        <item>continue</item>
+        <item>new</item>
     </string-array>
 
     <!-- Control panel -->
@@ -50,6 +170,30 @@
     <string name="handoff_reason_default">Please complete sensitive input on the device</string>
     <string name="handoff_page_changed">Page has changed, agent taking over</string>
 
+    <!-- Tool call rows shown while an agent turn is in progress -->
+    <string name="tool_tap">Tap screen</string>
+    <string name="tool_long_press">Long press</string>
+    <string name="tool_open_app">Open app</string>
+    <string name="tool_swipe">Swipe</string>
+    <string name="tool_key_event">Key event</string>
+    <string name="tool_type_text">Type text</string>
+    <string name="tool_wait">Wait</string>
+    <string name="tool_list_apps">Find apps</string>
+    <string name="tool_shell">Terminal command</string>
+    <string name="tool_load_skill">Load skill</string>
+    <string name="tool_browser">Browser action</string>
+    <string name="tool_delegate">Delegate to sub-agent</string>
+    <string name="tool_note">Record note</string>
+    <string name="tool_remember">Save memory</string>
+    <string name="tool_save_routine">Save routine</string>
+    <string name="tool_ask_user">Ask user</string>
+    <string name="tool_handoff">User handoff</string>
+    <string name="tool_parallel">Parallel tool calls</string>
+    <string name="tool_web_remote">Web Remote</string>
+    <string name="tool_generic">Tool call</string>
+    <string name="tool_failed">Failed</string>
+    <string name="tool_failed_duration">Failed · %1$s</string>
+
     <!-- Settings -->
     <string name="action_settings">Settings</string>
     <string name="btn_manage_memory">Manage Memory</string>
@@ -57,6 +201,8 @@
     <!-- Preference screen -->
     <string name="pref_category_ai_model">AI Model</string>
     <string name="pref_category_remote_control">Remote Control</string>
+    <string name="pref_category_virtual_display">Virtual Display</string>
+    <string name="pref_category_notification_forwarding">Notification Forwarding</string>
     <string name="pref_category_security">Security</string>
     <string name="pref_category_developer">Developer</string>
     <string name="pref_category_about">About</string>
@@ -69,15 +215,103 @@
     <string name="pref_not_set">Not set</string>
     <string name="pref_model_title">Model</string>
     <string name="pref_base_url_title">Base URL</string>
+    <string name="pref_fetch_models_title">Fetch Model List</string>
+    <string name="pref_fetch_models_loading">Fetching models…</string>
+    <string name="pref_fetch_models_empty">No models returned</string>
+    <string name="pref_fetch_models_count">%1$d models available</string>
+    <string name="pref_fetch_models_failed">Failed to fetch models: %1$s</string>
+    <string name="pref_fetch_models_no_base_url">Set Base URL first</string>
     <string name="pref_max_steps_title">Max Steps</string>
     <string name="pref_max_steps_summary">Maximum agent steps</string>
-    <string name="pref_share_config_qr">Share Config QR</string>
-    <string name="pref_share_config_qr_summary">Generate QR code to share LLM settings</string>
-    <string name="pref_scan_config_qr">Scan Config QR</string>
-    <string name="pref_scan_config_qr_summary">Import LLM settings from QR code</string>
-    <string name="qr_share_title">Share LLM Config</string>
-    <string name="qr_scan_no_result">No QR code detected</string>
-    <string name="qr_scan_invalid">Invalid QR code — not an OpenCyvis config link</string>
+    <string name="pref_reasoning_effort_title">Reasoning Effort</string>
+    <string name="pref_category_context">Context</string>
+    <string name="pref_category_memory">Memory</string>
+    <string name="pref_category_browser">Built-in Browser</string>
+    <string name="pref_builtin_browser_title">Enable Built-in Browser</string>
+    <string name="pref_builtin_browser_summary">Turns on the built-in WebView browser, browser skill, and browser MCP server</string>
+    <string name="pref_browser_settings_summary">User Agent, search engine, homepage, viewport, and cookies</string>
+    <string name="pref_auto_memory_title">Auto-extract memories</string>
+    <string name="pref_auto_memory_summary">After each task, extract durable user preferences and confirmed facts from the conversation (on by default)</string>
+    <string name="pref_context_compression_title">Context Compression</string>
+    <string name="pref_context_compression_summary">Fold older steps into summaries to save context (on by default)</string>
+    <string name="pref_context_view_title">Context Details</string>
+    <string name="pref_context_view_summary">View usage and compressed summaries</string>
+    <string name="context_status_enabled">Enabled</string>
+    <string name="context_status_disabled">Disabled</string>
+    <string name="context_status_running">Task running</string>
+    <string name="context_status_last_run">Last run</string>
+    <string name="context_status_none">No run yet</string>
+    <string name="context_usage">Context: ~%1$s / %2$s tokens (%3$d%%)</string>
+    <string name="context_usage_trigger">Auto-compress at ~%1$s tokens</string>
+    <string name="context_compressions">Compressions: %1$d</string>
+    <string name="context_last_compressed">Last compression: %1$s</string>
+    <string name="context_no_blocks">No compression yet. Older steps are folded automatically when the context approaches the limit.</string>
+    <string name="context_block_header">#%1$d · replaced %2$d messages · %3$s → %4$s tokens</string>
+    <string name="context_block_fallback">(model summary unavailable; deterministic summary)</string>
+    <string name="context_block_preview">Source preview: %1$s</string>
+
+    <!-- Context inspector -->
+    <string name="metrics_title">Context Stats</string>
+    <string name="metrics_subtitle">Token usage and timing for this conversation</string>
+    <string name="metrics_token_title">Token usage</string>
+    <string name="metrics_time_title">Timing</string>
+    <string name="metrics_total_usage">Total</string>
+    <string name="metrics_total_time">Total time</string>
+    <string name="metrics_calls">%1$d calls</string>
+    <string name="metrics_output_speed">Output %1$s tok/s</string>
+    <string name="metrics_cached">Cached %1$s</string>
+    <string name="metrics_running">Running</string>
+    <string name="metrics_note">Token buckets are local estimates; totals come from the model\'s usage block. Images count as ~850 tokens each.</string>
+    <string name="metrics_token_system_prompt">System prompt</string>
+    <string name="metrics_token_tool_definitions">Tool definitions</string>
+    <string name="metrics_token_user_messages">User messages</string>
+    <string name="metrics_token_injected">Injected content</string>
+    <string name="metrics_token_skill_injection">Skill injection</string>
+    <string name="metrics_token_assistant_messages">Assistant messages</string>
+    <string name="metrics_token_tool_results">Tool results</string>
+    <string name="metrics_token_output">Output</string>
+    <string name="metrics_detail_hint">Tap a token category to view the exact text sent in the latest request.</string>
+    <string name="metrics_detail_cd">View %1$s details</string>
+    <string name="metrics_detail_latest">Latest request</string>
+    <string name="metrics_detail_empty">No content from this category was captured for the latest request.</string>
+    <string name="metrics_detail_copy">Copy</string>
+    <string name="metrics_detail_copied">Copied to clipboard</string>
+    <string name="metrics_time_model_wait">Model wait</string>
+    <string name="metrics_time_model_thinking">Model thinking</string>
+    <string name="metrics_time_model_reply">Model reply</string>
+    <string name="metrics_time_tool_args">Tool args</string>
+    <string name="metrics_time_tool_execution">Tool execution</string>
+    <string name="metrics_time_other">Other overhead</string>
+    <string name="metrics_time_detail_summary">Total: %1$s (%2$.1f%%)</string>
+    <string name="metrics_time_detail_observe">Screen capture &amp; UI tree</string>
+    <string name="metrics_time_detail_encode">Prompt encoding &amp; compression</string>
+    <string name="metrics_time_detail_settle">Post-action UI settle wait</string>
+    <string name="metrics_time_detail_user_wait">Waiting for user input / handoff</string>
+    <string name="metrics_time_detail_unattributed">Scheduling, HTTP &amp; other overhead</string>
+    <string name="metrics_time_detail_tools_empty">No tool calls recorded yet.</string>
+    <string name="metrics_time_detail_tool_line">%1$s (%2$s)\n  %3$d calls · %4$s (%5$.1f%%) · avg %6$s</string>
+    <string name="metrics_compression_title">Context compression</string>
+    <string name="metrics_compression_status">Status</string>
+    <string name="metrics_compression_on">Enabled</string>
+    <string name="metrics_compression_off">Disabled</string>
+    <string name="metrics_compression_count">Compressions</string>
+    <string name="metrics_compression_count_value">%1$d</string>
+    <string name="metrics_compression_none">No compression</string>
+    <string name="metrics_compression_usage">Context usage</string>
+    <string name="metrics_compression_usage_value">%1$s / %2$s (%3$d%%)</string>
+    <string name="metrics_compression_block">#%1$d · %2$d messages · %3$s → %4$s tokens</string>
+    <string name="metrics_compression_fallback">deterministic summary</string>
+    <string name="metrics_last_compressed">Last compression</string>
+    <string name="metrics_compression_compact_now">Compact now</string>
+    <string name="metrics_compression_requested">Queued…</string>
+    <string name="metrics_compression_idle_hint">Manual compression is only available while a task is running</string>
+    <string name="metrics_tools_title">Tool calls</string>
+    <string name="metrics_tools_empty">No tool calls yet</string>
+    <string name="metrics_tools_summary">%1$d calls · %2$s</string>
+    <string name="metrics_tools_failures">%1$d failed</string>
+    <string name="metrics_no_data">No stats yet. Run a task and this screen will show tokens, compression and timing.</string>
+    <string name="metrics_open_hint">Start a conversation to see stats</string>
+    <string name="metrics_cd_open">View context stats for this conversation</string>
 
     <!-- Provider Profiles -->
     <string name="pref_profile_title">Profile</string>
@@ -96,27 +330,182 @@
 
     <string name="pref_im_enabled_title">Enable Remote IM</string>
     <string name="pref_im_enabled_summary">Control the agent via messaging apps</string>
+    <string name="pref_web_remote_title">Web Remote Desktop</string>
+    <string name="pref_web_remote_summary">View and control the virtual screen from a browser</string>
+    <string name="pref_web_remote_enabled_title">Enable Web Remote</string>
+    <string name="pref_web_remote_enabled_summary">Serve a noVNC-style page on the phone\'s LAN address</string>
+    <string name="pref_web_remote_security_title">LAN only</string>
+    <string name="pref_web_remote_security_summary">The URL token grants full control. Use only on a trusted local network.</string>
+    <string name="web_remote_port_invalid">Port must be between 1024 and 65535</string>
+    <string name="pref_vd_size_title">Virtual screen</string>
+    <string name="pref_vd_size_summary">Aspect ratio and resolution</string>
+    <string name="pref_vd_size_follow_phone">Follow phone (%1$d × %2$d)</string>
+    <string name="pref_vd_resolution_title">Resolution</string>
+    <string name="pref_vd_custom_width_title">Custom width</string>
+    <string name="pref_vd_custom_width_summary">Pixels (320–2560)</string>
+    <string name="pref_vd_custom_height_title">Custom height</string>
+    <string name="pref_vd_custom_height_summary">Pixels (320–2560)</string>
+    <string name="pref_vd_size_note_title">When it applies</string>
+    <string name="pref_vd_size_note_summary">An idle web standby screen rebuilds immediately; a running task keeps its current size until the next run.</string>
+    <string name="vd_size_invalid">Use 320–2560 px per side and no more than 4.2 megapixels</string>
+    <string name="vd_size_applied">Virtual screen recreated</string>
+    <string name="vd_size_applies_next">Will apply the next time the virtual screen is created</string>
+    <string name="pref_vd_default_app_title">Default launch app</string>
+    <string name="pref_vd_default_app_none">System default desktop (none)</string>
+    <string name="pref_vd_default_app_dialog_title">Choose default app for virtual display</string>
+    <string name="pref_vd_default_app_uninstalled">Not installed (%1$s)</string>
+    <string name="pref_accessibility_status_title">Accessibility service</string>
+    <string name="pref_accessibility_status_connected">Enabled &amp; connected — reading virtual screen UI elements</string>
+    <string name="pref_accessibility_status_enabled_disconnected">Enabled in system settings (service not connected yet — try toggling off and on)</string>
+    <string name="pref_accessibility_status_disabled">Not enabled — tap to open Accessibility settings so AI can locate UI elements accurately</string>
+    <string name="pref_som_annotations_title">Set-of-Marks visual tags</string>
+    <string name="pref_som_annotations_summary">Draw numbered boxes on screenshots and include element center coordinates</string>
+
+    <string-array name="vd_resolution_entries">
+        <item>Follow phone</item>
+        <item>1080 × 1920 (9:16)</item>
+        <item>1080 × 2000 (iPhone)</item>
+        <item>1080 × 2400 (9:20)</item>
+        <item>1440 × 2560 (9:16, 2K)</item>
+        <item>1080 × 1440 (3:4)</item>
+        <item>1080 × 1080 (1:1)</item>
+        <item>1920 × 1080 (16:9 landscape)</item>
+        <item>720 × 1280 (9:16 compact)</item>
+        <item>Custom…</item>
+    </string-array>
+    <string-array name="vd_resolution_values">
+        <item>device</item>
+        <item>1080x1920</item>
+        <item>1080x2000</item>
+        <item>1080x2400</item>
+        <item>1440x2560</item>
+        <item>1080x1440</item>
+        <item>1080x1080</item>
+        <item>1920x1080</item>
+        <item>720x1280</item>
+        <item>custom</item>
+    </string-array>
+    <string name="pref_web_remote_port_title">Port</string>
+    <string name="pref_web_remote_port_summary">HTTP/WebSocket port (default 6080)</string>
+    <string name="pref_web_remote_url_title">Access address</string>
+    <string name="pref_web_remote_url_not_running">Not running</string>
+    <string name="pref_web_remote_url_no_network">No LAN or VPN IPv4 address — connect to Wi-Fi or VPN</string>
+    <string name="pref_web_remote_url_waiting_vd">Creating virtual screen…</string>
+    <string name="pref_web_remote_url_running">Running · tap to copy</string>
+    <string name="pref_web_remote_running_choose">Running · tap to choose an address</string>
+    <string name="pref_web_remote_choose_address">Choose access address</string>
+    <string name="pref_web_remote_url_error">Start failed: %1$s</string>
+    <string name="pref_web_remote_copy_title">Copy access address</string>
+    <string name="pref_web_remote_copy_summary">Copy the URL including the access token</string>
+    <string name="pref_web_remote_qr_title">Show QR code</string>
+    <string name="pref_web_remote_qr_summary">Scan to open on another device</string>
+    <string name="pref_web_remote_qr_instruction">Scan with another device, or open this URL in a browser:</string>
+    <string name="web_remote_qr_failed">Failed to generate QR code</string>
+    <string name="pref_web_remote_reset_token_title">Regenerate access token</string>
+    <string name="pref_web_remote_reset_token_summary">Invalidates existing browser links</string>
+    <string name="web_remote_copied">Access address copied</string>
+    <string name="web_remote_token_reset">Access token regenerated</string>
+    <string name="web_remote_no_address">No LAN address available</string>
+    <string name="web_remote_reset_confirm">Regenerate the access token? Existing browser links will stop working.</string>
+    <string name="web_remote_restarted">Web remote restarted</string>
+    <string name="web_remote_auth_lockout_title">Web Remote Disabled</string>
+    <string name="web_remote_auth_lockout_body">Web Remote was automatically shut down after %1$d failed access token attempts.</string>
+    <string name="web_remote_auth_lockout_body_with_ip">Web Remote was automatically shut down after %1$d failed access token attempts from %2$s.</string>
+    <string name="web_remote_auth_lockout_error">Stopped after %1$d failed token attempts</string>
+    <string name="web_remote_destroy_vd_busy">Cannot delete virtual desktop while a task is running</string>
+    <string name="pref_web_remote_frp_title">FRP Tunnel</string>
+    <string name="pref_web_remote_frp_summary">Expose Web Remote via a public FRP server</string>
+    <string name="pref_web_remote_frp_enabled_title">Enable FRP Tunnel</string>
+    <string name="pref_web_remote_frp_enabled_summary">Start frpc automatically with Web Remote</string>
+    <string name="pref_web_remote_frp_server_addr_title">Server address</string>
+    <string name="pref_web_remote_frp_server_addr_summary">Not set (e.g. frp.example.com or public IP)</string>
+    <string name="pref_web_remote_frp_server_port_title">Server port</string>
+    <string name="pref_web_remote_frp_server_port_summary">frps bind port (default 7000)</string>
+    <string name="pref_web_remote_frp_token_title">Password (Token)</string>
+    <string name="pref_web_remote_frp_token_summary">Not set (leave empty if server has no token)</string>
+    <string name="pref_web_remote_frp_remote_port_title">Remote port</string>
+    <string name="pref_web_remote_frp_remote_port_summary">Public port exposed on the FRP server (default 16080)</string>
+    <string name="pref_web_remote_frp_proxy_name_title">Proxy name</string>
+    <string name="pref_web_remote_frp_proxy_name_summary">Must be unique per device on the same server (default sillygirl-web)</string>
+    <string name="pref_web_remote_frp_tls_title">Enable TLS</string>
+    <string name="pref_web_remote_frp_tls_summary">Use TLS when connecting to frps</string>
+    <string name="pref_web_remote_frp_status_title">Tunnel status</string>
+    <string name="pref_web_remote_frp_test_title">Test connectivity</string>
+    <string name="pref_web_remote_frp_test_summary">Check TCP reachability and FRP auth handshake</string>
+    <string name="web_remote_frp_port_invalid">Port must be between 1 and 65535</string>
+    <string name="web_remote_frp_addr_empty">Please set the FRP server address first</string>
+    <string name="web_remote_frp_status_disabled">Disabled</string>
+    <string name="web_remote_frp_status_waiting_web">Waiting for Web Remote to start</string>
+    <string name="web_remote_frp_status_connecting">Connecting to %1$s:%2$d…</string>
+    <string name="web_remote_frp_status_connected">Connected · %1$s:%2$d</string>
+    <string name="web_remote_frp_status_error">Failed: %1$s</string>
+    <string name="web_remote_frp_testing">Testing connectivity…</string>
+    <string name="web_remote_frp_test_result_title">FRP Connectivity Test</string>
+    <string name="web_remote_frp_test_success">Connectivity test passed\n\nServer: %1$s:%2$d\nTCP latency: %3$d ms\nFRP auth &amp; proxy: OK\nPublic port: %4$d</string>
+    <string name="web_remote_frp_test_tcp_fail">Cannot reach server\n\nServer: %1$s:%2$d\nError: %3$s</string>
+    <string name="web_remote_frp_test_handshake_fail">TCP reachable, but FRP handshake failed\n\nServer: %1$s:%2$d\nTCP latency: %3$d ms\nError: %4$s</string>
+    <string name="web_remote_frp_token_set">Set (tap to change)</string>
     <string name="pref_im_step_screenshots_title">Step Screenshots</string>
     <string name="pref_im_step_screenshots_summary">Send a screenshot after each step</string>
+    <string name="pref_im_step_marks_title">Mark elements in chat screenshots</string>
+    <string name="pref_im_step_marks_summary">Draw numbered element boxes on virtual-display screenshots sent to chat</string>
+    <string name="pref_im_progress_interval_title">Progress update interval</string>
+    <string name="pref_im_progress_interval_summary">Minimum seconds between Telegram / Feishu progress updates. Default 15, minimum 1. QQ is not affected.</string>
+    <string name="pref_im_progress_interval_value">Current: %1$d s</string>
+    <string name="pref_im_progress_interval_invalid">Interval must be at least 1 second</string>
+    <string name="chat_cd_step_screenshot">Step screenshot</string>
+    <string name="pref_chat_step_screenshots_title">Chat step screenshots</string>
+    <string name="pref_chat_step_screenshots_summary">Save a screenshot after each step and show it in chat. Stored locally only — never added to the model context.</string>
+    <string name="pref_chat_media_clear_title">Clear step screenshots</string>
+    <string name="pref_chat_media_clear_empty">No stored step screenshots</string>
+    <string name="pref_chat_media_clear_summary">%1$d files · %2$s</string>
+    <string name="pref_chat_media_clear_confirm_title">Clear step screenshots?</string>
+    <string name="pref_chat_media_clear_confirm">This deletes all stored step screenshots (%1$s). Chat text is not affected.</string>
+    <string name="pref_chat_media_cleared">Cleared %1$s</string>
     <string name="pref_telegram_title">Telegram</string>
     <string name="pref_telegram_summary">Configure Telegram bot</string>
     <string name="pref_feishu_title">Feishu</string>
     <string name="pref_feishu_summary">Configure Feishu app</string>
+    <string name="pref_qq_title">QQ</string>
+    <string name="pref_qq_summary">Configure QQ official bot</string>
     <string name="pref_pair_status_title">Status</string>
     <string name="pref_generate_code_summary">Generate a code to pair your account</string>
     <string name="pref_unpair_summary">Remove the current pairing</string>
     <string name="pref_telegram_bot_token_title">Bot Token</string>
     <string name="pref_feishu_app_id_title">App ID</string>
     <string name="pref_feishu_app_secret_title">App Secret</string>
+    <string name="pref_qq_app_id_title">App ID</string>
+    <string name="pref_qq_app_secret_title">App Secret</string>
+    <string name="pref_qq_sandbox_title">Sandbox Environment</string>
+    <string name="pref_qq_sandbox_summary">Use the QQ sandbox API for unpublished bots</string>
+    <string name="pref_qq_service_status_title">Service status</string>
+    <string name="qq_service_status_not_configured">Not configured — add App ID and App Secret</string>
+    <string name="qq_service_status_remote_im_off">Remote IM is off — enable it to bring the bot online</string>
+    <string name="qq_service_status_stopped">Service not running</string>
+    <string name="qq_service_status_connected">Connected — bot online</string>
+    <string name="qq_service_status_disconnected">Disconnected — check credentials, the sandbox switch and bot permissions</string>
+    <string name="pref_qq_restart_title">Restart QQ service</string>
+    <string name="pref_qq_restart_summary">Reconnect the bot without restarting the app</string>
+    <string name="qq_service_restarting">Restarting QQ service…</string>
+    <string name="qq_service_restart_failed">Failed to restart the QQ service — check the logs</string>
+    <string name="qq_service_restart_not_configured">Enter App ID and App Secret first</string>
     <string name="pref_debug_mode_title">Debug Mode</string>
-    <string name="pref_debug_mode_summary">Show LLM response details</string>
-    <string name="pref_show_debug_routines_title">Debug Routines</string>
-    <string name="pref_show_debug_routines_summary">Show debug shortcuts on home screen</string>
+    <string name="pref_debug_mode_summary">Show LLM response details and step timing</string>
+    <string name="pref_debug_logs_title">View Debug Logs</string>
+    <string name="pref_debug_logs_summary">Inspect step timings and input injection logs</string>
+    <string name="pref_debug_logs_summary_count">%1$d recent entries recorded</string>
+    <string name="debug_logs_dialog_title">Debug Logs</string>
+    <string name="debug_logs_empty">No logs recorded yet. Run a task to see step timings and input injection details.</string>
+    <string name="debug_logs_copy">Copy</string>
+    <string name="debug_logs_clear">Clear</string>
+    <string name="debug_logs_copied">Debug logs copied</string>
+    <string name="debug_logs_cleared">Debug logs cleared</string>
     <string name="pref_manage_memory_summary">View and edit agent memories</string>
     <string name="pref_advanced_title">Advanced</string>
     <string name="pref_advanced_summary">Manual IDs for debug and recovery</string>
     <string name="pref_telegram_chat_id_title">Telegram Chat ID</string>
     <string name="pref_feishu_open_id_title">Feishu Open ID</string>
+    <string name="pref_qq_open_id_title">QQ Open ID</string>
     <string name="pref_version_title">Version</string>
     <string name="pairing_code_dialog_title">Pairing Code</string>
     <string name="pairing_code_dialog_message">Send /pair %1$s in your %2$s chat.\n\nThis code expires in 10 minutes.</string>
@@ -124,9 +513,24 @@
     <!-- Memory screen -->
     <string name="memory_title">Memory</string>
     <string name="memory_search_hint">Search memories</string>
-    <string name="memory_dialog_key_hint">Key</string>
-    <string name="memory_dialog_value_hint">Content</string>
-    <string name="memory_dialog_category_hint">Category</string>
+    <string name="memory_dialog_key_hint">Memory Name (Key)</string>
+    <string name="memory_dialog_value_hint">Memory Content</string>
+    <string name="memory_dialog_category_hint">Category (Optional)</string>
+    <string name="memory_dialog_key_helper">Short identifier, e.g. Device info, Home city</string>
+    <string name="memory_dialog_key_locked_helper">Key cannot be changed after creation</string>
+    <string name="memory_dialog_value_helper">The AI will refer to this in future conversations</string>
+    <string name="memory_dialog_category_helper">Tap a preset below or enter your own</string>
+    <string name="memory_dialog_key_required">Please enter a memory name</string>
+    <string name="memory_dialog_value_required">Please enter memory content</string>
+    <string name="memory_dialog_enabled_title">Enable this memory</string>
+    <string name="memory_dialog_enabled_summary">When off, the AI will not use this memory</string>
+    <string name="memory_dialog_meta_format">Source: %1$s · Updated %2$s</string>
+    <string name="memory_category_preset_profile">Profile (profile)</string>
+    <string name="memory_category_preset_preference">Preference (preference)</string>
+    <string name="memory_category_preset_workflow">Workflow (workflow)</string>
+    <string name="memory_category_preset_fact">Fact (fact)</string>
+    <string name="memory_delete_confirm_title">Delete Memory</string>
+    <string name="memory_delete_confirm_message">Delete memory "%1$s"?</string>
     <string name="memory_dialog_add_title">Add Memory</string>
     <string name="memory_dialog_edit_title">Edit Memory</string>
     <string name="memory_dialog_save">Save</string>
@@ -137,8 +541,59 @@
     <string name="memory_status_enabled">Enabled</string>
     <string name="memory_status_disabled">Disabled</string>
     <string name="memory_source_ai">Remembered by AI</string>
+    <string name="memory_source_auto">Auto-extracted</string>
     <string name="memory_source_user">Added by user</string>
     <string name="memory_uncategorized">Uncategorized</string>
+    <string name="memory_filter_all">All</string>
+    <string name="memory_empty_title">No memories yet</string>
+    <string name="memory_empty_subtitle">Tap + to add a memory, or ask the AI to remember something</string>
+    <string name="memory_empty_search">No matching memories</string>
+    <string name="memory_count_format">%1$d</string>
+    <string name="memory_clear_search">Clear search</string>
+
+    <!-- Skills screen -->
+    <string name="btn_manage_skills">Manage Skills</string>
+    <string name="pref_manage_skills_summary">Install, view and enable agent skills</string>
+    <string name="skills_title">Skills</string>
+    <string name="skills_search_hint">Search skills</string>
+    <string name="skills_empty">No skills installed yet</string>
+    <string name="skills_empty_subtitle">Tap + to import or browse skills</string>
+    <string name="skills_empty_search">No matching skills</string>
+    <string name="skills_add">Add Skill</string>
+    <string name="skills_add_dialog_title">Add Skill</string>
+    <string name="skills_import_file">Import SKILL.md / zip</string>
+    <string name="skills_import_url">Import from URL</string>
+    <string name="skills_browse_minis">Browse MinisSkills</string>
+    <string name="skills_browse_skillhub">Browse SkillHub</string>
+    <string name="skills_import_url_hint">https://github.com/…, https://skillhub.cn/skills/… or https://…/SKILL.md</string>
+    <string name="skills_import_action">Import</string>
+    <string name="skills_importing">Importing…</string>
+    <string name="skills_import_success">Skill imported: %1$s</string>
+    <string name="skills_import_failed">Import failed: %1$s</string>
+    <string name="skills_catalog_loading">Loading MinisSkills…</string>
+    <string name="skills_catalog_empty">No skills found</string>
+    <string name="skills_catalog_failed">Could not load MinisSkills: %1$s</string>
+    <string name="skills_skillhub_loading">Loading SkillHub…</string>
+    <string name="skills_skillhub_failed">Could not load SkillHub: %1$s</string>
+    <string name="skills_delete_confirm_title">Delete skill</string>
+    <string name="skills_delete_confirm_message">Delete “%1$s”? Its files will be removed.</string>
+    <string name="skills_delete_builtin">Built-in skills cannot be deleted.</string>
+    <string name="skills_builtin_locked">Cannot delete</string>
+    <string name="skills_detail_builtin">Built-in skill · cannot be deleted</string>
+    <string name="skills_detail_version">Version: %1$s</string>
+    <string name="skills_detail_uses">Used %1$d times</string>
+    <string name="skills_detail_path">Folder: %1$s</string>
+    <string name="skills_detail_body">SKILL.md preview</string>
+    <string name="skills_source_user">Imported</string>
+    <string name="skills_source_github">GitHub</string>
+    <string name="skills_source_minis">MinisSkills</string>
+    <string name="skills_source_skillhub">SkillHub</string>
+    <string name="skills_source_bundled">Built-in</string>
+    <string name="skills_url_required">Enter a URL first.</string>
+    <string name="skills_read_failed">Could not read SKILL.md</string>
+    <string name="skills_file_read_failed">Could not read the selected file.</string>
+    <string name="skills_close">Close</string>
+    <string name="skills_cancel">Cancel</string>
 
     <!-- Overlay -->
     <string name="overlay_running">Running</string>
@@ -151,14 +606,15 @@
     <string name="overlay_failed">✗ Failed</string>
     <string name="notif_task_completed">Task Completed</string>
     <string name="notif_task_failed_title">Task Failed</string>
+    <string name="notif_task_retrying">Task interrupted, retrying automatically (%1$d/%2$d)…</string>
 
     <!-- Supplement info (VD view) -->
     <string name="supplement_info">Supplemental Info</string>
 
     <!-- Notifications -->
-    <string name="notif_needs_answer">OpenCyvis needs your answer</string>
-    <string name="notif_open_app">Open OpenCyvis</string>
-    <string name="notif_channel_ask">OpenCyvis Questions</string>
+    <string name="notif_needs_answer">Silly Girl needs your answer</string>
+    <string name="notif_open_app">Open Silly Girl</string>
+    <string name="notif_channel_ask">Silly Girl Questions</string>
     <string name="notif_channel_ask_desc">High-priority alerts when the agent is waiting for your answer</string>
     <string name="notif_max_steps_reached">Max steps reached (%1$d)</string>
 
@@ -172,6 +628,7 @@
     <string name="im_already_paired">Already paired.</string>
     <string name="im_stopped">Stopped</string>
     <string name="im_busy">Agent is busy, send /stop to terminate first</string>
+    <string name="im_new_session">Started a new conversation.</string>
     <string name="im_group_rejected">Commands not supported in group chats</string>
 
     <!-- IM settings UI -->
@@ -224,9 +681,269 @@
     <string name="greeting_subtitle">What would you like to do?</string>
 
     <!-- Home Screen Sections -->
-    <string name="section_recommended">Recommended</string>
-    <string name="section_quick_actions">Quick Actions</string>
     <string name="section_recent">Recent</string>
+
+    <!-- Home Screen states & controls -->
+    <string name="home_status_ready">Ready</string>
+    <string name="home_status_ready_profile">Ready · %1$s</string>
+    <string name="home_status_running">Running</string>
+    <string name="cycle_status_thinking">Thinking…</string>
+    <string name="cycle_status_waiting">Waiting…</string>
+    <string name="cycle_status_capturing">Capturing screen…</string>
+    <string name="cycle_status_waiting_permission">Waiting for permission…</string>
+    <string name="cycle_status_compacting">Compacting context…</string>
+    <string name="cycle_status_subagent">Calling sub-agent…</string>
+    <string name="cycle_status_command">Running command: %1$s</string>
+    <string name="cycle_status_tool">Calling tool: %1$s</string>
+    <string name="cycle_status_tools">Calling tools…</string>
+    <string name="home_status_running_steps">Running · Step %1$d/%2$d</string>
+    <string name="account_balance_suffix">Balance %1$s</string>
+    <string name="home_status_paused">Paused</string>
+    <string name="home_status_error">Something went wrong</string>
+    <string name="home_status_waiting_answer">Waiting for your answer…</string>
+    <string name="home_status_waiting_handoff">Waiting for handoff…</string>
+    <string name="home_status_continuing">Continuing · %1$s</string>
+    <string name="home_input_hint">Ask anything…</string>
+    <string name="home_continue_hint">Continue this conversation…</string>
+    <string name="home_busy_other_task">Stop the running task first</string>
+    <string name="home_no_messages">No messages yet</string>
+    <string name="home_action_view">View</string>
+    <string name="home_action_resume">Resume</string>
+    <string name="home_action_stop">Stop</string>
+    <string name="home_cd_history">Conversation history</string>
+    <string name="home_cd_memory">Memory</string>
+    <string name="home_cd_agent">Agent</string>
+    <string name="home_cd_virtual_display">Virtual desktop</string>
+    <string name="agent_hub_title">Agent</string>
+    <string name="mcp_title">MCP</string>
+    <string name="mcp_add">Add MCP Server</string>
+    <string name="mcp_edit">Edit MCP Server</string>
+    <string name="mcp_builtin_badge">Built-in</string>
+    <string name="mcp_status_running">Running • %1$d tools</string>
+    <string name="mcp_status_disabled">Disabled</string>
+    <string name="mcp_status_configured">Configured</string>
+    <string name="mcp_empty_title">No MCP Servers</string>
+    <string name="mcp_empty_desc">Add HTTP or STDIO MCP servers for the agent and VM.</string>
+    <string name="mcp_name_hint">Server name (e.g. github)</string>
+    <string name="mcp_type_http">HTTP (URL)</string>
+    <string name="mcp_type_stdio">STDIO (Command)</string>
+    <string name="mcp_url_hint">https://example.com/mcp</string>
+    <string name="mcp_headers_hint">Headers (Key: Value per line)</string>
+    <string name="mcp_command_hint">Command (e.g. npx)</string>
+    <string name="mcp_args_hint">Arguments (space separated)</string>
+    <string name="mcp_note_hint">Note (optional)</string>
+    <string name="mcp_test_connection">Test Connection</string>
+    <string name="mcp_testing">Testing connection…</string>
+    <string name="mcp_test_success">Connected (%1$d tools): %2$s</string>
+    <string name="mcp_test_failed">Connection failed: %1$s</string>
+    <string name="mcp_delete">Delete</string>
+    <string name="mcp_delete_confirm">Delete MCP server \"%1$s\"?</string>
+    <string name="mcp_save">Save</string>
+    <string name="mcp_config_path_hint">Config: /var/sillygirl/mcp-servers/servers.json</string>
+    <string name="home_cd_browser">Browser</string>
+    <string name="home_cd_skills">Skills</string>
+    <string name="home_cd_menu">Open menu</string>
+    <string name="home_cd_close_menu">Close menu</string>
+    <string name="home_cd_settings">Settings</string>
+    <string name="home_cd_new_chat">New chat</string>
+    <string name="home_cd_sandbox">Linux terminal</string>
+    <string name="home_cd_selected_image">Selected image</string>
+    <string name="home_cd_remove_image">Remove image</string>
+    <string name="home_cd_pick_image">Pick image</string>
+    <string name="home_image_only_instruction">Describe what to do with this image</string>
+    <string name="home_image_start_only">Images can only be attached when starting a new task</string>
+    <string name="home_image_load_failed">Failed to load image</string>
+    <string name="drawer_search_hint">Search chats</string>
+    <string name="drawer_empty_history">No conversations yet</string>
+    <string name="drawer_history_today">Today</string>
+    <string name="drawer_history_yesterday">Yesterday</string>
+    <string name="drawer_history_date_format">MMM d</string>
+    <string name="drawer_manage">Manage</string>
+    <string name="drawer_manage_done">Done</string>
+    <string name="drawer_manage_select_all">All</string>
+    <string name="drawer_manage_deselect_all">None</string>
+    <string name="drawer_manage_extract_memory">Memory</string>
+    <string name="drawer_manage_delete">Delete</string>
+    <string name="drawer_manage_delete_count">Delete (%1$d)</string>
+    <string name="drawer_manage_delete_title">Delete conversations?</string>
+    <string name="drawer_manage_delete_message">Delete %1$d selected conversations?</string>
+    <string name="drawer_manage_extracting_batch">Extracting memories from %1$d conversations…</string>
+    <string name="drawer_manage_extracted_batch">Extracted %1$d memories from %2$d conversations</string>
+    <string name="drawer_manage_extracted_partial">Extracted %1$d memories (%2$d failed)</string>
+    <string name="home_delete_conversation_title">Delete conversation?</string>
+    <string name="home_delete_conversation_message">Delete \"%s\"?</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="conversation_continue">Continue</string>
+    <string name="conversation_pinned_section">Pinned</string>
+    <string name="conversation_cd_pinned">Pinned</string>
+    <string name="conversation_menu_extract_memory">Extract memories</string>
+    <string name="conversation_menu_pin">Pin to top</string>
+    <string name="conversation_menu_unpin">Unpin</string>
+    <string name="conversation_memory_extracting">Extracting memories…</string>
+    <string name="conversation_memory_extracted">Extracted %1$d memories</string>
+    <string name="conversation_memory_none">No new long-term memories found</string>
+    <string name="conversation_memory_failed">Memory extraction failed: %1$s</string>
+    <string name="conversation_rail_cd">Conversation progress</string>
+    <string name="conversation_rail_image">Image</string>
+    <string name="conversation_rail_count">%1$d / %2$d</string>
+    <string name="home_cd_send">Send</string>
+    <string name="home_cd_voice_input">Voice input</string>
+    <string name="home_cd_stop_listening">Stop listening</string>
+    <string name="home_cd_routine_more">Open routine</string>
+    <string name="home_cd_input_tools">Add content</string>
+    <string name="home_cd_slash_commands">Slash commands</string>
+    <string name="home_cd_reasoning_effort_state">Reasoning effort: %1$s. Slide to change.</string>
+    <string name="home_reasoning_label">Reasoning</string>
+    <string name="home_reasoning_value_temporary">%1$s · Temp</string>
+    <string name="reasoning_level_off">Off</string>
+    <string name="reasoning_level_low">Low</string>
+    <string name="reasoning_level_medium">Medium</string>
+    <string name="reasoning_level_high">High</string>
+    <string name="home_cd_permission_mode">Permission: %1$s. Tap to switch.</string>
+    <string name="home_permission_value_temporary">%1$s · Temp</string>
+    <string name="home_permission_toast">Conversation permission: %1$s</string>
+    <string name="permission_chip_view_only">View</string>
+    <string name="permission_chip_ask">Ask</string>
+    <string name="permission_chip_autonomous">Auto</string>
+    <string name="pref_permission_mode_title">Default permission</string>
+    <string name="pref_im_agent_title">IM remote AI settings</string>
+    <string name="pref_im_agent_summary">Reasoning level and permission for IM tasks</string>
+    <string name="pref_im_reasoning_title">IM reasoning level</string>
+    <string name="pref_im_permission_title">IM permission</string>
+    <string name="pref_im_agent_help_title">About IM permissions</string>
+    <string name="pref_im_agent_help_summary">These values apply when a task is started from Telegram, Feishu, or QQ. \"Ask before acting\" sends each approval request back to the chat.</string>
+
+    <!-- Input tools: slash commands + attachments -->
+    <string name="input_tools_title">More actions</string>
+    <string name="input_tools_subtitle">Run a command or add content</string>
+    <string name="input_tools_section_commands">Commands</string>
+    <string name="input_tools_section_skills">Skills</string>
+    <string name="input_tools_section_add">Add</string>
+    <string name="input_tool_skill_fallback">Use this skill</string>
+    <string name="input_tool_new_chat">Clear chat</string>
+    <string name="input_tool_new_chat_desc">Clear this conversation and start fresh</string>
+    <string name="input_tool_compact">Compact context</string>
+    <string name="input_tool_compact_desc">Compress earlier conversation into a summary</string>
+    <string name="input_tool_compact_requested">Context will be compacted on the next step</string>
+    <string name="input_tool_compact_disabled">Context compression is disabled in Settings</string>
+    <string name="input_tool_stop">Stop task</string>
+    <string name="input_tool_stop_desc">Stop the task that is running now</string>
+    <string name="input_tool_view">View operation</string>
+    <string name="input_tool_view_desc">Watch the screen the agent is controlling</string>
+    <string name="input_tool_status">Status</string>
+    <string name="input_tool_status_desc">Check the agent and connection state</string>
+    <string name="input_tool_context">Context</string>
+    <string name="input_tool_context_desc">See usage and compressed summaries</string>
+    <string name="input_tool_history">Chat history</string>
+    <string name="input_tool_history_desc">Open the conversation list</string>
+    <string name="input_tool_skills">Skills</string>
+    <string name="input_tool_skills_desc">Manage installed skills</string>
+    <string name="input_tool_memory">Memory</string>
+    <string name="input_tool_memory_desc">Memory is on · view and edit long-term memory</string>
+    <string name="input_tool_terminal">Linux terminal</string>
+    <string name="input_tool_terminal_desc">Open the Alpine Linux environment</string>
+    <string name="input_tool_schedule">Scheduled tasks</string>
+    <string name="input_tool_schedule_desc">Manage schedules and routines</string>
+    <string name="input_tool_settings">Settings</string>
+    <string name="input_tool_settings_desc">Open app settings</string>
+    <string name="input_tool_image">Photo</string>
+    <string name="input_tool_image_desc">Choose an image from the gallery</string>
+    <string name="input_tool_browser">Browser</string>
+    <string name="input_tool_browser_desc">Open the built-in browser (same session as the agent)</string>
+    <string name="browser_title">Browser</string>
+    <string name="browser_go">Go</string>
+    <string name="browser_url_hint">Search or enter URL</string>
+    <string name="browser_done">Done</string>
+    <string name="browser_tab_default">Tab %1$d</string>
+    <string name="browser_new_tab">New Tab</string>
+    <string name="browser_tabs_title">Tabs (%1$d/%2$d)</string>
+    <string name="browser_history_title">History</string>
+    <string name="browser_history_clear">Clear</string>
+    <string name="browser_history_clear_confirm_title">Clear Browsing History?</string>
+    <string name="browser_history_clear_confirm_msg">This will remove all browsing history from the past 7 days.</string>
+    <string name="browser_history_clear_confirm_btn">Clear All History</string>
+    <string name="browser_history_empty_title">No History</string>
+    <string name="browser_history_empty_desc">Pages you visit will appear here for 7 days.</string>
+    <string name="browser_history_today">Today</string>
+    <string name="browser_history_yesterday">Yesterday</string>
+    <string name="browser_settings_title">Browser Settings</string>
+    <string name="browser_settings_ua_header">User Agent</string>
+    <string name="browser_settings_ua_mobile">Mobile</string>
+    <string name="browser_settings_ua_desktop">Desktop</string>
+    <string name="browser_settings_ua_custom">Custom</string>
+    <string name="browser_settings_ua_custom_hint">Enter custom User Agent…</string>
+    <string name="browser_settings_viewport_footer">Viewport: %1$s</string>
+    <string name="browser_settings_viewport_default_label">Default (Device screen)</string>
+    <string name="browser_settings_viewport_header">Web Viewport</string>
+    <string name="browser_settings_viewport_default">Default (auto by UA)</string>
+    <string name="browser_settings_viewport_custom">Custom</string>
+    <string name="browser_settings_viewport_width">Width</string>
+    <string name="browser_settings_viewport_height">Height</string>
+    <string name="browser_settings_viewport_apply">Apply</string>
+    <string name="browser_settings_viewport_quick_set">Quick Set</string>
+    <string name="browser_settings_viewport_using_default">Using UA default %1$s. Set a custom size to override.</string>
+    <string name="browser_settings_viewport_using_custom">Using custom viewport %1$s. Tap Default to revert.</string>
+    <string name="browser_settings_ua_mismatch_wide">Viewport ≥768px while UA is Mobile — sites may serve a desktop layout that renders awkwardly. Consider switching UA to Desktop.</string>
+    <string name="browser_settings_ua_mismatch_narrow">Viewport &lt;768px while UA is Desktop — sites may serve a mobile layout that renders awkwardly. Consider switching UA to Mobile.</string>
+    <string name="browser_settings_cookies_header">Cookies &amp; Data</string>
+    <string name="browser_settings_cookies_label">Cookies</string>
+    <string name="browser_settings_cookies_clear_all">Clear All Cookies</string>
+    <string name="browser_settings_cookies_clear_footer">Clearing cookies will sign you out of all websites in the built-in browser.</string>
+    <string name="browser_settings_cookies_confirm_title">Clear All Cookies?</string>
+    <string name="browser_settings_cookies_confirm_msg">This will remove all cookies and website data from the built-in browser.</string>
+    <string name="browser_settings_cookies_filter_hint">Filter by domain</string>
+    <string name="browser_settings_cookies_domains">Domains</string>
+    <string name="browser_settings_cookies_domain_count">%1$d cookie(s)</string>
+    <string name="browser_settings_cookies_cleared">Cleared all cookies and site data</string>
+    <string name="browser_error_title">Cannot Open Page</string>
+    <string name="browser_error_retry">Try Again</string>
+    <string name="browser_cd_history">History</string>
+    <string name="browser_cd_settings">Browser Settings</string>
+    <string name="browser_cd_back">Back</string>
+    <string name="browser_cd_forward">Forward</string>
+    <string name="browser_cd_share">Share</string>
+    <string name="browser_cd_tabs">Tabs</string>
+    <string name="browser_cd_home">Home</string>
+    <string name="browser_cd_fullscreen">Fullscreen</string>
+    <string name="browser_cd_exit_fullscreen">Exit Fullscreen</string>
+    <string name="browser_cd_reload">Reload</string>
+    <string name="browser_cd_stop">Stop</string>
+    <string name="browser_cd_new_tab">New Tab</string>
+    <string name="browser_cd_close_tab">Close Tab</string>
+    <string name="browser_cd_bookmarks">Bookmarks</string>
+    <string name="browser_cd_bookmark_toggle">Toggle Bookmark</string>
+    <string name="browser_cd_downloads">Downloads</string>
+    <string name="browser_bookmarks_title">Bookmarks</string>
+    <string name="browser_bookmarks_empty_title">No Bookmarks</string>
+    <string name="browser_bookmarks_empty_desc">Tap the star in the address bar to save a page.</string>
+    <string name="browser_bookmarked_toast">Bookmarked</string>
+    <string name="browser_bookmark_removed_toast">Bookmark removed</string>
+    <string name="browser_downloads_title">Downloads</string>
+    <string name="browser_downloads_empty_title">No Downloads</string>
+    <string name="browser_downloads_empty_desc">Downloaded files are saved to /root/Downloads in the VM.</string>
+    <string name="browser_downloads_clear">Clear</string>
+    <string name="browser_download_started">Downloading to VM /root/Downloads…</string>
+    <string name="browser_download_completed">Downloaded to %1$s</string>
+    <string name="browser_download_failed">Download failed: %1$s</string>
+    <string name="browser_download_status_downloading">Downloading…</string>
+    <string name="browser_download_status_failed">Failed</string>
+    <string name="browser_settings_search_header">Search Engine</string>
+    <string name="browser_settings_search_baidu">Baidu</string>
+    <string name="browser_settings_search_google">Google</string>
+    <string name="browser_settings_search_bing">Bing</string>
+    <string name="browser_settings_home_header">Homepage</string>
+    <string name="browser_settings_home_default">Baidu (Default)</string>
+    <string name="browser_settings_home_wenxin">Wenxin (wenxin.baidu.com)</string>
+    <string name="browser_settings_home_custom">Custom</string>
+    <string name="browser_settings_home_custom_hint">https://wenxin.baidu.com/</string>
+    <string name="browser_settings_home_footer">Current homepage: %1$s</string>
+    <string name="input_tool_voice">Voice</string>
+    <string name="input_tool_voice_desc">Speak the instruction instead of typing</string>
+    <string name="input_tools_not_running">No task is running right now</string>
+    <string name="input_tools_no_service">Agent service is not connected</string>
+    <string name="input_tools_view_unavailable">Cannot view the operation screen right now</string>
+    <string name="input_tools_status_title">Agent status</string>
+    <string name="input_tools_status_body">State: %1$s\nBackend: %2$s</string>
 
     <!-- Built-in Routines -->
     <string name="routine_coffee">Order coffee</string>
@@ -276,10 +993,72 @@
     <string name="schedule_every_n_min">Every %d min</string>
     <string name="schedule_created">Scheduled task created</string>
     <string name="schedule_empty">No scheduled tasks</string>
+    <string name="schedule_hero_label">SCHEDULE</string>
+    <string name="schedule_count_format">%d tasks</string>
+    <string name="schedule_running_format">%d active</string>
+    <string name="schedule_paused_format">%d paused</string>
+    <string name="schedule_hero_next_label">NEXT RUN</string>
+    <string name="schedule_hero_none">Nothing planned</string>
+    <string name="schedule_filter_all">All</string>
+    <string name="schedule_filter_active">Active</string>
+    <string name="schedule_filter_paused">Paused</string>
+    <string name="schedule_add">New task</string>
+    <string name="schedule_new_title">New scheduled task</string>
+    <string name="schedule_edit_title">Edit scheduled task</string>
+    <string name="schedule_sheet_subtitle">Let the agent run automatically on your schedule</string>
+    <string name="schedule_content_label">TASK DETAILS</string>
+    <string name="schedule_icon_label">Icon</string>
+    <string name="schedule_name_hint">Task name</string>
+    <string name="schedule_instruction_hint">Instruction</string>
+    <string name="schedule_instruction_helper">What should the agent do when this task runs?</string>
+    <string name="schedule_trigger_label">TRIGGER</string>
+    <string name="schedule_type_daily">Daily</string>
+    <string name="schedule_type_weekly">Weekly</string>
+    <string name="schedule_type_interval">Interval</string>
+    <string name="schedule_type_geofence">Location</string>
+    <string name="schedule_time_label">Run at</string>
+    <string name="schedule_days_label">Repeat on</string>
+    <string name="schedule_interval_label">FREQUENCY</string>
+    <string name="schedule_geo_trigger_label">TRIGGER WHEN</string>
+    <string name="schedule_geo_helper">Saves with your current location. Requires location permission.</string>
+    <string name="schedule_enable_label">Enable after saving</string>
+    <string name="schedule_enable_summary">Start running this task right away</string>
+    <string name="schedule_save">Save task</string>
+    <string name="schedule_close">Close</string>
+    <string name="schedule_status_active">Active</string>
+    <string name="schedule_filter_empty">No tasks match this filter</string>
+    <string name="schedule_empty_title">No scheduled tasks yet</string>
+    <string name="schedule_empty_subtitle">Create a task and the agent will run it automatically.</string>
+    <string name="schedule_empty_add">Create your first task</string>
+    <string name="schedule_delete_title">Delete task</string>
+    <string name="schedule_delete_message">Delete “%s”? This removes both the routine and its schedule.</string>
+    <string name="schedule_delete_confirm">Delete</string>
+    <string name="schedule_edit_action">Edit</string>
+    <string name="schedule_delete_action">Delete</string>
+    <string name="schedule_more">More options</string>
+    <string name="schedule_toggle_content_description">Toggle schedule for %s</string>
+    <string name="schedule_more_content_description">Options for %s</string>
+    <string name="schedule_name_required">Please enter a task name</string>
+    <string name="schedule_instruction_required">Please enter an instruction</string>
+    <string name="schedule_saved">Scheduled task saved</string>
+    <string name="schedule_deleted">Task deleted</string>
+    <string name="schedule_location_permission_needed">Location permission is required for location triggers</string>
+    <string name="schedule_location_unavailable">Couldn’t get your current location. The task is paused.</string>
+    <string name="schedule_paused_hint">Paused · won’t run automatically</string>
+    <string name="schedule_geo_waiting_enter">Waiting to arrive at “%s”</string>
+    <string name="schedule_geo_waiting_leave">Waiting to leave “%s”</string>
+    <string name="schedule_waiting_dispatch">Enabled · waiting to be scheduled</string>
+    <string name="schedule_today">Today</string>
+    <string name="schedule_tomorrow">Tomorrow</string>
+    <string name="schedule_weekday_format">%s</string>
+    <string name="schedule_import">Import existing routine</string>
+    <string name="schedule_import_title">Choose a routine</string>
+    <string name="schedule_import_empty">No routines available to import</string>
+    <string name="schedule_weekly_days_required">Pick at least one day</string>
 
     <!-- Overlay permission -->
     <string name="overlay_permission_title">Overlay Permission</string>
-    <string name="overlay_permission_message">OpenCyvis can show a floating indicator while tasks run in the background. This is optional.</string>
+    <string name="overlay_permission_message">Silly Girl can show a floating indicator while tasks run in the background. This is optional.</string>
     <string name="overlay_permission_grant">Grant</string>
 
     <!-- Geofence setup -->
@@ -298,4 +1077,430 @@
     <string name="routine_longpress_save">Save as Routine</string>
     <string name="routine_longpress_rerun">Run Again</string>
     <string name="routine_manage_schedule">Set Schedule</string>
+
+    <string name="pref_category_backend">Backend</string>
+    <string name="pref_backend_status_title">Active Backend</string>
+    <string name="pref_backend_status_summary">Detecting…</string>
+    <string name="pref_backend_revoke_title">Revoke Access</string>
+    <string name="pref_backend_revoke_summary">Disconnect backend and show setup instructions</string>
+
+    <string name="pref_backend_system">System App (full capabilities)</string>
+    <string name="pref_backend_shizuku">Shizuku — tap to change</string>
+    <string name="pref_backend_adb">ADB Direct — tap to change</string>
+    <string name="pref_backend_not_connected">Not connected — tap to set up</string>
+    <string name="backend_system_fixed">System backend is fixed for this build</string>
+    <string name="backend_revoke_dialog_message">Disconnect the privilege backend.\n\nTo fully revoke:\n• Shizuku: Revoke permission in Shizuku app\n• ADB: Disable wireless debugging in Developer Options</string>
+    <string name="backend_revoke_confirm">Revoke</string>
+    <string name="backend_disconnected">Backend disconnected</string>
+    <!-- Linux sandbox / terminal -->
+    <string name="sandbox_back">Back</string>
+    <string name="sandbox_terminal_title">Linux Terminal</string>
+    <string name="sandbox_copy_all">Copy</string>
+    <string name="sandbox_clear">Clear</string>
+    <string name="sandbox_copied">Copied terminal text</string>
+    <string name="sandbox_settings_title">Linux Sandbox</string>
+    <string name="sandbox_linux_title">Alpine Linux</string>
+    <string name="sandbox_status_checking">Checking…</string>
+    <string name="sandbox_open_terminal">Open terminal</string>
+    <string name="sandbox_reinstall">Create / reinstall virtual machine</string>
+    <string name="sandbox_variant_title">Choose virtual machine type</string>
+    <string name="sandbox_variant_minimal_option">Minimal — Alpine + apk only (~8 MB)</string>
+    <string name="sandbox_variant_full_option">With dev tools — Python, Node.js, Git, GCC, Vim… (~415 MB)</string>
+    <string name="sandbox_variant_minimal_label">Minimal</string>
+    <string name="sandbox_variant_full_label">Dev tools</string>
+    <string name="sandbox_status_installed_variant">Installed · %1$s</string>
+    <string name="sandbox_detail_variant">Base environment: %1$s</string>
+    <string name="sandbox_reset">Reset to clean state</string>
+    <string name="sandbox_reset_keep">Reset and keep /root</string>
+    <string name="sandbox_explainer">A real Linux environment runs on the device under PRoot. Create it as a minimal Alpine system (BusyBox + apk) or with the development toolchain (Python 3 + pip, Node.js + npm, Git, GCC/G++, Make, curl, OpenSSH, Vim, jq, SQLite, ripgrep and more). Resetting the root filesystem deletes installed packages and files outside /root.</string>
+    <string name="sandbox_reinstall_confirm_title">Reinstall root filesystem?</string>
+    <string name="sandbox_reinstall_confirm_message">All packages and files inside the Linux sandbox will be deleted, including /root. This can take a minute.</string>
+    <string name="sandbox_reset_confirm_title">Reset sandbox?</string>
+    <string name="sandbox_reset_confirm_message">All packages and files inside the Linux sandbox will be deleted, including /root.</string>
+    <string name="sandbox_reset_keep_confirm_title">Reset and keep /root?</string>
+    <string name="sandbox_reset_keep_confirm_message">The root filesystem is reinstalled, but files in /root are backed up and restored.</string>
+    <string name="sandbox_state_preparing">Preparing…</string>
+    <string name="sandbox_state_extracting">Extracting root filesystem… %1$d%%</string>
+    <string name="sandbox_state_finalizing">Finishing…</string>
+    <string name="sandbox_state_failed">Install failed: %1$s</string>
+    <string name="sandbox_status_installed">Installed and ready</string>
+    <string name="sandbox_status_not_installed">Not installed yet</string>
+    <string name="sandbox_status_engine_missing">Engine unavailable for this ABI (%1$s)</string>
+    <string name="sandbox_detail_path">Rootfs: %1$s</string>
+    <string name="sandbox_detail_size">Installed size: %1$s</string>
+    <string name="sandbox_detail_engine">ABI %1$s · proot %2$s · loader %3$s</string>
+    <string name="pref_category_sandbox">Linux Sandbox</string>
+    <string name="pref_sandbox_title">Rootfs Management</string>
+    <string name="pref_sandbox_summary">Alpine Linux rootfs, mirrors, files and terminal</string>
+
+    <!-- Rootfs management -->
+    <string name="rootfs_management_title">Rootfs Management</string>
+    <string name="rootfs_done">Done</string>
+    <string name="rootfs_section_status">Status</string>
+    <string name="rootfs_status_label">Status</string>
+    <string name="rootfs_status_installed">Installed</string>
+    <string name="rootfs_status_not_installed">Not installed</string>
+    <string name="rootfs_size_label">Size</string>
+    <string name="rootfs_path_label">Path</string>
+    <string name="rootfs_section_browse">Browse</string>
+    <string name="rootfs_browse_files_label">Browse Files</string>
+    <string name="rootfs_section_mirrors">Mirrors</string>
+    <string name="rootfs_detect_fast_mirrors">Detect Fast Mirrors</string>
+    <string name="rootfs_detecting_mirrors">Testing…</string>
+    <string name="rootfs_mirror_alpine">Alpine APK</string>
+    <string name="rootfs_mirror_pip">Python pip</string>
+    <string name="rootfs_mirror_npm">Node.js npm</string>
+    <string name="rootfs_mirror_official">Official</string>
+    <string name="rootfs_section_actions">Actions</string>
+    <string name="rootfs_open_terminal">Open Terminal</string>
+    <string name="rootfs_install_rootfs">Create Rootfs</string>
+    <string name="rootfs_reinstall">Reinstall Rootfs</string>
+    <string name="rootfs_reset">Reset to Clean State</string>
+    <string name="rootfs_reset_keep">Reset and Keep /root</string>
+    <string name="rootfs_section_info">About</string>
+    <string name="rootfs_about_description">The rootfs is the Alpine Linux filesystem used by the sandbox. Resetting deletes packages and files and restores the factory image.</string>
+    <string name="rootfs_engine_missing">Sandbox engine unavailable for %1$s</string>
+    <string name="rootfs_section_progress">Progress</string>
+
+    <!-- Mirror category detail -->
+    <string name="mirror_detail_title">%1$s Mirror</string>
+    <string name="mirror_section_current">Current</string>
+    <string name="mirror_use_mirror">Use Mirror</string>
+    <string name="mirror_official_default">Official (default)</string>
+    <string name="mirror_section_mirrors">Mirrors</string>
+    <string name="mirror_section_results">Speed Test Results</string>
+    <string name="mirror_test_speed">Test Speed</string>
+    <string name="mirror_testing">Testing…</string>
+    <string name="mirror_official_badge">Official</string>
+    <string name="mirror_timeout">Timeout</string>
+    <string name="mirror_applied">Mirror applied</string>
+    <string name="mirror_restored">Official source restored</string>
+
+    <!-- Rootfs file browser -->
+    <string name="rootfs_files_title">Files</string>
+    <string name="rootfs_files_root">Root</string>
+    <string name="rootfs_files_up">Up one level</string>
+    <string name="rootfs_files_empty">Empty folder</string>
+    <string name="rootfs_files_preview_unavailable">This file can’t be previewed.</string>
+    <string name="rootfs_files_preview_too_large">The file is too large to preview.</string>
+    <string name="rootfs_files_preview_failed">Couldn’t read the file.</string>
+    <string name="rootfs_files_load_failed">Couldn’t open this folder.</string>
+    <string name="rootfs_files_info">%1$s · %2$s</string>
+
+
+    <!-- Storage -->
+    <string name="pref_category_storage">Storage</string>
+    <string name="pref_storage_title">Storage</string>
+    <string name="pref_storage_summary">Disk usage, caches and session files</string>
+    <string name="pref_storage_shared_title">Shared Folders</string>
+    <string name="pref_storage_shared_summary">Browse shared, skills and memory folders</string>
+    <string name="pref_storage_mounts_title">Mount External Folders</string>
+    <string name="pref_storage_mounts_summary">Bind picked folders into /var/sillygirl/mounts/</string>
+    <string name="pref_storage_mounts_summary_count">%1$d mounted · tap to manage</string>
+
+    <string name="storage_title">Storage</string>
+    <string name="storage_back">Back</string>
+    <string name="storage_ok">OK</string>
+    <string name="storage_calculating">Calculating…</string>
+    <string name="storage_scan_failed">Could not calculate storage usage.</string>
+    <string name="storage_section_overview">Overview</string>
+    <string name="storage_shell_container">Shell Container</string>
+    <string name="storage_database">Chat Database</string>
+    <string name="storage_session_files">Session Files</string>
+    <string name="storage_logs_caches">Logs &amp; Caches</string>
+    <string name="storage_temp_files">Temporary Files</string>
+    <string name="storage_other">Other</string>
+    <string name="storage_total">Total</string>
+    <string name="storage_overview_footer">“Total” is the app container’s full footprint. “Other” covers everything not listed separately, such as shared files, skills, memory and preferences. The categories always add up to the total.</string>
+    <string name="storage_clear_logs_caches">Clear Logs &amp; Caches</string>
+    <string name="storage_clear_logs_caches_footer">Deletes cached data and temporary logs. Chats, files and settings are not affected. PROot’s scratch directory is kept while the shell may be using it.</string>
+    <string name="storage_clear_temp_files">Clear Temporary Files</string>
+    <string name="storage_clear_temp_files_footer">Deletes the shell’s scratch files and the Alpine /tmp directory. Files that running programs still hold open, such as sockets, are left in place.</string>
+    <string name="storage_section_sessions">Sessions</string>
+    <string name="storage_no_sessions">No session files yet.</string>
+    <string name="storage_session_default">Default session</string>
+    <string name="storage_session_path">sillygirl-sessions/%1$s</string>
+    <string name="storage_clear_logs_confirm_title">Clear Logs &amp; Caches?</string>
+    <string name="storage_clear_logs_confirm_message">Cached data cannot be recovered. Chats, files and settings are not affected.</string>
+    <string name="storage_clear_temp_confirm_title">Clear Temporary Files?</string>
+    <string name="storage_clear_temp_confirm_message">A running shell command may be interrupted. This cannot be undone.</string>
+    <string name="storage_clear_session_title">Clear Session Files?</string>
+    <string name="storage_clear_session_message">This deletes %2$s of workspace, attachment and offload files for “%1$s”. The conversation itself is kept; a task that is currently using this session may fail.</string>
+    <string name="storage_clear_confirm">Clear</string>
+    <string name="storage_cleared">Freed %1$s</string>
+    <string name="storage_cleared_partial">Freed %1$s; %2$d item(s) could not be deleted.</string>
+    <string name="storage_clean_failed">Could not clear those files.</string>
+
+    <!-- Shared folders -->
+    <string name="shared_folders_title">Shared Folders</string>
+    <string name="shared_folders_section">Folders</string>
+    <string name="shared_folders_info">These directories are bind-mounted into the Linux sandbox. Shared is read-write; Skills and Memory are maintained by the agent and are shown here read-only.</string>
+    <string name="shared_folders_footer">Tap a folder to browse its contents. Files listed here are the same files the agent sees inside the sandbox.</string>
+    <string name="shared_folder_shared">Shared</string>
+    <string name="shared_folder_skills">Skills</string>
+    <string name="shared_folder_memory">Memory</string>
+    <string name="shared_folder_read_write">Read &amp; Write</string>
+    <string name="shared_folder_read_only">Read-only</string>
+    <string name="shared_folder_path_with_size">%1$s · %2$s</string>
+    <string name="shared_folder_unreadable">This folder cannot be read.</string>
+    <string name="shared_folder_empty">This folder is empty.</string>
+    <string name="shared_folder_entry_dir">%1$s · Folder</string>
+    <string name="shared_folder_entry_file">%1$s · %2$s</string>
+    <string name="shared_folder_file_details">%1$s\n%2$s</string>
+    <string name="shared_folder_copy_path">Copy path</string>
+    <string name="shared_folder_copied">Path copied</string>
+
+    <!-- Mount external folders -->
+    <string name="mount_folders_title">Mount External Folders</string>
+    <string name="mount_folders_add">Mount folder</string>
+    <string name="mount_folders_section">Mounted folders</string>
+    <string name="mount_folders_info">Picked folders are bind-mounted at /var/sillygirl/mounts/&lt;name&gt;. Only folders on local device storage can be mounted, and up to 10 folders can be mounted at once.</string>
+    <string name="mount_folders_empty_title">No mounted folders</string>
+    <string name="mount_folders_empty_subtitle">Tap + and pick a folder, for example an Obsidian vault in Documents.</string>
+    <string name="mount_folders_apply_note">Each mount appears at /var/sillygirl/mounts/&lt;name&gt;. New shells see a change immediately; a shell that is already running keeps its mounts until it restarts.</string>
+    <string name="mount_folders_limit">You can mount at most 10 folders.</string>
+    <string name="mount_folders_picker_unavailable">This device has no system folder picker.</string>
+    <string name="mount_folders_only_device">Only folders on local device storage can be mounted.</string>
+    <string name="mount_folders_name_title">Mount name</string>
+    <string name="mount_folders_default_name">folder</string>
+    <string name="mount_folders_name_invalid">That name is invalid or already used.</string>
+    <string name="mount_folders_added">Mounted “%1$s”</string>
+    <string name="mount_folders_removed">Unmounted “%1$s”</string>
+    <string name="mount_folders_resolve_failed">This folder has no accessible filesystem path.</string>
+    <string name="mount_folders_details">Name: %1$s\nSandbox: %2$s\nHost: %3$s\nAccess: %4$s</string>
+    <string name="mount_folders_rename">Rename</string>
+    <string name="mount_folders_remove">Unmount</string>
+    <string name="mount_folders_remove_title">Unmount “%1$s”?</string>
+    <string name="mount_folders_remove_message">The folder and its contents are not deleted.</string>
+    <string name="mount_folders_read_write">R/W</string>
+    <string name="mount_folders_read_only">RO</string>
+    <string name="mount_folders_all_files_title">Grant All Files Access</string>
+    <string name="mount_folders_all_files_message">Android needs full storage access before the Linux shell can read mounted folders. Without it the mount is created but appears empty.</string>
+    <string name="mount_folders_all_files_action">Open system settings</string>
+
+    <!-- Sub agents -->
+    <string name="pref_category_sub_agents">Sub agents</string>
+    <string name="pref_manage_sub_agents">Sub agents</string>
+    <string name="pref_manage_sub_agents_summary">Configure the delegation roster</string>
+    <string name="pref_manage_sub_agents_summary_count">%1$d configured · tap to edit</string>
+    <string name="pref_sub_agent_depth_title">Max recursion depth</string>
+    <string name="pref_sub_agent_depth_summary">How many sub-agent levels may nest (0 disables delegation)</string>
+    <string name="pref_sub_agent_parallel_title">Max parallel sub agents</string>
+    <string name="pref_sub_agent_parallel_summary">How many sub agents one parent may run at once</string>
+    <string name="pref_tool_calls_title">Tool calls per turn</string>
+    <string name="pref_tool_calls_summary">How many tool calls one agent turn may dispatch</string>
+    <string name="sub_agents_title">Sub agents</string>
+    <string name="sub_agents_add">Add sub agent</string>
+    <string name="sub_agents_intro">Sub agents run isolated LLM loops with sandbox shell and files only. They cannot see or control the phone screen, so several can run in parallel safely.</string>
+    <string name="sub_agents_empty">No sub agents configured.</string>
+    <string name="sub_agents_builtin">Built-in</string>
+    <string name="sub_agents_meta">%1$s</string>
+    <string name="sub_agents_no_instructions">No extra instructions</string>
+    <string name="sub_agents_has_instructions">Has extra instructions</string>
+    <string name="sub_agents_edit">Edit</string>
+    <string name="sub_agents_delete">Delete</string>
+    <string name="sub_agents_delete_builtin">The built-in sub agent cannot be deleted.</string>
+    <string name="sub_agents_delete_confirm_title">Delete sub agent?</string>
+    <string name="sub_agents_delete_confirm_message">Delete “%1$s”? Delegations using this name will stop working.</string>
+    <string name="sub_agents_limit_reached">You can define at most %1$d sub agents.</string>
+    <string name="sub_agents_name_required">Enter a name.</string>
+    <string name="sub_agents_description_required">Enter a description. The main agent reads it to decide when to delegate.</string>
+    <string name="sub_agents_name_taken">That name is already in use.</string>
+    <string name="sub_agents_add_title">New sub agent</string>
+    <string name="sub_agents_edit_title">Edit sub agent</string>
+    <string name="sub_agents_name">Name</string>
+    <string name="sub_agents_description">When to use this agent</string>
+    <string name="sub_agents_instructions">Extra instructions for the child (optional)</string>
+    <string name="sub_agents_badge_acp">ACP</string>
+    <string name="sub_agents_acp_url_hint">ACP WebSocket URL (wss://.../acp)</string>
+    <string name="sub_agents_acp_url_required">Enter a valid ws:// or wss:// ACP URL</string>
+    <string name="sub_agents_acp_token_hint">Bearer Token (optional, recommended)</string>
+    <string name="sub_agents_acp_cwd_hint">Remote working directory (optional)</string>
+    <string name="sub_agents_acp_auto_approve">Auto-approve remote tool permissions</string>
+    <string name="sub_agents_acp_test">Test Connection</string>
+    <string name="sub_agents_acp_testing">Testing ACP connection…</string>
+
+    <!-- Remote ACP Console & Settings -->
+    <string name="home_cd_acp">Remote ACP Console</string>
+    <string name="acp_console_title">ACP Console</string>
+    <string name="acp_console_empty">Connected to remote ACP agent.\nSend a message to start a multi-turn session.</string>
+    <string name="acp_settings_title">Remote ACP Servers</string>
+    <string name="acp_settings_intro">Connect to remote Agent Client Protocol (ACP) servers such as official `agy acp` running on your VPS. Open the ACP console directly from the home bar, or let the main agent delegate tasks automatically.</string>
+    <string name="acp_settings_empty">No ACP servers configured yet.\nTap + to add your VPS `agy acp` endpoint.</string>
+    <string name="acp_pref_summary_empty">Connect to remote `agy acp` on a VPS</string>
+    <string name="acp_pref_summary_count">%1$d server(s) configured</string>
+    <string name="acp_add_server">Add ACP server</string>
+    <string name="acp_add_server_title">Add ACP Server</string>
+    <string name="acp_edit_server_title">Edit ACP Server</string>
+    <string name="acp_limit_reached">Maximum %1$d ACP servers allowed</string>
+    <string name="acp_open_console">Open Console</string>
+    <string name="acp_delete_confirm_title">Delete ACP Server</string>
+    <string name="acp_delete_confirm_message">Remove %1$s?</string>
+    <string name="acp_field_name">Name (e.g. AGY VPS)</string>
+    <string name="acp_field_description">Description (when main agent should delegate to it)</string>
+    <string name="acp_field_allow_main_agent">Allow main agent to delegate tasks to this server</string>
+    <string name="acp_badge_delegate">ACP · Auto</string>
+    <string name="acp_meta_auto_approve">Auto-approve</string>
+    <string name="acp_meta_manual_approve">Ask permission</string>
+    <string name="acp_new_session">New session</string>
+    <string name="acp_select_server">Select ACP Server</string>
+    <string name="acp_manage_servers">Manage Servers</string>
+    <string name="acp_no_server_configured">Add an ACP server first</string>
+    <string name="acp_status_disconnected">Disconnected</string>
+    <string name="acp_status_connecting">Connecting…</string>
+    <string name="acp_status_connected">Connected</string>
+    <string name="acp_status_running">Running…</string>
+    <string name="acp_connected_banner">Connected to %1$s</string>
+    <string name="acp_session_reset">Started a new ACP session</string>
+    <string name="acp_connect_failed">Connection failed: %1$s</string>
+    <string name="acp_error_prefix">Error: %1$s</string>
+    <string name="acp_turn_cancelled">Turn cancelled</string>
+    <string name="acp_permission_request_title">Permission requested: %1$s</string>
+    <string name="acp_permission_cancel">Reject</string>
+    <string name="acp_input_hint">Message remote ACP agent…</string>
+    <string name="acp_btn_send">Send</string>
+    <string name="acp_btn_stop">Stop</string>
+    <string name="acp_copied">Copied to clipboard</string>
+    <string name="acp_show_thoughts_title">Show thinking process</string>
+    <string name="acp_show_thoughts_summary">Display agent thought chunks in ACP chat</string>
+    <string name="input_tool_acp_desc">Send prompt directly to remote ACP (bypass local AI)</string>
+    <string name="acp_cmd_running">ACP (%1$s)…</string>
+    <string name="acp_cmd_usage">Usage: /acp &lt;prompt&gt;</string>
+    <string name="input_tool_help_desc">List available / commands and enabled skills</string>
+    <string name="slash_help_builtin_title">Built-in Commands</string>
+    <string name="slash_help_skills_title">Skill Commands</string>
+    <string name="slash_help_no_skills">No skills enabled.</string>
+    <string name="im_cmd_unpair_desc">Unpair this IM channel</string>
+    <string name="pref_im_session_mode_title">Default session mode</string>
+    <string name="tool_acp">Remote ACP</string>
+    <string name="sub_agents_save">Save</string>
+    <string name="ask_user_other">Other</string>
+    <string name="ask_user_other_description">Type a custom answer</string>
+    <string name="ask_user_other_hint">Type your answer</string>
+    <string name="ask_user_skip">Skip</string>
+    <string name="ask_user_previous">Previous</string>
+    <string name="ask_user_next">Next</string>
+    <string name="ask_user_submit">Submit</string>
+    <string name="ask_user_page">%1$d / %2$d</string>
+    <string name="ask_user_skipped">Skipped</string>
+    <string name="ask_user_unanswered">Unanswered</string>
+
+    <!-- AI Provider Profiles -->
+    <string name="ai_profiles_title">AI Providers</string>
+    <string name="ai_profiles_intro">Tap a profile card to switch immediately. Use Edit or More to update, duplicate, or delete.</string>
+    <string name="ai_profiles_add">New Profile</string>
+    <string name="ai_profiles_edit_title">Edit Profile</string>
+    <string name="ai_profiles_active_badge">Active</string>
+    <string name="ai_profiles_edit">Edit</string>
+    <string name="ai_profiles_duplicate">Duplicate</string>
+    <string name="ai_profiles_delete">Delete</string>
+    <string name="ai_profiles_more">More options</string>
+    <string name="ai_profiles_empty">No AI profiles yet. Tap + to add one.</string>
+    <string name="ai_profiles_key_set">Key: %1$s</string>
+    <string name="ai_profiles_key_unset">API Key not set</string>
+    <string name="ai_profiles_key_optional">Optional for local Ollama</string>
+    <string name="ai_profiles_save">Save</string>
+    <string name="ai_profiles_save_and_use">Save &amp; Use</string>
+    <string name="ai_profiles_set_active">Use this</string>
+    <string name="ai_profiles_duplicated">Duplicated as \"%1$s\"</string>
+    <string name="ai_profiles_toggle_key">Toggle API key visibility</string>
+    <string name="pref_profile_summary_active_model">%1$s · %2$s</string>
+    <string name="ai_profiles_params_section">Parameters</string>
+    <string name="ai_profiles_section_basic">Basic</string>
+    <string name="ai_profiles_section_connection">Connection</string>
+
+    <!-- Soul / Persona -->
+    <string name="pref_category_soul">Soul</string>
+    <string name="pref_soul_title">Soul</string>
+    <string name="pref_soul_summary">Persistent personality and identity (SOUL.md)</string>
+    <string name="soul_settings_title">Soul</string>
+    <string name="soul_section_preview">Preview</string>
+    <string name="soul_section_presets">Built-in Presets</string>
+    <string name="soul_section_identity">Identity</string>
+    <string name="soul_section_personality">Personality Prompt</string>
+    <string name="soul_personality_footer">Saved as the Markdown body of /var/sillygirl/memory/SOUL.md. Length cap is language-aware: Chinese ≤ 1600 characters or English ≤ 1000 words (selected by the majority language). Over-limit bodies cannot be saved.</string>
+    <string name="soul_field_name">Name</string>
+    <string name="soul_field_name_hint">Silly Girl</string>
+    <string name="soul_field_style">Style</string>
+    <string name="soul_field_style_hint">Concise, warm, no filler</string>
+    <string name="soul_field_lang">Language</string>
+    <string name="soul_lang_auto">Auto</string>
+    <string name="soul_lang_zh">中文</string>
+    <string name="soul_lang_en">English</string>
+    <string name="soul_body_placeholder">Describe how the assistant should sound, think, and behave…</string>
+    <string name="soul_count_zero">0 chars</string>
+    <string name="soul_count_chars">%1$d / %2$d chars</string>
+    <string name="soul_count_words">%1$d / %2$d words</string>
+    <string name="soul_over_limit_chinese">Over limit: %1$d / %2$d chars (Chinese ≤ %2$d chars or English ≤ %3$d words).</string>
+    <string name="soul_over_limit_english">Over limit: %1$d / %2$d words (Chinese ≤ %3$d chars or English ≤ %2$d words).</string>
+    <string name="soul_save">Save</string>
+    <string name="soul_saved">Saved</string>
+    <string name="soul_restore_default">Restore Default</string>
+    <string name="soul_discard_confirm_title">Discard changes?</string>
+    <string name="soul_discard_confirm_body">Your edits to Soul have not been saved.</string>
+    <string name="soul_discard_confirm">Discard</string>
+    <string name="soul_discard_cancel">Keep Editing</string>
+    <string name="soul_restore_confirm_title">Restore default Soul?</string>
+    <string name="soul_restore_confirm_body">Your current edits will be reset to the default Silly Girl identity.</string>
+    <string name="soul_save_error_title">Couldn\'t save</string>
+    <string name="soul_icon_choose_emoji">Choose Emoji</string>
+    <string name="soul_icon_choose_image">Choose Image</string>
+    <string name="soul_icon_use_default">Use Default</string>
+    <string name="soul_icon_emoji_title">Identity Icon</string>
+    <string name="soul_icon_emoji_field">Enter an emoji</string>
+    <string name="soul_icon_set">Set</string>
+    <string name="soul_icon_error_unreadable">That image couldn\'t be read. Try another one.</string>
+    <string name="soul_icon_error_too_large">That image is too large to store. Try a simpler one.</string>
+
+    <!-- Notification Listener & AI Triage -->
+    <string name="notification_listener_service_name">Silly Girl Notification Monitor</string>
+    <string name="pref_notification_listener_title">AI Notification Forwarding</string>
+    <string name="pref_notification_listener_summary_off">Off</string>
+    <string name="pref_notification_listener_summary_no_perm">Enabled, waiting for Notification Access permission</string>
+    <string name="pref_notification_listener_summary_all">On · All apps</string>
+    <string name="pref_notification_listener_summary_selected">On · %d selected app(s)</string>
+    <string name="pref_notification_listener_enabled_title">Enable Notification Monitoring</string>
+    <string name="pref_notification_listener_enabled_summary">Let AI evaluate new notifications and forward important ones to Remote IM</string>
+    <string name="pref_notification_listener_permission_title">Notification Access Permission</string>
+    <string name="pref_notification_listener_permission_granted">Granted</string>
+    <string name="pref_notification_listener_permission_missing">Not granted — tap to open system settings</string>
+    <string name="pref_notification_listener_scope_title">Monitored Apps</string>
+    <string-array name="notification_listener_scope_entries">
+        <item>All apps</item>
+        <item>Selected apps only</item>
+    </string-array>
+    <string-array name="notification_listener_scope_values">
+        <item>all</item>
+        <item>selected</item>
+    </string-array>
+    <string name="pref_notification_listener_apps_title">Select Apps to Monitor</string>
+    <string name="pref_notification_listener_apps_empty">No apps selected</string>
+    <string name="pref_notification_listener_rule_title">Custom Filtering Rule</string>
+    <string name="pref_notification_listener_rule_summary_empty">Default: AI forwards important messages, alerts, and reminders</string>
+    <string name="pref_notification_listener_logs_title">Forwarding logs</string>
+    <string name="pref_notification_listener_logs_empty">No logs yet</string>
+    <string name="pref_notification_listener_logs_count">%1$d entries (tap to view)</string>
+    <string name="pref_notification_listener_logs_clear">Clear</string>
+    <string name="pref_notification_listener_logs_cleared">Logs cleared</string>
+    <string name="pref_notification_listener_mode_title">Notification Delivery Mode</string>
+    <string-array name="notification_listener_mode_entries">
+        <item>Quick Forward (Remote IM only)</item>
+        <item>Agent Mode (Skills, Social Apps &amp; Remote IM)</item>
+    </string-array>
+    <string-array name="notification_listener_mode_values">
+        <item>quick</item>
+        <item>agent</item>
+    </string-array>
+    <string name="pref_notification_listener_need_im_hint">Enable and pair Remote IM (Feishu / Telegram / QQ) to receive forwarded notifications.</string>
+
+    <!-- Startup & Background -->
+    <string name="pref_category_startup">Startup &amp; Background</string>
+    <string name="pref_auto_start_on_boot_title">Auto-start on boot</string>
+    <string name="pref_auto_start_on_boot_summary">Start background service automatically after device reboots</string>
+    <string name="pref_oem_auto_start_title">System auto-start permission</string>
+    <string name="pref_oem_auto_start_summary">Open system settings to allow auto-start (required on Xiaomi, OPPO, vivo, Huawei, etc.)</string>
+    <string name="pref_battery_optimization_title">Battery optimization</string>
+    <string name="pref_battery_optimization_unrestricted">Unrestricted (recommended)</string>
+    <string name="pref_battery_optimization_restricted">Optimized — tap to exempt for reliable background startup</string>
+    <string name="pref_startup_open_settings_failed">Unable to open system settings</string>
 </resources>

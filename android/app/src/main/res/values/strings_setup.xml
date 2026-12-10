@@ -22,7 +22,7 @@
     <string name="setup_wireless_notif_enter_title">点击「无线调试」</string>
     <string name="setup_wireless_notif_enter_desc">在开发者选项中，向下滑动找到「无线调试」并点击进入</string>
     <string name="setup_wireless_notif_guide_title">请点击「使用配对码配对设备」</string>
-    <string name="setup_wireless_notif_guide_desc">在无线调试页面中，点击「使用配对码配对设备」，将弹窗中的 %1$d 位配对码输入到 OpenCyvis</string>
+    <string name="setup_wireless_notif_guide_desc">在无线调试页面中，点击「使用配对码配对设备」，将弹窗中的 %1$d 位配对码输入到 傻妞</string>
 
     <!-- Step 3: Pairing code -->
     <string name="setup_pair_title">第 3 步：输入配对码</string>
@@ -44,7 +44,7 @@
     <!-- Success -->
     <string name="setup_success_title">配对成功</string>
     <string name="setup_success_desc">设备已连接，可以开始使用。</string>
-    <string name="setup_success_notif">配对成功！点击返回 OpenCyvis</string>
+    <string name="setup_success_notif">配对成功！点击返回 傻妞</string>
     <string name="setup_done_btn">完成</string>
 
     <!-- OEM specific -->

@@ -1,4 +1,4 @@
-# Contributing to OpenCyvis
+# Contributing to Silly Girl
 
 Thanks for your interest in contributing!
 
@@ -22,7 +22,7 @@ cd android
 ### Python CLI
 ```bash
 pip install -e .
-python -m opencyvis --help
+python -m sillygirl --help
 ```
 
 ## Running Tests

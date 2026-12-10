@@ -1,0 +1,894 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0d">
+<link rel="icon" type="image/png" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/favicon.ico">
+<title>傻妞</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0b0b0d;
+    --panel: #141418;
+    --text: #f4f4f5;
+    --muted: #9a9aa3;
+    --accent: #5b8cff;
+    --danger: #ff5c5c;
+    --ok: #39d98a;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  input, textarea {
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
+  }
+  html, body {
+    margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif;
+    overflow: hidden; touch-action: manipulation;
+  }
+  body { display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); }
+  button {
+    font: inherit; color: var(--text); background: #24242b; border: 1px solid #303038;
+    border-radius: 999px; padding: 8px 14px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+    transition: background-color .15s, border-color .15s, transform .1s;
+  }
+  button:active { transform: scale(.96); }
+  button.icon {
+    width: 38px; height: 38px; padding: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: #d6d6df;
+  }
+  button.icon svg { width: 18px; height: 18px; display: block; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.primary.active { background: var(--danger); border-color: var(--danger); }
+  button:disabled { opacity: .45; cursor: default; }
+  #stage {
+    flex: 1; min-height: 0; position: relative; display: flex;
+    align-items: center; justify-content: center; padding: 10px; overflow: hidden;
+  }
+  #screen {
+    display: block; max-width: 100%; max-height: 100%; background: #000;
+    border-radius: 10px; box-shadow: 0 10px 40px rgba(0, 0, 0, .5); touch-action: none;
+  }
+  #placeholder {
+    position: absolute; color: var(--muted); font-size: 14px; text-align: center;
+    padding: 0 20px; pointer-events: none;
+  }
+  #controls {
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px;
+    padding: 8px 14px calc(8px + env(safe-area-inset-bottom)) 14px;
+    background: rgba(18, 18, 22, .92);
+    border-top: 1px solid rgba(255, 255, 255, .07);
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  }
+  .nav-group {
+    display: inline-flex; align-items: center; gap: 2px; justify-self: center;
+    padding: 3px; border-radius: 999px;
+    background: rgba(255, 255, 255, .06);
+    border: 1px solid rgba(255, 255, 255, .08);
+  }
+  .nav-group button.icon {
+    width: 44px; height: 32px; border: none; background: transparent;
+    color: #e4e4ec;
+  }
+  .nav-group button.icon:hover { background: rgba(255, 255, 255, .08); }
+  .nav-group button.icon:active { background: rgba(255, 255, 255, .14); transform: scale(.94); }
+  .left-group {
+    justify-self: start;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  button.icon.danger {
+    background: rgba(255, 92, 92, .12);
+    border-color: rgba(255, 92, 92, .28);
+    color: var(--danger);
+  }
+  button.icon.danger:hover:not(:disabled) {
+    background: rgba(255, 92, 92, .22);
+    border-color: rgba(255, 92, 92, .45);
+  }
+  button.icon.add {
+    background: rgba(57, 217, 138, .12);
+    border-color: rgba(57, 217, 138, .28);
+    color: var(--ok);
+  }
+  button.icon.add:hover:not(:disabled) {
+    background: rgba(57, 217, 138, .22);
+    border-color: rgba(57, 217, 138, .45);
+  }
+  #btnControl {
+    height: 38px; padding: 0 14px; font-size: 13px; font-weight: 600;
+    white-space: nowrap; border-radius: 999px;
+  }
+  .right-group {
+    justify-self: end;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  #btnKeys, #btnFps {
+    height: 36px; padding: 0 11px; font-size: 12px; font-weight: 600;
+    background: rgba(255, 255, 255, .06);
+    border: 1px solid rgba(255, 255, 255, .08);
+    color: #e4e4ec; white-space: nowrap;
+  }
+  #btnKeys:hover, #btnFps:hover { background: rgba(255, 255, 255, .11); }
+  #btnPower, #btnBackspace {
+    background: rgba(255, 255, 255, .06);
+    border: 1px solid rgba(255, 255, 255, .08);
+  }
+  #btnPower:hover, #btnBackspace:hover { background: rgba(255, 255, 255, .11); }
+  .fps-menu {
+    position: fixed; right: 14px; bottom: calc(64px + env(safe-area-inset-bottom));
+    min-width: 152px; padding: 6px; border-radius: 14px;
+    background: rgba(24, 24, 30, .96); border: 1px solid #34343e;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, .6);
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    display: flex; flex-direction: column; gap: 2px; z-index: 25;
+  }
+  .fps-menu.hidden { display: none; }
+  .fps-option {
+    width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    padding: 9px 12px; border-radius: 10px; border: none; background: transparent;
+    color: var(--text); font-size: 13px; text-align: left;
+  }
+  .fps-option:hover { background: rgba(255, 255, 255, .07); }
+  .fps-option.active { background: rgba(91, 140, 255, .18); color: #8ab0ff; font-weight: 600; }
+  .fps-option.hidden { display: none; }
+  .fps-tag { font-size: 11px; color: var(--muted); font-weight: 400; }
+  .fps-option.active .fps-tag { color: #8ab0ff; opacity: .85; }
+  #toast {
+    position: fixed; left: 50%; bottom: calc(88px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(10px);
+    background: rgba(30, 30, 36, .96); border: 1px solid #3a3a44; padding: 10px 16px;
+    border-radius: 12px; font-size: 13px; opacity: 0; pointer-events: none;
+    transition: opacity .2s, transform .2s; max-width: 80vw; text-align: center; z-index: 30;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .overlay {
+    position: fixed; inset: 0; background: rgba(6, 6, 8, .9); display: flex;
+    align-items: center; justify-content: center; z-index: 20; padding: 20px;
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  }
+  .overlay.hidden { display: none; }
+  .card {
+    width: 100%; max-width: 360px; background: var(--panel); border: 1px solid #2a2a32;
+    border-radius: 18px; padding: 24px; box-shadow: 0 30px 80px rgba(0, 0, 0, .6);
+  }
+  .card h1 { margin: 0 0 6px; font-size: 20px; }
+  .card p { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+  .card input {
+    width: 100%; font: inherit; padding: 12px 14px; border-radius: 12px;
+    border: 1px solid #34343e; background: #0f0f13; color: var(--text); margin-bottom: 10px;
+  }
+  .card button { width: 100%; padding: 12px; background: var(--accent); border-color: var(--accent); font-weight: 600; }
+  .card button.secondary { background: #24242b; border-color: #34343e; color: var(--text); font-weight: 500; }
+  .card-actions { display: flex; gap: 10px; }
+  .card-actions button { flex: 1; }
+  .error { color: var(--danger) !important; min-height: 18px; }
+  .hint { font-size: 11px !important; color: #6f6f7a !important; margin-top: 12px !important; }
+  #compose { align-items: flex-start; padding-top: 18vh; }
+  @media (max-width: 380px) {
+    #controls { padding: 8px 10px calc(8px + env(safe-area-inset-bottom)) 10px; gap: 6px; }
+    .left-group { gap: 4px; }
+    #btnDestroyDisplay, #btnPower { width: 34px; height: 34px; }
+    #btnControl { height: 34px; padding: 0 10px; font-size: 12px; }
+    .nav-group button.icon { width: 38px; height: 30px; }
+    .right-group { gap: 4px; }
+    #btnKeys, #btnFps { height: 34px; padding: 0 9px; font-size: 11px; }
+    #btnBackspace { width: 34px; height: 34px; }
+  }
+</style>
+</head>
+<body>
+<main id="stage">
+  <canvas id="screen" width="540" height="1170"></canvas>
+  <div id="placeholder">正在连接…</div>
+</main>
+
+<footer id="controls">
+  <div class="left-group">
+    <button id="btnDestroyDisplay" class="icon danger" title="删除虚拟桌面" aria-label="删除虚拟桌面" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+    </button>
+    <button id="btnPower" class="icon" title="电源" aria-label="电源">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v9"/><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/></svg>
+    </button>
+    <button id="btnControl" class="primary">远控</button>
+  </div>
+  <div class="nav-group" role="group" aria-label="系统导航">
+    <button id="btnBack" class="icon" title="返回" aria-label="返回">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <button id="btnHome" class="icon" title="主页" aria-label="主页">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="6.5"/></svg>
+    </button>
+  </div>
+  <div class="right-group">
+    <button id="btnBackspace" class="icon" title="退格删除" aria-label="退格删除">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 6H9l-6 6 6 6h12a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2z"/><line x1="17" y1="9.5" x2="12" y2="14.5"/><line x1="12" y1="9.5" x2="17" y2="14.5"/></svg>
+    </button>
+    <button id="btnKeys" title="输入" aria-label="输入" aria-haspopup="menu" aria-expanded="false">输入</button>
+    <button id="btnFps" title="帧率设置" aria-label="帧率设置" aria-haspopup="menu" aria-expanded="false">30帧</button>
+  </div>
+</footer>
+
+<div id="inputMenu" class="fps-menu hidden" role="menu" aria-label="输入选项">
+  <button id="inputOptionText" class="fps-option" role="menuitem"><span>输入文本</span><span class="fps-tag">发送文字</span></button>
+  <button id="inputOptionAndroidIme" class="fps-option" role="menuitem"><span>安卓键盘</span><span class="fps-tag">系统键盘</span></button>
+</div>
+
+<div id="fpsMenu" class="fps-menu hidden" role="menu" aria-label="帧率选项">
+  <button class="fps-option" role="menuitemradio" data-fps="0"><span>自动</span><span class="fps-tag">智能</span></button>
+  <button class="fps-option" role="menuitemradio" data-fps="15"><span>15 帧</span><span class="fps-tag">省流</span></button>
+  <button class="fps-option" role="menuitemradio" data-fps="30"><span>30 帧</span><span class="fps-tag">流畅</span></button>
+  <button class="fps-option" role="menuitemradio" data-fps="60"><span>60 帧</span><span class="fps-tag">高帧</span></button>
+  <button id="fpsOption120" class="fps-option hidden" role="menuitemradio" data-fps="120"><span>120 帧</span><span class="fps-tag">极速</span></button>
+</div>
+
+<div id="login" class="overlay hidden">
+  <div class="card">
+    <h1>Silly Girl Remote</h1>
+    <p>输入手机设置中显示的访问令牌</p>
+    <input id="tokenInput" type="text" autocomplete="off" spellcheck="false" placeholder="access token">
+    <button id="loginBtn">连接</button>
+    <p id="loginError" class="error"></p>
+    <p class="hint">设置 → 远程控制 → Web 远程桌面</p>
+  </div>
+</div>
+
+<div id="compose" class="overlay hidden">
+  <div class="card">
+    <h1>输入文本</h1>
+    <p>输入内容后点击发送，将直接传入虚拟桌面</p>
+    <input id="composeInput" type="text" autocomplete="off" spellcheck="false" placeholder="要输入的内容">
+    <div class="card-actions">
+      <button id="composeCancel" class="secondary">取消</button>
+      <button id="composeSend">发送</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const canvas = $('screen');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const stage = $('stage');
+  const placeholder = $('placeholder');
+  const btnDestroyDisplay = $('btnDestroyDisplay');
+  const btnControl = $('btnControl');
+  const btnKeys = $('btnKeys');
+  const inputMenu = $('inputMenu');
+  const btnFps = $('btnFps');
+  const fpsMenu = $('fpsMenu');
+  const fpsOption120 = $('fpsOption120');
+  const fpsOptions = Array.from(fpsMenu.querySelectorAll('.fps-option'));
+  const compose = $('compose');
+  const composeInput = $('composeInput');
+
+  const params = new URLSearchParams(location.search);
+  const storage = {
+    get(key) {
+      try { return localStorage.getItem(key); } catch (_) { return null; }
+    },
+    set(key, value) {
+      try { localStorage.setItem(key, value); } catch (_) {}
+    },
+  };
+  let token = params.get('token') || storage.get('oc_web_token') || '';
+  let ws = null;
+  let control = false;
+  let connected = false;
+  let everConnected = false;
+  let attempts = 0;
+  let reconnectTimer = 0;
+  let hasFrame = false;
+  let hasDisplay = false;
+  let displayDestroyed = false;
+
+  const ICON_TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
+  const ICON_ADD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
+
+  function updateDisplayButton() {
+    btnDestroyDisplay.disabled = !connected;
+    btnDestroyDisplay.classList.toggle('danger', hasDisplay);
+    btnDestroyDisplay.classList.toggle('add', !hasDisplay);
+    btnDestroyDisplay.innerHTML = hasDisplay ? ICON_TRASH : ICON_ADD;
+    const label = hasDisplay ? '删除虚拟桌面' : '创建虚拟桌面';
+    btnDestroyDisplay.title = label;
+    btnDestroyDisplay.setAttribute('aria-label', label);
+  }
+
+  let pointerDown = false;
+  let pointerId = null;
+  let last = { x: 0.5, y: 0.5 };
+  let moveQueued = false;
+
+  let toastTimer = 0;
+  let frameSeq = 0;
+  let drawnSeq = 0;
+  let maxFps = 60;
+  let targetFps = parseFps(storage.get('oc_web_fps'));
+
+  updateFpsUi();
+
+  if (token) {
+    begin();
+  } else {
+    showLogin('');
+  }
+
+  // ── login ──────────────────────────────────────────────────────────
+
+  function showLogin(message) {
+    $('login').classList.remove('hidden');
+    $('loginError').textContent = message || '';
+    $('tokenInput').value = token;
+    setTimeout(() => $('tokenInput').focus(), 50);
+  }
+
+  $('loginBtn').addEventListener('click', () => {
+    const value = $('tokenInput').value.trim();
+    if (!value) return;
+    token = value;
+    storage.set('oc_web_token', token);
+    $('login').classList.add('hidden');
+    const url = new URL(location.href);
+    url.searchParams.set('token', token);
+    history.replaceState(null, '', url);
+    begin();
+  });
+
+  $('tokenInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') $('loginBtn').click();
+  });
+
+  function begin() {
+    if (!token) {
+      showLogin('');
+      return;
+    }
+    storage.set('oc_web_token', token);
+    everConnected = false;
+    attempts = 0;
+    connect();
+  }
+
+  // ── websocket ──────────────────────────────────────────────────────
+
+  function connect() {
+    clearTimeout(reconnectTimer);
+    if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+      try { ws.close(); } catch (_) {}
+    }
+    hasFrame = false;
+    pointerDown = false;
+    pointerId = null;
+    placeholder.style.display = 'block';
+    placeholder.textContent = '正在接收画面…';
+    setStatus('正在连接…', 'warn');
+
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const socket = new WebSocket(proto + '//' + location.host + '/ws?token=' + encodeURIComponent(token));
+    ws = socket;
+    socket.binaryType = 'blob';
+
+    socket.onopen = () => {
+      if (ws !== socket) return;
+      connected = true;
+      everConnected = true;
+      attempts = 0;
+      control = true;
+      updateControl();
+      setStatus('已连接', 'ok');
+      safeSend({ t: 'hello', fps: targetFps });
+    };
+
+    socket.onmessage = async (event) => {
+      if (ws !== socket) return;
+      if (typeof event.data === 'string') {
+        try { handleMessage(JSON.parse(event.data)); } catch (_) {}
+      } else {
+        await drawFrame(event.data);
+      }
+    };
+
+    socket.onclose = () => {
+      if (ws !== socket) return;
+      ws = null;
+      connected = false;
+      control = false;
+      updateControl();
+      hideCompose();
+      toggleInputMenu(false);
+      attempts++;
+      if (!everConnected) {
+        setStatus('连接失败', 'err');
+        showLogin('无法连接：请确认 Web 远程已开启，或令牌是否正确');
+      } else if (attempts >= 2) {
+        setStatus('连接中断', 'err');
+        showLogin('连接中断：令牌可能已更新，请重新输入');
+      } else {
+        setStatus('连接断开，重连中…', 'err');
+        reconnectTimer = setTimeout(connect, Math.min(1000 * attempts, 5000));
+      }
+    };
+
+    socket.onerror = () => {};
+  }
+
+  function safeSend(obj) {
+    if (!ws || ws.readyState !== WebSocket.OPEN) return false;
+    try {
+      ws.send(JSON.stringify(obj));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function sendText(value) {
+    if (!value) return false;
+    return safeSend({ t: 'text', text: value });
+  }
+
+  function setStatus(_text, _tone) {}
+
+  function handleMessage(message) {
+    if (message.t === 'state') {
+      control = !!message.control;
+      updateControl();
+      if (typeof message.maxFps === 'number') {
+        maxFps = message.maxFps;
+      }
+      if (typeof message.fps === 'number') {
+        const serverFps = parseFps(message.fps);
+        if (maxFps < 120 && targetFps === 120) {
+          targetFps = serverFps;
+          storage.set('oc_web_fps', String(targetFps));
+        }
+      }
+      updateFpsUi();
+      if (message.displayId >= 0) {
+        hasDisplay = true;
+        displayDestroyed = false;
+        updateDisplayButton();
+        const agent = message.agent ? ' · ' + message.agent : '';
+        setStatus(message.width + '×' + message.height + agent, 'ok');
+        if (!hasFrame) {
+          placeholder.style.display = 'block';
+          placeholder.textContent = '正在接收画面…';
+        }
+      } else {
+        hasDisplay = false;
+        hasFrame = false;
+        updateDisplayButton();
+        placeholder.style.display = 'block';
+        if (displayDestroyed) {
+          placeholder.textContent = '虚拟桌面已删除，点击左下角 + 创建';
+          setStatus('已删除', 'warn');
+        } else {
+          placeholder.textContent = '正在创建虚拟屏…';
+          setStatus('正在创建虚拟屏', 'warn');
+        }
+      }
+    } else if (message.t === 'display_destroyed') {
+      hasDisplay = false;
+      displayDestroyed = true;
+      hasFrame = false;
+      updateDisplayButton();
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      placeholder.style.display = 'block';
+      placeholder.textContent = '虚拟桌面已删除，点击左下角 + 创建';
+      setStatus('已删除', 'warn');
+      toast('虚拟桌面已删除');
+    } else if (message.t === 'control') {
+      control = !!message.enabled;
+      updateControl();
+      if (!control) {
+        pointerDown = false;
+        pointerId = null;
+        hideCompose();
+        toggleInputMenu(false);
+      }
+      toast(control ? '已切换为远控（AI 已暂停）' : '已切换为 AI（AI 已恢复）');
+    } else if (message.t === 'fps') {
+      if (typeof message.fps === 'number') {
+        targetFps = parseFps(message.fps);
+        storage.set('oc_web_fps', String(targetFps));
+        updateFpsUi();
+      }
+    } else if (message.t === 'ime') {
+      toast(message.message || (message.shown ? '已呼出安卓系统键盘' : '未能呼出安卓系统键盘'));
+    } else if (message.t === 'error') {
+      toast(message.message || '操作失败');
+    }
+  }
+
+  function updateControl() {
+    btnControl.textContent = control ? 'AI' : '远控';
+    btnControl.classList.toggle('active', control);
+  }
+
+  // ── frames ─────────────────────────────────────────────────────────
+
+  async function drawFrame(blob) {
+    const seq = ++frameSeq;
+    try {
+      if (typeof createImageBitmap === 'function') {
+        const bitmap = await createImageBitmap(blob);
+        if (seq < drawnSeq) {
+          if (bitmap.close) bitmap.close();
+          return;
+        }
+        drawnSeq = seq;
+        if (canvas.width !== bitmap.width || canvas.height !== bitmap.height) {
+          canvas.width = bitmap.width;
+          canvas.height = bitmap.height;
+          fit();
+        }
+        ctx.drawImage(bitmap, 0, 0);
+        if (bitmap.close) bitmap.close();
+        markFrame();
+      } else {
+        await drawWithImage(blob, seq);
+      }
+    } catch (_) {}
+  }
+
+  function drawWithImage(blob, seq) {
+    return new Promise((resolve) => {
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => {
+        if (seq < drawnSeq) {
+          URL.revokeObjectURL(url);
+          resolve();
+          return;
+        }
+        drawnSeq = seq;
+        if (canvas.width !== img.naturalWidth || canvas.height !== img.naturalHeight) {
+          canvas.width = img.naturalWidth;
+          canvas.height = img.naturalHeight;
+          fit();
+        }
+        ctx.drawImage(img, 0, 0);
+        URL.revokeObjectURL(url);
+        markFrame();
+        resolve();
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        resolve();
+      };
+      img.src = url;
+    });
+  }
+
+  function markFrame() {
+    if (!hasFrame) {
+      hasFrame = true;
+      placeholder.style.display = 'none';
+    }
+  }
+
+  function fit() {
+    const rect = stage.getBoundingClientRect();
+    const pad = 20;
+    const availableW = Math.max(1, rect.width - pad);
+    const availableH = Math.max(1, rect.height - pad);
+    const ratio = canvas.width / Math.max(1, canvas.height);
+    let w = availableW;
+    let h = w / ratio;
+    if (h > availableH) {
+      h = availableH;
+      w = h * ratio;
+    }
+    canvas.style.width = Math.round(w) + 'px';
+    canvas.style.height = Math.round(h) + 'px';
+  }
+  window.addEventListener('resize', () => {
+    fit();
+    toggleInputMenu(false);
+  });
+
+  // ── control toggle ─────────────────────────────────────────────────
+
+  btnControl.addEventListener('click', () => {
+    if (!connected) {
+      toast('尚未连接');
+      return;
+    }
+    const next = !control;
+    control = next;
+    updateControl();
+    if (!next) hideCompose();
+    if (!safeSend({ t: 'control', enabled: next })) {
+      control = !next;
+      updateControl();
+    }
+  });
+
+  btnDestroyDisplay.addEventListener('click', () => {
+    if (!connected) return;
+    if (hasDisplay) {
+      if (!confirm('确定删除当前虚拟桌面吗？')) return;
+      safeSend({ t: 'destroy_display' });
+    } else {
+      displayDestroyed = false;
+      placeholder.style.display = 'block';
+      placeholder.textContent = '正在创建虚拟屏…';
+      setStatus('正在创建虚拟屏', 'warn');
+      safeSend({ t: 'create_display' });
+    }
+  });
+
+  // ── fps selector ───────────────────────────────────────────────────
+
+  function parseFps(raw) {
+    if (raw === null || raw === undefined || raw === '') return 30;
+    const n = Number(raw);
+    return n === 0 || n === 15 || n === 30 || n === 60 || n === 120 ? n : 30;
+  }
+
+  function fpsLabel(fps) {
+    return fps > 0 ? fps + '帧' : '自动';
+  }
+
+  function updateFpsUi() {
+    if (maxFps < 120 && targetFps === 120) {
+      targetFps = 60;
+    }
+    btnFps.textContent = fpsLabel(targetFps);
+    fpsOption120.classList.toggle('hidden', maxFps < 120);
+    for (const opt of fpsOptions) {
+      const val = Number(opt.dataset.fps);
+      const selected = val === targetFps;
+      opt.classList.toggle('active', selected);
+      opt.setAttribute('aria-checked', selected ? 'true' : 'false');
+    }
+  }
+
+  function toggleFpsMenu(forceOpen) {
+    const open = forceOpen !== undefined ? forceOpen : fpsMenu.classList.contains('hidden');
+    if (open) toggleInputMenu(false);
+    fpsMenu.classList.toggle('hidden', !open);
+    btnFps.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
+  function toggleInputMenu(forceOpen) {
+    const open = forceOpen !== undefined ? forceOpen : inputMenu.classList.contains('hidden');
+    if (open) {
+      toggleFpsMenu(false);
+      const rect = btnKeys.getBoundingClientRect();
+      inputMenu.style.right = Math.max(10, Math.round(window.innerWidth - rect.right)) + 'px';
+    }
+    inputMenu.classList.toggle('hidden', !open);
+    btnKeys.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
+  btnFps.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleFpsMenu();
+  });
+
+  for (const opt of fpsOptions) {
+    opt.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const chosen = parseFps(opt.dataset.fps);
+      targetFps = chosen;
+      storage.set('oc_web_fps', String(targetFps));
+      updateFpsUi();
+      toggleFpsMenu(false);
+      if (connected) {
+        safeSend({ t: 'fps', fps: targetFps });
+      }
+      toast('帧率已设为' + (chosen > 0 ? ' ' + chosen + ' 帧' : '自动'));
+    });
+  }
+
+  document.addEventListener('click', (e) => {
+    if (!fpsMenu.classList.contains('hidden') && !fpsMenu.contains(e.target) && e.target !== btnFps) {
+      toggleFpsMenu(false);
+    }
+    if (!inputMenu.classList.contains('hidden') && !inputMenu.contains(e.target) && e.target !== btnKeys) {
+      toggleInputMenu(false);
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (!fpsMenu.classList.contains('hidden')) toggleFpsMenu(false);
+      if (!inputMenu.classList.contains('hidden')) toggleInputMenu(false);
+    }
+  });
+
+  // ── navigation keys ────────────────────────────────────────────────
+
+  function key(name) {
+    if (!control) {
+      toast('请先点击“远控”');
+      return;
+    }
+    safeSend({ t: 'key', key: name });
+  }
+
+  $('btnBack').addEventListener('click', () => key('back'));
+  $('btnHome').addEventListener('click', () => key('home'));
+  $('btnPower').addEventListener('click', () => key('power'));
+  $('btnBackspace').addEventListener('click', () => key('del'));
+
+  // ── compose text ───────────────────────────────────────────────────
+
+  function showCompose() {
+    if (!control) {
+      toast('请先点击“远控”');
+      return;
+    }
+    composeInput.value = '';
+    compose.classList.remove('hidden');
+    setTimeout(() => {
+      try {
+        composeInput.focus({ preventScroll: true });
+      } catch (_) {
+        composeInput.focus();
+      }
+    }, 30);
+  }
+
+  function hideCompose() {
+    if (compose.classList.contains('hidden')) return;
+    compose.classList.add('hidden');
+    composeInput.blur();
+  }
+
+  function sendComposedText() {
+    if (!control) {
+      hideCompose();
+      toast('请先点击“远控”');
+      return;
+    }
+    const value = composeInput.value;
+    if (!value) {
+      toast('请输入内容');
+      return;
+    }
+    if (!sendText(value)) {
+      toast('发送失败，请检查连接');
+      return;
+    }
+    composeInput.value = '';
+    hideCompose();
+    toast('已发送');
+  }
+
+  function requestAndroidKeyboard() {
+    if (!control) {
+      toast('请先点击“远控”');
+      return;
+    }
+    if (!safeSend({ t: 'show_ime' })) {
+      toast('发送失败，请检查连接');
+    }
+  }
+
+  btnKeys.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleInputMenu();
+  });
+  $('inputOptionText').addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleInputMenu(false);
+    showCompose();
+  });
+  $('inputOptionAndroidIme').addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleInputMenu(false);
+    requestAndroidKeyboard();
+  });
+  $('composeSend').addEventListener('click', sendComposedText);
+  $('composeCancel').addEventListener('click', hideCompose);
+
+  composeInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      sendComposedText();
+    } else if (e.key === 'Escape') {
+      hideCompose();
+    }
+  });
+
+  compose.addEventListener('click', (e) => {
+    if (e.target === compose) hideCompose();
+  });
+
+  // ── pointer / touch ────────────────────────────────────────────────
+
+  function normalize(event) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: Math.min(1, Math.max(0, (event.clientX - rect.left) / Math.max(1, rect.width))),
+      y: Math.min(1, Math.max(0, (event.clientY - rect.top) / Math.max(1, rect.height))),
+    };
+  }
+
+  canvas.addEventListener('pointerdown', (event) => {
+    if (!control) {
+      toast('请先点击“远控”');
+      return;
+    }
+    if (pointerDown) return;
+    event.preventDefault();
+    pointerDown = true;
+    pointerId = event.pointerId;
+    last = normalize(event);
+    try { canvas.setPointerCapture(event.pointerId); } catch (_) {}
+    safeSend({ t: 'touch', a: 'down', x: last.x, y: last.y });
+  });
+
+  canvas.addEventListener('pointermove', (event) => {
+    if (!pointerDown || event.pointerId !== pointerId) return;
+    event.preventDefault();
+    last = normalize(event);
+    scheduleMove();
+  });
+
+  function scheduleMove() {
+    if (moveQueued) return;
+    moveQueued = true;
+    requestAnimationFrame(() => {
+      moveQueued = false;
+      if (pointerDown) safeSend({ t: 'touch', a: 'move', x: last.x, y: last.y });
+    });
+  }
+
+  function endPointer(event, cancelled) {
+    if (!pointerDown) return;
+    if (event.pointerId !== undefined && event.pointerId !== pointerId) return;
+    pointerDown = false;
+    pointerId = null;
+    const point = normalize(event);
+    safeSend({ t: 'touch', a: cancelled ? 'cancel' : 'up', x: point.x, y: point.y });
+  }
+
+  canvas.addEventListener('pointerup', (event) => endPointer(event, false));
+  canvas.addEventListener('pointercancel', (event) => endPointer(event, true));
+
+  const isEditable = (target) =>
+    target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA');
+  document.addEventListener('contextmenu', (event) => {
+    if (!isEditable(event.target)) event.preventDefault();
+  });
+  document.addEventListener('selectstart', (event) => {
+    if (!isEditable(event.target)) event.preventDefault();
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && !connected && everConnected && $('login').classList.contains('hidden')) {
+      connect();
+    }
+  });
+
+  // ── toast ──────────────────────────────────────────────────────────
+
+  function toast(text) {
+    const el = $('toast');
+    el.textContent = text;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+})();
+</script>
+</body>
+</html>

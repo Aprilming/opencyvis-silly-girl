@@ -1,5 +1,9 @@
-OpenCyvis
-Copyright 2026 OpenCyvis Contributors
+Silly Girl (傻妞)
+Copyright 2026 Silly Girl Contributors
+
+Silly Girl is a renamed derivative of OpenCyvis
+(https://github.com/opencyvis/opencyvis-phone),
+Copyright 2026 OpenCyvis Contributors.
 
 This product includes software and models from third parties:
 
@@ -40,3 +44,24 @@ Third-party Libraries (Android)
 - ONNX Runtime (MIT License)
 - Sherpa-ONNX Android SDK (Apache 2.0)
 
+
+========================================================================
+PRoot / Alpine Linux sandbox
+========================================================================
+This product includes an on-device Linux environment ported from the
+OpenMinis project (https://github.com/OpenMinis/OpenMinis).
+
+- PRoot (OpenMinis fork of termux/proot): GPL-2.0.
+  Binaries: android/app/src/main/jniLibs/arm64-v8a/libproot.so,
+  libproot-loader.so and libproot-loader32.so.
+  Corresponding source: https://github.com/OpenMinis/proot
+- Alpine Linux minirootfs: aggregate of package licenses (musl MIT,
+  BusyBox GPL-2.0, and others). Includes Python, Node.js, GCC/G++,
+  Git, curl, OpenSSH, Vim, jq, SQLite, ripgrep and other Alpine packages.
+  Bundled as
+  android/app/src/main/assets/alpine-minirootfs-minimal.tgz and
+  android/app/src/main/assets/alpine-minirootfs-full.tgz.
+  Source: https://alpinelinux.org
+- Sandbox Kotlin code (ai.sillygirl.sandbox) and the terminal emulator
+  (ai.sillygirl.terminal.emulator) are ported from OpenMinis, which is
+  licensed under GPL-3.0.

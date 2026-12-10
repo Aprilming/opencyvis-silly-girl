@@ -14,3 +14,7 @@ android/app/libs/framework-stubs.jar
 android/app/.cxx/
 android/build/
 .idea/
+.openidea/
+android/.kotlin/
+.DS_Store
+android/app/src/main/assets/alpine-minirootfs-full.tgz

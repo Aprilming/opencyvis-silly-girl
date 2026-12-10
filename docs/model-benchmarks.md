@@ -303,10 +303,10 @@ E4B call_jimmy 20% 通过率的根因**不是英文指令、不是模型"overcon
 # 切换 Ollama 模型（修改 ConfigRepository.DEFAULT_OLLAMA_MODEL）
 
 # 发送测试指令（新方式，dumpsys 接口）
-adb shell dumpsys opencyvis start "打开系统设置"
+adb shell dumpsys sillygirl start "打开系统设置"
 
 # 发送测试指令（旧方式，broadcast）
-adb shell "am broadcast -a ai.opencyvis.TEST -p ai.opencyvis --es instruction '...'"
+adb shell "am broadcast -a ai.sillygirl.TEST -p ai.sillygirl --es instruction '...'"
 
 # 多轮统计基准测试（10 轮 × 2 模型 × 4 场景 = 80 次执行）
 python3 -m tests.e2e.benchmark_model --rounds 10 --serial emulator-5554

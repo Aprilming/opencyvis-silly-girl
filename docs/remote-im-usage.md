@@ -1,6 +1,6 @@
 # IM 远程控制使用指南
 
-通过 Telegram 或飞书 IM 消息远程控制 AIPhone agent，实现实时任务下发、进度查看、状态控制。
+通过 Telegram、飞书或 QQ IM 消息远程控制 AIPhone agent，实现实时任务下发、进度查看、状态控制。
 
 ## 功能概述
 
@@ -120,7 +120,51 @@
 
 ---
 
-## 三、命令参考
+## 三、QQ 配置
+
+### 1. 创建机器人
+
+1. 打开 [QQ 开放平台](https://q.qq.com/)，登录并完成开发者认证
+2. 创建「机器人」应用，进入「开发设置」
+3. 记录 **AppID** 和 **AppSecret**
+4. 在事件订阅相关设置中确认消息接收方式为 **WebSocket**（本项目使用长连接，不需要公网回调地址）
+5. 为机器人启用单聊（C2C）消息能力；正式发布前可使用沙箱环境测试
+
+> 如果机器人后台把事件推送方式配置成 Webhook，WebSocket 虽然能连上（收到 READY），但收不到任何消息。
+> 默认连接正式环境 API（`api.sgroup.qq.com`）。如果机器人尚未发布，打开 App 中的 **Sandbox Environment** 开关，改用 `sandbox.api.sgroup.qq.com`。
+
+### 2. 在 App 中配置
+
+打开 AIPhone → 设置 → Remote IM Control：
+
+| 配置项 | 值 |
+|--------|-----|
+| Enable Remote IM | 开启 |
+| QQ App ID | 上面获取的 AppID |
+| QQ App Secret | 上面获取的 AppSecret |
+| Sandbox Environment | 未发布的机器人开启 |
+
+保存后重新进入设置页或重启 App，使 QQ 通道生效。
+
+### 3. 配对
+
+1. 在 App 设置页面，找到 QQ 区域的 **「Generate Code」** 按钮
+2. 点击后显示 6 位配对码（10 分钟有效）
+3. 在 QQ 中私聊机器人，发送：`/pair 123456`（替换为实际配对码）
+4. 收到「配对成功」回复即可开始使用
+
+### 4. 使用与限制
+
+私聊机器人发送指令即可。QQ 官方机器人对每条入站消息只允许少量被动回复（约 4-5 条），并且主动消息不可用：
+
+- Agent 的进度消息会占用前几个回复额度，最后一个额度预留给完成/错误通知
+- 开启「步骤截图」会消耗回复额度，长任务的截图可能提前停止
+- 机器人不能主动发起会话；必须先给它发一条消息
+- 群聊仅回复「暂不支持群聊消息」，请使用私聊
+
+---
+
+## 四、命令参考
 
 | 命令 | 说明 |
 |------|------|
@@ -128,12 +172,16 @@
 | `/unpair` | 解除配对 |
 | `/status` | 查看 agent 当前状态（Idle/Running/步骤数） |
 | `/stop` | 终止当前任务 |
+| `/new` | 新开一个会话：结束当前上下文，下一条消息作为全新任务开始 |
 | `/start` | 显示配对提示（未配对时） |
+| `/<skill-id> [任务]` | 调用已启用的技能，例如 `/business-search 查一下某公司的股东` |
 | 任意文本 | 作为指令发送给 agent 执行 |
 
 agent 处于 `WaitingForUser` 状态时，直接回复文本即可提交用户输入。
 
-## 四、配对安全机制
+`/<skill-id>` 必须是 App「技能」页面中已启用的技能；其余斜杠开头的文本会作为普通指令交给 agent，由它决定如何处理。
+
+## 五、配对安全机制
 
 - 配对码为 6 位数字，10 分钟有效，过期需重新生成
 - 同一发送者连续 5 次输入错误配对码后，将被锁定 10 分钟
@@ -141,29 +189,29 @@ agent 处于 `WaitingForUser` 状态时，直接回复文本即可提交用户�
 - 仅支持私聊配对，群聊消息不支持
 - 配对成功后，发送者 ID 被保存到白名单，重启后仍然有效
 
-## 五、调试（dumpsys）
+## 六、调试（dumpsys）
 
 连接设备后可用 adb 命令调试 IM 功能：
 
 ```bash
 # 查看 IM 状态
-adb shell dumpsys opencyvis im state
+adb shell dumpsys sillygirl im state
 
 # 查看出站消息记录
-adb shell dumpsys opencyvis im outbound
+adb shell dumpsys sillygirl im outbound
 
 # 模拟入站消息（调试用）
-adb shell dumpsys opencyvis im inbound telegram <senderId> <chatId> <text>
+adb shell dumpsys sillygirl im inbound telegram <senderId> <chatId> <text>
 
 # 设置配对码（调试用，不指定 code 则自动生成）
-adb shell dumpsys opencyvis im set-pairing-code telegram
-adb shell dumpsys opencyvis im set-pairing-code telegram 123456
+adb shell dumpsys sillygirl im set-pairing-code telegram
+adb shell dumpsys sillygirl im set-pairing-code telegram 123456
 
 # 启用 fake channel（不连真实 IM）
-adb shell dumpsys opencyvis im fake on
+adb shell dumpsys sillygirl im fake on
 ```
 
-## 六、注意事项
+## 七、注意事项
 
 - 仅支持**单用户私聊**，不支持群聊
 - 配对机制：通过 6 位配对码完成认证，无需手动查找 Chat ID / Open ID
@@ -171,4 +219,6 @@ adb shell dumpsys opencyvis im fake on
 - Agent 忙碌时（Running 状态），新消息会被拒绝，需先 `/stop`
 - Telegram offset 自动持久化，重启后不会重复处理旧消息
 - 飞书使用 WebSocket 长连接接收消息，无需公网回调地址
+- QQ 同样使用 WebSocket 长连接，无需公网回调地址；但 QQ 后台需把事件订阅方式设为 WebSocket
+- QQ 每个入站消息的被动回复次数有限，且不支持主动消息，详见上文
 - 解除配对后，需重新生成配对码并发送 `/pair` 命令

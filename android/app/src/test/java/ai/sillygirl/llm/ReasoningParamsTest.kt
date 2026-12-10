@@ -1,0 +1,256 @@
+package ai.sillygirl.llm
+
+import ai.sillygirl.config.ConfigRepository
+import ai.sillygirl.config.ReasoningEffort
+import kotlinx.coroutines.test.runTest
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+/**
+ * Verifies that the selected reasoning effort reaches each provider's native
+ * request field, and that OFF leaves generic OpenAI-compatible requests
+ * untouched.
+ */
+class ReasoningParamsTest {
+
+    private lateinit var server: MockWebServer
+
+    @Before
+    fun setUp() {
+        server = MockWebServer()
+        server.start()
+    }
+
+    @After
+    fun tearDown() {
+        server.shutdown()
+    }
+
+    private fun baseUrl(): String = "http://localhost:${server.port}"
+
+    private fun openAiSse(): String {
+        val event = JSONObject().apply {
+            put("type", "response.function_call_arguments.done")
+            put(
+                "arguments",
+                """{"thought":"ok","action_type":"ask_user","question":"q","completed":false}"""
+            )
+        }
+        return "data: $event\n\ndata: [DONE]\n\n"
+    }
+
+    private fun anthropicSse(): String {
+        val start = JSONObject().apply {
+            put("type", "content_block_start")
+            put("index", 0)
+            put("content_block", JSONObject().put("type", "tool_use").put("id", "t").put("name", "phone_action"))
+        }
+        val delta = JSONObject().apply {
+            put("type", "content_block_delta")
+            put("index", 0)
+            put("delta", JSONObject().apply {
+                put("type", "input_json_delta")
+                put(
+                    "partial_json",
+                    """{"thought":"ok","action_type":"ask_user","question":"q","completed":false}"""
+                )
+            })
+        }
+        val stop = JSONObject().put("type", "message_stop")
+        return "data: $start\ndata: $delta\ndata: $stop\n\n"
+    }
+
+    @Test
+    fun `OpenAI-compatible request carries reasoning_effort and room for thinking`() = runTest {
+        server.enqueue(MockResponse().setResponseCode(200).setBody(openAiSse()))
+        val client = LLMClient(
+            apiKey = "k",
+            model = "reasoning-model",
+            baseUrl = baseUrl(),
+            provider = ConfigRepository.PROVIDER_OPENAI,
+            reasoningEffort = { ReasoningEffort.MEDIUM },
+        )
+
+        client.chatWithToolsBatch(listOf(mapOf("role" to "user", "content" to "go")))
+
+        val body = JSONObject(server.takeRequest().body.readUtf8())
+        assertEquals("medium", body.getString("reasoning_effort"))
+        assertEquals(ReasoningEffort.MEDIUM.outputTokenBudget, body.getInt("max_tokens"))
+        client.shutdown()
+    }
+
+    @Test
+    fun `OpenAI-compatible OFF sends no reasoning_effort`() = runTest {
+        server.enqueue(MockResponse().setResponseCode(200).setBody(openAiSse()))
+        val client = LLMClient(
+            apiKey = "k",
+            model = "reasoning-model",
+            baseUrl = baseUrl(),
+            provider = ConfigRepository.PROVIDER_OPENAI,
+            reasoningEffort = { ReasoningEffort.OFF },
+        )
+
+        client.chatWithToolsBatch(listOf(mapOf("role" to "user", "content" to "go")))
+
+        val body = JSONObject(server.takeRequest().body.readUtf8())
+        assertFalse(body.has("reasoning_effort"))
+        client.shutdown()
+    }
+
+    @Test
+    fun `Kimi uses its thinking toggle instead of reasoning_effort`() = runTest {
+        server.enqueue(MockResponse().setResponseCode(200).setBody(openAiSse()))
+        val client = LLMClient(
+            apiKey = "k",
+            model = "kimi-k2.6",
+            baseUrl = baseUrl(),
+            provider = ConfigRepository.PROVIDER_KIMI,
+            reasoningEffort = { ReasoningEffort.HIGH },
+        )
+
+        client.chatWithToolsBatch(listOf(mapOf("role" to "user", "content" to "go")))
+
+        val body = JSONObject(server.takeRequest().body.readUtf8())
+        assertEquals("enabled", body.getJSONObject("thinking").getString("type"))
+        assertFalse(body.has("reasoning_effort"))
+        client.shutdown()
+    }
+
+    @Test
+    fun `Kimi OFF disables thinking`() = runTest {
+        server.enqueue(MockResponse().setResponseCode(200).setBody(openAiSse()))
+        val client = LLMClient(
+            apiKey = "k",
+            model = "kimi-k2.6",
+            baseUrl = baseUrl(),
+            provider = ConfigRepository.PROVIDER_KIMI,
+            reasoningEffort = { ReasoningEffort.OFF },
+        )
+
+        client.chatWithToolsBatch(listOf(mapOf("role" to "user", "content" to "go")))
+
+        val body = JSONObject(server.takeRequest().body.readUtf8())
+        assertEquals("disabled", body.getJSONObject("thinking").getString("type"))
+        client.shutdown()
+    }
+
+    @Test
+    fun `Qwen uses enable_thinking and a budget`() = runTest {
+        server.enqueue(MockResponse().setResponseCode(200).setBody(openAiSse()))
+        val client = LLMClient(
+            apiKey = "k",
+            model = "qwen3-32b",
+            baseUrl = baseUrl(),
+            provider = ConfigRepository.PROVIDER_OPENAI,
+            reasoningEffort = { ReasoningEffort.LOW },
+        )
+
+        client.chatWithToolsBatch(listOf(mapOf("role" to "user", "content" to "go")))
+
+        val body = JSONObject(server.takeRequest().body.readUtf8())
+        assertTrue(body.getBoolean("enable_thinking"))
+        assertEquals(ReasoningEffort.LOW.anthropicBudgetTokens, body.getInt("thinking_budget"))
+        client.shutdown()
+    }
+
+    @Test
+    fun `Anthropic enables extended thinking with a valid budget`() = runTest {
+        server.enqueue(MockResponse().setResponseCode(200).setBody(anthropicSse()))
+        val client = AnthropicClient(
+            apiKey = "k",
+            model = "claude-test",
+            baseUrl = baseUrl(),
+            reasoningEffort = { ReasoningEffort.MEDIUM },
+        )
+
+        client.chatWithToolsBatch(listOf(mapOf("role" to "user", "content" to "go")))
+
+        val body = JSONObject(server.takeRequest().body.readUtf8())
+        assertEquals("enabled", body.getJSONObject("thinking").getString("type"))
+        assertEquals(
+            ReasoningEffort.MEDIUM.anthropicBudgetTokens,
+            body.getJSONObject("thinking").getInt("budget_tokens"),
+        )
+        assertTrue(body.getInt("max_tokens") > body.getJSONObject("thinking").getInt("budget_tokens"))
+        // Forced tool use is incompatible with extended thinking.
+        assertEquals("auto", body.getJSONObject("tool_choice").getString("type"))
+        client.shutdown()
+    }
+
+    @Test
+    fun `Anthropic OFF keeps forced tool use and no thinking block`() = runTest {
+        server.enqueue(MockResponse().setResponseCode(200).setBody(anthropicSse()))
+        val client = AnthropicClient(
+            apiKey = "k",
+            model = "claude-test",
+            baseUrl = baseUrl(),
+            reasoningEffort = { ReasoningEffort.OFF },
+        )
+
+        client.chatWithToolsBatch(listOf(mapOf("role" to "user", "content" to "go")))
+
+        val body = JSONObject(server.takeRequest().body.readUtf8())
+        assertFalse(body.has("thinking"))
+        assertEquals("any", body.getJSONObject("tool_choice").getString("type"))
+        client.shutdown()
+    }
+
+    @Test
+    fun `Ollama passes the requested think level`() = runTest {
+        server.enqueue(MockResponse().setResponseCode(200).setBody(ollamaResponse()))
+        val client = OllamaClient(
+            model = "gpt-oss",
+            baseUrl = baseUrl(),
+            reasoningEffort = { ReasoningEffort.HIGH },
+        )
+
+        client.chatWithToolsBatch(listOf(mapOf("role" to "user", "content" to "go")))
+
+        val body = JSONObject(server.takeRequest().body.readUtf8())
+        assertEquals("high", body.getString("think"))
+        client.shutdown()
+    }
+
+    @Test
+    fun `Ollama OFF disables thinking`() = runTest {
+        server.enqueue(MockResponse().setResponseCode(200).setBody(ollamaResponse()))
+        val client = OllamaClient(
+            model = "gpt-oss",
+            baseUrl = baseUrl(),
+            reasoningEffort = { ReasoningEffort.OFF },
+        )
+
+        client.chatWithToolsBatch(listOf(mapOf("role" to "user", "content" to "go")))
+
+        val body = JSONObject(server.takeRequest().body.readUtf8())
+        assertFalse(body.getBoolean("think"))
+        client.shutdown()
+    }
+
+    private fun ollamaResponse(): String = JSONObject().apply {
+        put("message", JSONObject().apply {
+            put("role", "assistant")
+            put("content", "")
+            put("tool_calls", org.json.JSONArray().apply {
+                put(JSONObject().apply {
+                    put("function", JSONObject().apply {
+                        put("name", "phone_action")
+                        put("arguments", JSONObject().apply {
+                            put("thought", "ok")
+                            put("action_type", "ask_user")
+                            put("question", "q")
+                            put("completed", false)
+                        })
+                    })
+                })
+            })
+        })
+    }.toString()
+}

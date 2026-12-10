@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="0"
+                android:endColor="@color/schedule_hero_end"
+                android:startColor="@color/schedule_hero_start" />
+            <corners android:radius="22dp" />
+        </shape>
+    </item>
+    <item
+        android:width="190dp"
+        android:height="190dp"
+        android:gravity="top|right"
+        android:right="-70dp"
+        android:top="-80dp">
+        <shape android:shape="oval">
+            <solid android:color="#1FFFFFFF" />
+        </shape>
+    </item>
+    <item
+        android:width="120dp"
+        android:height="120dp"
+        android:gravity="bottom|right"
+        android:bottom="-60dp"
+        android:right="-24dp">
+        <shape android:shape="oval">
+            <solid android:color="#14FFFFFF" />
+        </shape>
+    </item>
+</layer-list>

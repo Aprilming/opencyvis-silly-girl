@@ -1,279 +1,194 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="github-banner-dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="github-banner-light.png">
-  <img alt="OpenCyvis" src="github-banner-light.png" width="100%">
-</picture>
+<p align="center">
+  <img src="android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_v5.png" width="120" alt="傻妞">
+</p>
+
+<h1 align="center">傻妞 · Silly Girl</h1>
 
 <p align="center">
-  <strong>The open-source AI phone.</strong><br>
-  Commercial AI phones are black boxes. This one isn't.<br><br>
-  <sub><b>Open</b> <b>Cy</b>ber Jar<b>vis</b></sub>
+  <strong>开源 Android AI 手机。</strong><br>
+  后台虚拟桌面操控 · 设备端 Alpine Linux 沙盒 · 记忆/技能/MCP · 远程 ACP 与 IM 控制
 </p>
 
 <p align="center">
-  <a href="https://docs.opencyvis.ai">Docs</a> •
-  <a href="README_CN.md">中文</a> •
-  <a href="#getting-started">Getting Started</a> •
-  <a href="#roadmap">Roadmap</a> •
-  <a href="CONTRIBUTING.md">Contributing</a>
+  <a href="README_EN.md">English</a> •
+  <a href="#界面预览">界面预览</a> •
+  <a href="#核心能力">核心能力</a> •
+  <a href="#快速开始">快速开始</a> •
+  <a href="#文档导航">文档导航</a> •
+  <a href="CONTRIBUTING.md">参与贡献</a>
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License"></a>
-  <a href="#getting-started"><img src="https://img.shields.io/badge/v2.0-released-34A853.svg?logo=android&logoColor=white" alt="v2.0 released"></a>
-  <a href="#"><img src="https://img.shields.io/badge/Kotlin-2.0-7F52FF.svg?logo=kotlin&logoColor=white" alt="Kotlin"></a>
-  <a href="#supported-models"><img src="https://img.shields.io/badge/LLMs_Tested-9_models-FF6F00.svg" alt="LLMs"></a>
-  <a href="#"><img src="https://img.shields.io/badge/Tests-107+-brightgreen.svg" alt="Tests"></a>
-</p>
-
----
-
-## What It Does
-
-OpenCyvis turns Android into an AI phone. Give it a task in natural language — it sees your screen, understands the UI, and operates apps just like you would.
-
-**"Reply 'let's go eat sushi' in WeChat"** — opens WeChat, finds the conversation, types and sends:
-
-<p align="center">
-  <img src="docs/demos/wechat_reply.gif" width="300" alt="WeChat reply demo">
-</p>
-
-**"Find the best-rated coffee shop nearby and get directions"** — opens Maps, searches, sorts by rating, taps navigate.
-
-**"Set a 7am alarm, turn on Do Not Disturb, and switch to dark mode"** — chains Clock, Settings, and Display in one go.
-
-### It works in the background
-
-Most AI tools lock your screen while they work. OpenCyvis operates on a **virtual display** — an isolated background screen. The AI books your flight while you scroll Twitter.
-
-```
-┌─────────────────────┐    ┌─────────────────────┐
-│   Your screen        │    │   Virtual display    │
-│                      │    │   (AI works here)    │
-│   Browse, chat,      │    │                      │
-│   watch videos —     │    │   Booking flights,   │
-│   phone is yours     │    │   sending messages,  │
-│                      │    │   placing orders     │
-└─────────────────────┘    └─────────────────────┘
-      You use this              AI uses this
-```
-
-Watch the AI work anytime. Take over if something looks wrong. Hand it back when you're done.
-
-<p align="center">
-  <img src="docs/demos/home_screen.png" width="260" alt="OpenCyvis v2 home screen">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License: Apache 2.0"></a>
+  <img src="https://img.shields.io/badge/Android-11%2B-3DDC84.svg?logo=android&logoColor=white" alt="Android 11+">
+  <img src="https://img.shields.io/badge/Kotlin-2.1-7F52FF.svg?logo=kotlin&logoColor=white" alt="Kotlin 2.1">
+  <img src="https://img.shields.io/badge/Sandbox-Alpine_Linux_3.21-0D597F.svg?logo=alpinelinux&logoColor=white" alt="Alpine Linux 3.21">
 </p>
 
 ---
 
-## Why
+## 项目简介
 
-When a company ships an "AI phone," they get full access to your screen, your apps, your messages — and you can't see what model is running, can't verify what data leaves your device, can't choose an alternative.
+**傻妞（Silly Girl）** 将任意 Android 11+ 设备变成一台完全透明、不绑定模型的开源 AI 手机。通过文字、图片或离线语音下达任务，它会在**隔离的虚拟显示器**上自动操作应用而不打扰你的正常使用，在设备本地免 Root 运行完整的 **Linux 工具链**，管理长期**记忆、技能（Skills）与 MCP 服务**，并可将重度编码与深度调研任务委派给**远程 ACP 智能体**。
 
-**You should at least have the choice.**
-
-OpenCyvis is the open-source alternative: you see every line of code, you pick the AI model, you decide where your data goes. With a local model, nothing ever leaves your device.
+与封闭的商业「AI 手机」不同，这里每一行代码都开源可审计，AI 模型与数据去向完全由你掌控。
 
 ---
 
-## Two Install Modes
+## 界面预览
 
-### Standard Mode
-
-For most users. No custom ROM, no root, no computer.
-
-1. Download and install the APK
-2. Open the app and choose ADB wireless pairing or Shizuku as the privilege backend
-3. Choose your LLM backend (cloud or local), start using
-
-The built-in ADB wireless pairing flow completes entirely on-device. Alternatively, if [Shizuku](https://shizuku.rikka.app/) is already running, grant OpenCyvis access once and no wireless debugging or pairing is needed. Supports Android 11+.
-
-> **ADB wireless pairing tips**
-> - The wizard sends you to **Wireless debugging → Pair device with pairing code**. Once you see the 6-digit code, **pull down the notification shade** and type the code straight into the OpenCyvis notification — no need to switch back to the app.
-> - Some vendor ROMs (ColorOS / OnePlus, MIUI, …) freeze apps once they go to the background. If the system asks you to **allow background activity / ignore battery optimization** during pairing, choose **Allow** for a smoother experience.
-> - If you don't see the notification with the input field, just pull down the shade once to find it.
-
-### System App Mode
-
-For developers and power users.
-
-Flash an AOSP system image. The app runs as a system application with full platform signing privileges. Screenshots use `SurfaceControl` directly — fastest possible. Full virtual display task management via system APIs.
-
-### How they relate
-
-Same AI engine, same LLM backends, same UI, same capabilities. The only difference is how the app obtains system permissions. Standard mode uses ADB shell or Shizuku privileges; System App mode uses platform signing. For everyday tasks, you won't notice the difference.
-
----
-
-## v2.0 New Features
-
-### Remote Control via IM
-
-Send messages to a bot in your IM app to control the phone's AI remotely. Currently supports **Feishu** and **Telegram**.
-
-Use case: Install OpenCyvis on a parent's phone. Mom says "the text is too small" — you send "set font size to largest" in IM. The AI does it and sends back a confirmation screenshot. No need for both parties to watch the screen simultaneously.
-
-Supports: sending commands, receiving progress, viewing screenshots, answering the AI's questions, stopping tasks. Pairing uses a 6-digit code.
+> 以下截图均直接截取自正在运行的 Android 模拟器（`ai.sillygirl.standard`）。
 
 <p align="center">
-  <img src="docs/demos/feishu_remote.png" width="300" alt="Remote control via Feishu">
+  <img src="docs/screenshots/home.png" width="23%" alt="主界面与对话" />
+  <img src="docs/screenshots/virtual_display.png" width="23%" alt="虚拟桌面" />
+  <img src="docs/screenshots/linux_terminal.png" width="23%" alt="设备端 Linux 终端" />
+  <img src="docs/screenshots/settings.png" width="23%" alt="设置页" />
+</p>
+<p align="center">
+  <sub><b>从左至右：</b>对话主界面 · 后台虚拟桌面 · Alpine Linux 终端 · 设置中心</sub>
 </p>
 
-### Routines
-
-Save frequent operations and run them on a schedule or with one tap.
-
-Example: "Check calendar, weather, and unread emails every morning at 8am" — the AI runs automatically and pushes a summary to chat. Also supports geofencing — auto clock-in when arriving at the office.
-
-### Provider Profiles
-
-Save multiple AI configurations (e.g., cloud Qwen, local Gemma 4, Claude) and switch between them with one tap. No need to re-enter API URLs and keys each time.
-
-### Dark Mode
-
-Full day/night theme. Follows system settings or set manually. All screens — home, chat, settings, watch mode — have matching dark variants.
-
-### Multi-ROM Support
-
-Standard mode now supports MIUI, ColorOS, OriginOS, and other vendor ROMs. Different manufacturers have vastly different wireless debugging entry points — OemHelper handles the differences.
+<p align="center">
+  <img src="docs/screenshots/agent_skills.png" width="28%" alt="智能体中心 - 技能" />
+  <img src="docs/screenshots/agent_mcp.png" width="28%" alt="智能体中心 - MCP" />
+  <img src="docs/screenshots/acp_console.png" width="28%" alt="远程 ACP 控制台" />
+</p>
+<p align="center">
+  <sub><b>从左至右：</b>智能体中心（记忆 / 技能 / MCP） · 内置浏览器 MCP 服务 · 远程 ACP 控制台</sub>
+</p>
 
 ---
 
-## How It Compares
+## 核心能力
 
-| | Commercial AI Phones | Cloud Phones | Phone-control Scripts | **OpenCyvis** |
-|---|:---:|:---:|:---:|:---:|
-| **Open source** | ❌ | ❌ | ⚠️ | ✅ |
-| **Choose your AI model** | ❌ | ❌ | ⚠️ | ✅ |
-| **Data stays on device** | ❌ | ❌ | ⚠️ | ✅ |
-| **Phone usable while AI works** | ⚠️ | ✅ | ❌ | ✅ |
-| **Works with any app** | ⚠️ | ⚠️ | ⚠️ | ✅ |
-| **No computer setup** | ⚠️ | ⚠️ | ❌ | ✅ |
-| **Works on everyday phones** | ✅ | ⚠️ | ❌ | ✅ |
+### 1. 后台虚拟桌面操控
+绝大多数手机自动化工具都会霸占你的主屏幕。傻妞在**独立的虚拟显示器**上启动并操作应用——AI 在后台干活，你照常刷视频、回消息。
+- 随时查看虚拟桌面实时画面，一键人工接管，处理完毕后再交还 AI。
+- 内置「虚拟桌面坐标标记」技能，在游戏、WebView、Flutter 等缺少无障碍树的界面上也能精准点击。
+- 自动检测 `FLAG_SECURE` 黑屏页面并提示人工接管。
 
----
+### 2. 设备端 Alpine Linux 沙盒与终端
+内置基于 [PRoot](https://github.com/OpenMinis/proot) 运行的真实 **Alpine Linux 3.21** 用户态环境，无需 Root。
+- **双镜像可选**：精简版（约 8 MB，含 BusyBox + `apk`）与完整版（约 415 MB，预装 `python3`/`pip`、`nodejs`/`npm`、`gcc`/`g++`/`make`、`git`、`curl`、`ssh`、`vim`、`jq`、`sqlite`、`ripgrep`、`fd`、`tmux`、`htop`）。
+- **交互式 PTY 终端**：应用内直接操作 Linux Shell，并实时镜像展示 Agent 执行的命令输出。
+- **存储与镜像管理**：共享 `/var/sillygirl` 工作区、记忆与技能目录，支持 APK / pip / npm 镜像测速切换、只读文件系统浏览器以及外部目录挂载。
+- 详见 [docs/linux-sandbox.md](docs/linux-sandbox.md)。
 
-## Supported Models
+### 3. 智能体中心：记忆、技能、MCP 与子 Agent
+- **长期记忆（Memory）**：自动提取或手动维护用户偏好、个人信息与常用工作流，支持分类检索与开关。
+- **技能系统（Skills）**：内置与可扩展的模块化技能（虚拟桌面坐标标记、Web 远程控制、多渠道用户通知、浏览器操作等）。
+- **内置浏览器与 MCP**：集成带书签、历史、下载管理的 WebView 浏览器，并通过本地 Streamable HTTP MCP 服务（`http://127.0.0.1:46883/mcp`）开放给沙盒内工具及 Coding Agent，同时支持管理自定义 MCP 服务器。
+- **本地子 Agent（Sub-Agents）**：将调研、批量处理等任务交给无头子 Agent 在沙盒内并行执行，不干扰手机屏幕。
 
-OpenCyvis is model-agnostic. Bring your own AI account, connect a private service, or run a local model.
+### 4. 远程 ACP 委派
+通过轻量 WebSocket 桥接脚本（`scripts/acp-bridge/agy_acp_bridge.py`），经由 Tailscale 或 HTTPS/WSS 连接部署在 VPS 或开发机上的 `agy acp`（或其他兼容 ACP 的服务端），将复杂仓库分析、编程与深度研究交给远端处理，并提供内置 **ACP 控制台**。
+- 部署说明见 [docs/remote-acp-vps.md](docs/remote-acp-vps.md)。
 
-### Cloud Models
+### 5. IM 远程控制与 Web 远程桌面
+- **IM 远程控制**：通过 **飞书**、**Telegram** 或 **QQ** 机器人远程下发任务、接收进度与截图、回答追问，并在设置页实时查看连接状态与一键重连。详见 [docs/remote-im-usage.md](docs/remote-im-usage.md)。
+- **Web 远程桌面 & FRP**：在局域网浏览器或通过内置 FRP 内网穿透公网实时查看并操控虚拟桌面。
 
-| Model | Latency per step | Pass Rate | Notes |
-|:---|:---:|:---:|:---|
-| **Qwen 3.5 Plus** | 4-6s | 4/4 | Stable, recommended |
-| **Claude Opus 4** | 4-8s | 4/4 | Highest reasoning quality |
-| **MiMo v2.5** | 2.3-4.5s | 4/4 | Fastest |
-| **GPT-4o** | 3-6s | 3/4 | Occasionally ignores tool_choice |
-
-### Local Models (via Ollama)
-
-| Model | Size | Speed | Pass Rate |
-|:---|:---:|:---:|:---:|
-| **Gemma 4 26B-A4B** Q4 | 17 GB | 63 tok/s | **4/4** |
-| **Gemma 4 E2B** Q4 | 1.8 GB | 41 tok/s | **4/4** |
-| **Qwen 3.5 35B-A3B** Q4 | 22 GB | 47 tok/s | 3/4 |
-| **Gemma 4 E4B** Q4 | 3 GB | 61 tok/s | 3/4 |
-
-> **Recommended:** Gemma 4 26B-A4B — best balance of speed, quality, and memory.  
-> **Minimal:** Gemma 4 E2B — just 1.8 GB, still passes all 4 tests.
+### 6. 离线语音、例行任务、人设与个性化
+- **设备端语音输入**：集成 [Sherpa-ONNX](https://github.com/k2-fsa/sherpa-onnx) 流式端侧语音识别，内置 ASR 模型下载器，全程本地识别。
+- **例行任务（Routines）**：支持定时触发、地理围栏触发或一键执行常用任务。
+- **人设（Soul）与多配置方案**：自由定制助手人设与语气；保存多套 AI 服务配置（支持 OpenAI 兼容、Anthropic、Ollama、Kimi、DeepSeek 等），提供推理强度滑块与快捷切换。
+- **主题与图标**：支持深色/浅色模式、字体与界面缩放，以及 8 款可选应用图标。
 
 ---
 
-## Architecture
+## 安装模式与架构
 
-Both install modes share all upper-layer code. The difference is only in the privilege layer, isolated behind a `PrivilegeBackend` interface:
+<p align="center">
+  <img src="docs/screenshots/architecture.jpg" width="100%" alt="傻妞个人 AI Agent 架构图">
+</p>
 
-| | SystemBackend | RemoteBackend |
+两种安装模式共享全部上层 AI 引擎、Linux 沙盒与 UI，仅通过 `PrivilegeBackend` 隔离底层权限实现：
+
+| | 标准模式（`ai.sillygirl.standard`） | 系统 App 模式（`ai.sillygirl`） |
 |---|---|---|
-| Privilege source | Platform signing (uid system) | ADB shell or Shizuku |
-| Input injection | InputManager reflection | AIDL proxy to PrivilegedService |
-| Screenshot | SurfaceControl.screenshot() | ImageReader from VD Surface |
-| VD task management | ActivityTaskManager reflection | PrivilegedService proxy |
+| **适用人群** | 绝大多数 Android 11+ 日常手机（免 Root、免电脑） | 开发者与自定义 AOSP 镜像 |
+| **权限来源** | 内置 ADB 无线配对 或 [Shizuku](https://shizuku.rikka.app/) | 平台签名（`uid system`） |
+| **输入与 VD 管理** | AIDL 代理到 `PrivilegedService` | 系统 API / 反射直接调用 |
+| **屏幕截取** | VD Surface 本地 `ImageReader` | `SurfaceControl.screenshot()` |
 
-The backend is selected automatically at runtime.
-
-<p align="center">
-  <img src="docs/demos/backend_architecture.png" width="500" alt="Dual backend architecture">
-</p>
+完整架构说明见 [docs/architecture.md](docs/architecture.md)。
 
 ---
 
-## Privacy & Security
+## 隐私与安全
 
-An AI agent with full phone access is one of the most privileged pieces of software you can run. This is not a place for "trust us."
-
-- **You choose the AI service** — hosted, private, or local
-- **No telemetry, no analytics, no phone-home** — zero tracking code
-- **Open source** — anyone can audit
-- **Local model option** — nothing leaves your device
+- **三级权限模式**：支持 **仅查看**、**需同意（默认，敏感/变更操作前询问确认）** 和 **全自动**。
+- **敏感应用黑名单**：禁止 AI 打开或读取银行、密码管理器等敏感应用。
+- **模型自主可控**：自由接入云端 API、私有网关或纯本地 Ollama 模型。
+- **零遥测**：无埋点、无统计、不偷偷上传数据，Apache 2.0 开源可审计。
 
 ---
 
-## Getting Started
+## 支持的模型
 
-### Download
+不绑定任何厂商，支持 **OpenAI 兼容**、**Anthropic**、**Ollama** 与 **Kimi** 接口。已测试模型包括 Qwen 3.5 Plus、Claude Opus 4、DeepSeek、MiMo v2.5、GPT-4o，以及本地 Ollama 模型 Gemma 4（E2B / E4B / 26B-A4B）、Qwen 3.5 35B-A3B 等。
 
-Two APKs are available on the [Releases](https://github.com/opencyvis/opencyvis-phone/releases) page:
+详细评测见 [docs/model-benchmarks.md](docs/model-benchmarks.md)。
 
-| APK | For | Package ID |
-|:---|:---|:---|
-| `opencyvis-standard-release.apk` | Most users — install on any Android 11+ phone | `ai.opencyvis.standard` |
-| `opencyvis-system-release.apk` | Developers — flash into AOSP as a system app | `ai.opencyvis` |
+---
 
-### Standard Mode (recommended)
+## 快速开始
 
-1. Download `opencyvis-standard-release.apk` and install
-2. Open the app and choose ADB wireless pairing or Shizuku
-3. Configure your LLM provider in Settings
-4. Start sending tasks
+### 方式一：直接安装 APK（标准模式，推荐）
+1. 前往 [Releases](https://github.com/sillygirl/sillygirl-phone/releases) 下载 `app-standard-release.apk` 并安装到任意 Android 11+ 手机。
+2. 打开 **傻妞**，按引导完成 **ADB 无线配对**（看到 6 位配对码后下拉通知栏直接输入）或授权已运行的 **Shizuku**。
+3. 进入 **设置 → AI 服务配置** 填写你的云端或本地 LLM 接口即可使用。
 
-Use the built-in ADB wireless pairing flow by entering the 6-digit code in the OpenCyvis notification and allowing background activity if your ROM prompts for it. Alternatively, if Shizuku is already running, simply grant OpenCyvis access—no wireless pairing is required.
-
-### System App Mode
-
-For developers building a custom AOSP image:
+也支持通过 Deeplink 快速写入配置：
 
 ```bash
-git clone https://github.com/opencyvis/opencyvis-phone.git
-cd opencyvis-phone/android
-./gradlew assembleSystemRelease
+# 本地 Ollama
+adb shell am start -a android.intent.action.VIEW \
+  -d "sillygirl://config?provider=ollama&base_url=http://localhost:11434&model=gemma4:26b"
+
+# OpenAI 兼容接口
+adb shell am start -a android.intent.action.VIEW \
+  -d "sillygirl://config?provider=openai&base_url=https://api.example.com/v1&api_key=YOUR_KEY&model=qwen-vl-max"
 ```
 
-See [android/README-AOSP.md](android/README-AOSP.md) for AOSP deployment and platform key signing.
-
-### Configure LLM
-
-Set your provider in-app, or via deeplink:
+### 方式二：从源码编译
+需要 Android SDK（`compileSdk 36`）、NDK 与 JDK 17：
 
 ```bash
-# Local Ollama (fully private)
-adb shell am start -a android.intent.action.VIEW \
-  -d "opencyvis://config?provider=ollama&base_url=http://localhost:11434&model=gemma4:26b"
+cd android
 
-# Cloud API
-adb shell am start -a android.intent.action.VIEW \
-  -d "opencyvis://config?provider=openai&base_url=https://api.example.com/v1&api_key=YOUR_KEY&model=qwen-vl-max"
+# 标准版（推荐日常手机使用）
+./gradlew :app:assembleStandardRelease -Dorg.gradle.jvmargs="-Xmx4096m -Dfile.encoding=UTF-8"
+
+# 系统应用版（用于自定义 AOSP 镜像）
+./gradlew :app:assembleSystemRelease -Dorg.gradle.jvmargs="-Xmx4096m -Dfile.encoding=UTF-8"
 ```
 
----
-
-## Roadmap
-
-- Explore more convenient privilege acquisition methods
-- Further optimize local model support
-- Cross-device coordination (phone + desktop)
+AOSP 集成与平台签名说明见 [android/README-AOSP.md](android/README-AOSP.md)。
 
 ---
 
-## Contributing
+## 文档导航
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). We welcome code, bug reports, security audits, translations, and documentation.
+- [系统架构](docs/architecture.md)
+- [设备端 Linux 沙盒](docs/linux-sandbox.md)
+- [远端 ACP 部署指南（VPS）](docs/remote-acp-vps.md)
+- [IM 远程控制使用说明（飞书 / Telegram / QQ）](docs/remote-im-usage.md)
+- [模型评测报告](docs/model-benchmarks.md)
+- [AOSP 系统应用集成](android/README-AOSP.md)
 
-## License
+---
 
-[Apache 2.0](LICENSE)
+## 参与贡献与许可证
 
-## Acknowledgments
+欢迎提交代码、Bug 反馈、安全审计、翻译与文档改进，详见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
-- [Sherpa-ONNX](https://github.com/k2-fsa/sherpa-onnx) — on-device speech recognition (Apache 2.0)
+本项目基于 [Apache License 2.0](LICENSE) 开源。
+
+### 声明与致谢
+- **项目来源与借鉴**：本项目基于 **opencyvis-phone** 开发，同时借鉴了 **open minis** 与 **billion-context** 的设计思路与能力。
+- **AI 协同开发**：本项目由 **DeepSeek 4.1 Flash** 与 **Google Gemini 4 Neon** 共同开发完成。
+- [PRoot](https://github.com/OpenMinis/proot) — 免 Root Linux 用户态沙盒
+- [Shizuku](https://shizuku.rikka.app/) — 用户态权限后端与 ADB 配对协议
+- [Sherpa-ONNX](https://github.com/k2-fsa/sherpa-onnx) — 设备端流式语音识别

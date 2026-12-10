@@ -33,6 +33,16 @@
             android:layout_marginTop="3dp" />
     </LinearLayout>
 
+    <ImageView
+        android:id="@+id/image_pin"
+        android:layout_width="14dp"
+        android:layout_height="14dp"
+        android:layout_marginStart="8dp"
+        android:contentDescription="@string/conversation_cd_pinned"
+        android:src="@drawable/ic_pin"
+        android:tint="@color/text_subtitle"
+        android:visibility="gone" />
+
     <TextView
         android:id="@+id/text_status"
         android:layout_width="wrap_content"

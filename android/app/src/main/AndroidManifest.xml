@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="ai.opencyvis">
+    xmlns:tools="http://schemas.android.com/tools"
+    package="ai.sillygirl">
 
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -27,6 +28,14 @@
          (e.g. ColorOS HansManager) are less likely to suspend the pairing service -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
+    <!-- Mount External Folders binds an on-device folder into the sandbox at
+         /var/sillygirl/mounts/<name>. PRoot needs a real host path, which
+         Android only exposes to an app holding All Files Access. Sideloaded /
+         system builds only; never shipped through Play. -->
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
+
     <!-- Package visibility: allows list_apps to discover all installed apps (Android 11+) -->
     <queries>
         <intent>
@@ -38,32 +47,159 @@
     <application
         android:name=".App"
         android:allowBackup="false"
+        android:extractNativeLibs="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:networkSecurityConfig="@xml/network_security_config"
         android:supportsRtl="true"
-        android:theme="@style/Theme.OpenCyvis">
+        android:theme="@style/Theme.SillyGirl">
 
         <activity
             android:name=".ui.ControlPanelActivity"
             android:exported="true"
-            android:configChanges="uiMode"
             android:label="@string/app_name"
             android:launchMode="singleTask"
-            android:theme="@style/Theme.OpenCyvis.NoActionBar"
-            android:windowSoftInputMode="adjustResize">
+            android:theme="@style/Theme.SillyGirl.NoActionBar"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- Launcher icon variants. Exactly one alias is enabled at a time;
+             AppIconManager switches them when the user picks an icon in Settings. -->
+        <activity-alias
+            android:name=".ui.LauncherAlias1"
+            android:targetActivity=".ui.ControlPanelActivity"
+            android:exported="true"
+            android:enabled="false"
+            android:icon="@mipmap/ic_launcher_v1"
+            android:label="@string/app_name">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+        <activity-alias
+            android:name=".ui.LauncherAlias2"
+            android:targetActivity=".ui.ControlPanelActivity"
+            android:exported="true"
+            android:enabled="false"
+            android:icon="@mipmap/ic_launcher_v2"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".ui.LauncherAlias3"
+            android:targetActivity=".ui.ControlPanelActivity"
+            android:exported="true"
+            android:enabled="false"
+            android:icon="@mipmap/ic_launcher_v3"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".ui.LauncherAlias4"
+            android:targetActivity=".ui.ControlPanelActivity"
+            android:exported="true"
+            android:enabled="false"
+            android:icon="@mipmap/ic_launcher_v4"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".ui.LauncherAlias5"
+            android:targetActivity=".ui.ControlPanelActivity"
+            android:exported="true"
+            android:enabled="true"
+            android:icon="@mipmap/ic_launcher_v5"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".ui.LauncherAlias6"
+            android:targetActivity=".ui.ControlPanelActivity"
+            android:exported="true"
+            android:enabled="false"
+            android:icon="@mipmap/ic_launcher_v6"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".ui.LauncherAlias7"
+            android:targetActivity=".ui.ControlPanelActivity"
+            android:exported="true"
+            android:enabled="false"
+            android:icon="@mipmap/ic_launcher_v7"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".ui.LauncherAlias8"
+            android:targetActivity=".ui.ControlPanelActivity"
+            android:exported="true"
+            android:enabled="false"
+            android:icon="@mipmap/ic_launcher_v8"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <activity
             android:name=".ui.ViewActivity"
             android:exported="false"
-            android:label="OpenCyvis View"
+            android:label="Silly Girl View"
             android:launchMode="singleTask"
-            android:theme="@style/Theme.OpenCyvis.NoActionBar"
+            android:theme="@style/Theme.SillyGirl.NoActionBar"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.BrowserActivity"
+            android:exported="false"
+            android:label="@string/browser_title"
+            android:launchMode="singleTask"
+            android:theme="@style/Theme.SillyGirl.NoActionBar"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.BrowserHistoryActivity"
+            android:exported="false"
+            android:label="@string/browser_history_title"
+            android:theme="@style/Theme.SillyGirl.NoActionBar" />
+
+        <activity
+            android:name=".ui.BrowserBookmarksActivity"
+            android:exported="false"
+            android:label="@string/browser_bookmarks_title"
+            android:theme="@style/Theme.SillyGirl.NoActionBar" />
+
+        <activity
+            android:name=".ui.BrowserDownloadsActivity"
+            android:exported="false"
+            android:label="@string/browser_downloads_title"
+            android:theme="@style/Theme.SillyGirl.NoActionBar" />
+
+        <activity
+            android:name=".ui.BrowserSettingsActivity"
+            android:exported="false"
+            android:label="@string/browser_settings_title"
+            android:theme="@style/Theme.SillyGirl.NoActionBar"
             android:windowSoftInputMode="adjustResize" />
 
         <activity
@@ -71,7 +207,7 @@
             android:exported="true"
             android:label="Settings"
             android:launchMode="singleTop"
-            android:theme="@style/Theme.OpenCyvis.Settings">
+            android:theme="@style/Theme.SillyGirl.Settings">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
 
@@ -80,7 +216,7 @@
 
                 <data
                     android:host="config"
-                    android:scheme="opencyvis" />
+                    android:scheme="sillygirl" />
             </intent-filter>
         </activity>
 
@@ -88,24 +224,135 @@
             android:name=".ui.ConversationHistoryActivity"
             android:exported="false"
             android:label="Conversation History"
-            android:theme="@style/Theme.OpenCyvis.NoActionBar" />
+            android:theme="@style/Theme.SillyGirl.NoActionBar" />
 
         <activity
             android:name=".ui.ConversationDetailActivity"
             android:exported="false"
             android:label="Conversation Detail"
-            android:theme="@style/Theme.OpenCyvis.NoActionBar" />
+            android:theme="@style/Theme.SillyGirl.NoActionBar" />
+
+        <activity
+            android:name=".ui.ContextInspectorActivity"
+            android:exported="false"
+            android:label="@string/metrics_title"
+            android:theme="@style/Theme.SillyGirl.NoActionBar" />
+
+        <activity
+            android:name=".ui.AgentHubActivity"
+            android:exported="false"
+            android:label="@string/agent_hub_title"
+            android:theme="@style/Theme.SillyGirl.NoActionBar"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".ui.MemoryActivity"
             android:exported="false"
             android:label="Memory"
-            android:theme="@style/Theme.OpenCyvis.NoActionBar" />
+            android:theme="@style/Theme.SillyGirl.NoActionBar" />
+
+        <activity
+            android:name=".ui.SkillsActivity"
+            android:exported="false"
+            android:label="Skills"
+            android:theme="@style/Theme.SillyGirl.NoActionBar" />
+
+        <activity
+            android:name=".ui.McpActivity"
+            android:exported="false"
+            android:label="@string/mcp_title"
+            android:theme="@style/Theme.SillyGirl.NoActionBar"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.SubAgentsActivity"
+            android:exported="false"
+            android:label="@string/sub_agents_title"
+            android:theme="@style/Theme.SillyGirl.NoActionBar" />
+
+        <activity
+            android:name=".ui.AiProfilesActivity"
+            android:exported="false"
+            android:label="@string/ai_profiles_title"
+            android:theme="@style/Theme.SillyGirl.NoActionBar" />
+
+        <activity
+            android:name=".ui.AiProfileEditActivity"
+            android:exported="false"
+            android:label="@string/ai_profiles_edit_title"
+            android:theme="@style/Theme.SillyGirl.NoActionBar"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".ui.ScheduleListActivity"
             android:exported="false"
-            android:theme="@style/Theme.AppCompat.NoActionBar" />
+            android:theme="@style/Theme.SillyGirl.NoActionBar"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".terminal.TerminalActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation"
+            android:label="@string/sandbox_terminal_title"
+            android:theme="@style/Theme.SillyGirl.Terminal"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".acp.AcpConsoleActivity"
+            android:exported="false"
+            android:label="@string/acp_console_title"
+            android:theme="@style/Theme.SillyGirl.NoActionBar"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".acp.AcpSettingsActivity"
+            android:exported="false"
+            android:label="@string/acp_settings_title"
+            android:theme="@style/Theme.SillyGirl.NoActionBar"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.SoulSettingsActivity"
+            android:exported="false"
+            android:label="@string/soul_settings_title"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.SillyGirl.Settings" />
+
+        <activity
+            android:name=".sandbox.SandboxSettingsActivity"
+            android:exported="false"
+            android:label="@string/rootfs_management_title"
+            android:theme="@style/Theme.SillyGirl.Settings" />
+
+        <activity
+            android:name=".sandbox.MirrorCategoryActivity"
+            android:exported="false"
+            android:label="@string/rootfs_section_mirrors"
+            android:theme="@style/Theme.SillyGirl.Settings" />
+
+        <activity
+            android:name=".sandbox.RootfsFileBrowserActivity"
+            android:exported="false"
+            android:label="@string/rootfs_files_title"
+            android:theme="@style/Theme.SillyGirl.Settings" />
+
+        <activity
+            android:name=".storage.StorageActivity"
+            android:exported="false"
+            android:label="@string/storage_title"
+            android:theme="@style/Theme.SillyGirl.NoActionBar" />
+
+        <activity
+            android:name=".storage.SharedFoldersActivity"
+            android:exported="false"
+            android:label="@string/shared_folders_title"
+            android:theme="@style/Theme.SillyGirl.NoActionBar" />
+
+        <activity
+            android:name=".storage.MountedFoldersActivity"
+            android:exported="false"
+            android:label="@string/mount_folders_title"
+            android:theme="@style/Theme.SillyGirl.NoActionBar" />
 
         <activity
             android:name=".backend.SetupActivity"
@@ -113,11 +360,11 @@
             android:label="Backend Setup"
             android:configChanges="screenSize|screenLayout|smallestScreenSize"
             android:windowSoftInputMode="adjustResize"
-            android:theme="@style/Theme.OpenCyvis.NoActionBar" />
+            android:theme="@style/Theme.SillyGirl.NoActionBar" />
 
         <activity
             android:name=".backend.PairingDialogActivity"
-            android:theme="@style/Theme.OpenCyvis.Dialog"
+            android:theme="@style/Theme.SillyGirl.Dialog"
             android:excludeFromRecents="true"
             android:taskAffinity=""
             android:exported="false" />
@@ -127,9 +374,9 @@
             android:exported="true"
             android:configChanges="screenSize|screenLayout|smallestScreenSize"
             android:windowSoftInputMode="adjustResize"
-            android:theme="@style/Theme.OpenCyvis.NoActionBar">
+            android:theme="@style/Theme.SillyGirl.NoActionBar">
             <intent-filter>
-                <action android:name="ai.opencyvis.SPLIT_POC" />
+                <action android:name="ai.sillygirl.SPLIT_POC" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
@@ -168,6 +415,16 @@
                 android:resource="@xml/accessibility_service_config" />
         </service>
 
+        <service
+            android:name=".notification.NotificationMonitorService"
+            android:exported="true"
+            android:label="@string/notification_listener_service_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
             android:authorities="${applicationId}.shizuku"
@@ -190,7 +447,7 @@
             android:name=".backend.PairingBroadcastReceiver"
             android:exported="true">
             <intent-filter>
-                <action android:name="ai.opencyvis.PAIR" />
+                <action android:name="ai.sillygirl.PAIR" />
             </intent-filter>
         </receiver>
 
@@ -203,6 +460,8 @@
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
             </intent-filter>
         </receiver>
 

@@ -1,8 +1,106 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="app_name">傻妞</string>
+    <string name="pref_category_appearance">外观</string>
+    <string name="pref_theme_mode_title">主题模式</string>
+    <string-array name="theme_mode_entries">
+        <item>跟随系统</item>
+        <item>浅色模式</item>
+        <item>深色模式</item>
+    </string-array>
+    <string name="pref_font_size_title">字体大小</string>
+    <string-array name="font_size_entries">
+        <item>跟随系统</item>
+        <item>小</item>
+        <item>标准</item>
+        <item>大</item>
+        <item>特大</item>
+    </string-array>
+    <string name="pref_display_scale_title">显示大小（界面缩放）</string>
+    <string-array name="display_scale_entries">
+        <item>跟随系统</item>
+        <item>紧凑（85%）</item>
+        <item>较小（92%）</item>
+        <item>标准（100%）</item>
+        <item>较大（110%）</item>
+        <item>特大（120%）</item>
+    </string-array>
+    <string name="pref_app_icon_title">应用图标</string>
+    <string name="app_icon_dialog_title">选择应用图标</string>
+    <string-array name="app_icon_names">
+        <item>暮色</item>
+        <item>光环</item>
+        <item>霓虹</item>
+        <item>晚霞</item>
+        <item>晴空</item>
+        <item>极简</item>
+        <item>极光</item>
+        <item>日出</item>
+    </string-array>
+    <string-array name="reasoning_effort_entries">
+        <item>不开启</item>
+        <item>低</item>
+        <item>中</item>
+        <item>高</item>
+    </string-array>
+    <string-array name="reasoning_effort_values">
+        <item>off</item>
+        <item>low</item>
+        <item>medium</item>
+        <item>high</item>
+    </string-array>
+
+    <string-array name="permission_mode_entries">
+        <item>仅查看</item>
+        <item>需要用户同意</item>
+        <item>完全自主</item>
+    </string-array>
+    <string-array name="permission_mode_values">
+        <item>view_only</item>
+        <item>ask</item>
+        <item>autonomous</item>
+    </string-array>
+
+    <string-array name="im_reasoning_effort_entries">
+        <item>跟随全局</item>
+        <item>不开启</item>
+        <item>低</item>
+        <item>中</item>
+        <item>高</item>
+    </string-array>
+    <string-array name="im_reasoning_effort_values">
+        <item>inherit</item>
+        <item>off</item>
+        <item>low</item>
+        <item>medium</item>
+        <item>high</item>
+    </string-array>
+
+    <string-array name="im_permission_mode_entries">
+        <item>跟随全局</item>
+        <item>仅查看</item>
+        <item>需要用户同意</item>
+        <item>完全自主</item>
+    </string-array>
+    <string-array name="im_permission_mode_values">
+        <item>inherit</item>
+        <item>view_only</item>
+        <item>ask</item>
+        <item>autonomous</item>
+    </string-array>
+
+    <string-array name="im_session_mode_entries">
+        <item>继续该通道的最后一个会话</item>
+        <item>默认开启新会话</item>
+    </string-array>
+    <string-array name="im_session_mode_values">
+        <item>continue</item>
+        <item>new</item>
+    </string-array>
     <string name="vd_btn_back">返回</string>
     <string name="vd_btn_minimize">最小化</string>
     <string name="vd_btn_take_over">接管</string>
+    <string name="vd_cd_keyboard">呼出或隐藏安卓键盘</string>
     <string name="vd_btn_return_control">退出接管</string>
     <string name="vd_btn_stop">停止</string>
     <string name="vd_hint_answer">请输入回答...</string>
@@ -28,12 +126,38 @@
     <string name="handoff_reason_default">请在设备上完成敏感输入</string>
     <string name="handoff_page_changed">页面已变化，Agent 接管中</string>
 
+    <!-- Tool call rows shown while an agent turn is in progress -->
+    <string name="tool_tap">点击屏幕</string>
+    <string name="tool_long_press">长按屏幕</string>
+    <string name="tool_open_app">打开应用</string>
+    <string name="tool_swipe">滑动屏幕</string>
+    <string name="tool_key_event">按键操作</string>
+    <string name="tool_type_text">输入文字</string>
+    <string name="tool_wait">等待</string>
+    <string name="tool_list_apps">查找应用</string>
+    <string name="tool_shell">终端命令</string>
+    <string name="tool_load_skill">加载技能</string>
+    <string name="tool_browser">浏览器操作</string>
+    <string name="tool_delegate">委派子代理</string>
+    <string name="tool_note">记录笔记</string>
+    <string name="tool_remember">写入记忆</string>
+    <string name="tool_save_routine">保存任务</string>
+    <string name="tool_ask_user">询问用户</string>
+    <string name="tool_handoff">请求用户操作</string>
+    <string name="tool_parallel">并行工具调用</string>
+    <string name="tool_web_remote">Web 远程桌面</string>
+    <string name="tool_generic">工具调用</string>
+    <string name="tool_failed">失败</string>
+    <string name="tool_failed_duration">失败 · %1$s</string>
+
     <!-- Settings -->
     <string name="btn_manage_memory">管理记忆</string>
 
     <!-- Preference screen -->
     <string name="pref_category_ai_model">AI 模型</string>
     <string name="pref_category_remote_control">远程控制</string>
+    <string name="pref_category_virtual_display">虚拟桌面</string>
+    <string name="pref_category_notification_forwarding">通知监听与转发</string>
     <string name="pref_category_security">安全</string>
     <string name="pref_category_developer">开发者</string>
     <string name="pref_category_about">关于</string>
@@ -46,31 +170,281 @@
     <string name="pref_not_set">未设置</string>
     <string name="pref_model_title">模型</string>
     <string name="pref_base_url_title">Base URL</string>
+    <string name="pref_fetch_models_title">获取模型列表</string>
+    <string name="pref_fetch_models_loading">正在获取模型…</string>
+    <string name="pref_fetch_models_empty">未获取到模型</string>
+    <string name="pref_fetch_models_count">共 %1$d 个模型</string>
+    <string name="pref_fetch_models_failed">获取模型失败：%1$s</string>
+    <string name="pref_fetch_models_no_base_url">请先填写 Base URL</string>
     <string name="pref_max_steps_title">最大步数</string>
     <string name="pref_max_steps_summary">Agent 最大执行步数</string>
+    <string name="pref_reasoning_effort_title">推理强度</string>
+    <string name="pref_category_context">上下文</string>
+    <string name="pref_category_memory">记忆</string>
+    <string name="pref_category_browser">内置浏览器</string>
+    <string name="pref_builtin_browser_title">开启内置浏览器</string>
+    <string name="pref_builtin_browser_summary">开启后将同时启用内置浏览器、浏览器技能（Skill）和浏览器 MCP 服务</string>
+    <string name="pref_browser_settings_summary">User Agent、搜索引擎、主页、视口与 Cookie 管理</string>
+    <string name="pref_auto_memory_title">自动提取记忆</string>
+    <string name="pref_auto_memory_summary">任务结束后自动从对话中提取用户偏好和已确认的长期事实（默认开启）</string>
+    <string name="pref_context_compression_title">上下文压缩</string>
+    <string name="pref_context_compression_summary">自动把较早的步骤折叠成摘要以节省上下文（默认开启）</string>
+    <string name="pref_context_view_title">上下文详情</string>
+    <string name="pref_context_view_summary">查看用量和压缩摘要</string>
+    <string name="context_status_enabled">已开启</string>
+    <string name="context_status_disabled">已关闭</string>
+    <string name="context_status_running">任务运行中</string>
+    <string name="context_status_last_run">上次任务</string>
+    <string name="context_status_none">还没有运行记录</string>
+    <string name="context_usage">上下文：约 %1$s / %2$s tokens（%3$d%%）</string>
+    <string name="context_usage_trigger">约 %1$s tokens 时自动压缩</string>
+    <string name="context_compressions">已压缩 %1$d 次</string>
+    <string name="context_last_compressed">最近压缩：%1$s</string>
+    <string name="context_no_blocks">暂无压缩记录。当上下文接近上限时，较早的步骤会自动折叠成摘要。</string>
+    <string name="context_block_header">#%1$d · 替代 %2$d 条消息 · %3$s → %4$s tokens</string>
+    <string name="context_block_fallback">（模型摘要不可用，使用确定性摘要）</string>
+    <string name="context_block_preview">原文预览：%1$s</string>
+
+    <!-- Context inspector -->
+    <string name="metrics_title">上下文统计</string>
+    <string name="metrics_subtitle">这个对话的 Token 用量与耗时</string>
+    <string name="metrics_token_title">Token 统计</string>
+    <string name="metrics_time_title">耗时统计</string>
+    <string name="metrics_total_usage">总用量</string>
+    <string name="metrics_total_time">总耗时</string>
+    <string name="metrics_calls">%1$d 次调用</string>
+    <string name="metrics_output_speed">输出速度 %1$s tok/s</string>
+    <string name="metrics_cached">缓存命中 %1$s</string>
+    <string name="metrics_running">运行中</string>
+    <string name="metrics_note">Token 分类为本地估算值；总量来自模型返回的 usage。图片按每张约 850 tokens 计。</string>
+    <string name="metrics_token_system_prompt">系统提示词</string>
+    <string name="metrics_token_tool_definitions">工具定义</string>
+    <string name="metrics_token_user_messages">用户消息</string>
+    <string name="metrics_token_injected">注入内容</string>
+    <string name="metrics_token_skill_injection">技能注入</string>
+    <string name="metrics_token_assistant_messages">助手消息</string>
+    <string name="metrics_token_tool_results">工具结果</string>
+    <string name="metrics_token_output">输出</string>
+    <string name="metrics_detail_hint">点击 Token 分类可查看最近一次请求实际发送的内容。</string>
+    <string name="metrics_detail_cd">查看%1$s详情</string>
+    <string name="metrics_detail_latest">最近一次请求</string>
+    <string name="metrics_detail_empty">最近一次请求没有采集到该分类的内容。</string>
+    <string name="metrics_detail_copy">复制</string>
+    <string name="metrics_detail_copied">已复制到剪贴板</string>
+    <string name="metrics_time_model_wait">模型等待</string>
+    <string name="metrics_time_model_thinking">模型思考</string>
+    <string name="metrics_time_model_reply">模型回复</string>
+    <string name="metrics_time_tool_args">工具参数</string>
+    <string name="metrics_time_tool_execution">工具执行</string>
+    <string name="metrics_time_other">其他开销</string>
+    <string name="metrics_time_detail_summary">总计：%1$s（%2$.1f%%）</string>
+    <string name="metrics_time_detail_observe">截屏与界面树采集</string>
+    <string name="metrics_time_detail_encode">上下文编码与压缩</string>
+    <string name="metrics_time_detail_settle">动作后界面稳定等待</string>
+    <string name="metrics_time_detail_user_wait">等待用户输入 / 接管</string>
+    <string name="metrics_time_detail_unattributed">调度、网络与其余开销</string>
+    <string name="metrics_time_detail_tools_empty">暂无工具调用记录。</string>
+    <string name="metrics_time_detail_tool_line">%1$s（%2$s）\n  %3$d 次 · %4$s（%5$.1f%%）· 平均 %6$s</string>
+    <string name="metrics_compression_title">上下文压缩</string>
+    <string name="metrics_compression_status">状态</string>
+    <string name="metrics_compression_on">已开启</string>
+    <string name="metrics_compression_off">已关闭</string>
+    <string name="metrics_compression_count">压缩次数</string>
+    <string name="metrics_compression_count_value">%1$d 次</string>
+    <string name="metrics_compression_none">未压缩</string>
+    <string name="metrics_compression_usage">上下文用量</string>
+    <string name="metrics_compression_usage_value">%1$s / %2$s (%3$d%%)</string>
+    <string name="metrics_compression_block">#%1$d · %2$d 条消息 · %3$s → %4$s tokens</string>
+    <string name="metrics_compression_fallback">确定性摘要</string>
+    <string name="metrics_last_compressed">最近压缩</string>
+    <string name="metrics_compression_compact_now">手动压缩</string>
+    <string name="metrics_compression_requested">已请求压缩…</string>
+    <string name="metrics_compression_idle_hint">仅在任务运行中支持手动压缩上下文</string>
+    <string name="metrics_tools_title">工具调用</string>
+    <string name="metrics_tools_empty">还没有调用工具</string>
+    <string name="metrics_tools_summary">%1$d 次 · %2$s</string>
+    <string name="metrics_tools_failures">%1$d 次失败</string>
+    <string name="metrics_no_data">还没有统计数据。运行一次任务后，这里会显示 Token、压缩和耗时明细。</string>
+    <string name="metrics_open_hint">开始一次对话后可查看统计</string>
+    <string name="metrics_cd_open">查看这个对话的上下文统计</string>
     <string name="pref_im_enabled_title">启用远程 IM</string>
     <string name="pref_im_enabled_summary">通过即时通讯应用控制 Agent</string>
+    <string name="pref_web_remote_title">Web 远程桌面</string>
+    <string name="pref_web_remote_summary">在浏览器中查看并操控虚拟屏</string>
+    <string name="pref_web_remote_enabled_title">启用 Web 远程</string>
+    <string name="pref_web_remote_enabled_summary">在手机局域网地址上提供 noVNC 风格页面</string>
+    <string name="pref_web_remote_security_title">仅限局域网</string>
+    <string name="pref_web_remote_security_summary">URL 中的令牌拥有完整控制权，请只在可信局域网中使用。</string>
+    <string name="web_remote_port_invalid">端口必须在 1024 到 65535 之间</string>
+    <string name="pref_vd_size_title">虚拟屏幕</string>
+    <string name="pref_vd_size_summary">比例与分辨率</string>
+    <string name="pref_vd_size_follow_phone">跟随手机（%1$d × %2$d）</string>
+    <string name="pref_vd_resolution_title">分辨率</string>
+    <string name="pref_vd_custom_width_title">自定义宽度</string>
+    <string name="pref_vd_custom_width_summary">像素（320–2560）</string>
+    <string name="pref_vd_custom_height_title">自定义高度</string>
+    <string name="pref_vd_custom_height_summary">像素（320–2560）</string>
+    <string name="pref_vd_size_note_title">生效时机</string>
+    <string name="pref_vd_size_note_summary">空闲的 Web 待机虚拟屏会立即重建；运行中的任务保持当前尺寸，下次创建时生效。</string>
+    <string name="vd_size_invalid">宽高需在 320–2560 像素之间，且总像素不超过 420 万</string>
+    <string name="vd_size_applied">虚拟屏已按新分辨率重建</string>
+    <string name="vd_size_applies_next">将在下次创建虚拟屏时生效</string>
+    <string name="pref_vd_default_app_title">默认打开的应用</string>
+    <string name="pref_vd_default_app_none">系统默认桌面（未指定）</string>
+    <string name="pref_vd_default_app_dialog_title">选择虚拟桌面默认打开的应用</string>
+    <string name="pref_vd_default_app_uninstalled">已卸载（%1$s）</string>
+    <string name="pref_accessibility_status_title">无障碍服务检查</string>
+    <string name="pref_accessibility_status_connected">已开启并连接 — 可精准读取虚拟屏幕控件坐标</string>
+    <string name="pref_accessibility_status_enabled_disconnected">系统设置中已开启（服务尚未连接 — 可尝试关闭后重新开启）</string>
+    <string name="pref_accessibility_status_disabled">未开启 — 点击前往系统无障碍设置开启，否则 AI 只能盲猜坐标</string>
+    <string name="pref_som_annotations_title">截图元素标记 (Set-of-Marks)</string>
+    <string name="pref_som_annotations_summary">在截屏上绘制带编号的边框，并直接输出每个元素的中心点坐标</string>
+
+    <string-array name="vd_resolution_entries">
+        <item>跟随手机</item>
+        <item>1080 × 1920（9:16）</item>
+        <item>1080 × 2000（适配 iPhone）</item>
+        <item>1080 × 2400（9:20）</item>
+        <item>1440 × 2560（9:16 2K）</item>
+        <item>1080 × 1440（3:4）</item>
+        <item>1080 × 1080（1:1）</item>
+        <item>1920 × 1080（16:9 横屏）</item>
+        <item>720 × 1280（9:16 小屏）</item>
+        <item>自定义…</item>
+    </string-array>
+    <string-array name="vd_resolution_values">
+        <item>device</item>
+        <item>1080x1920</item>
+        <item>1080x2000</item>
+        <item>1080x2400</item>
+        <item>1440x2560</item>
+        <item>1080x1440</item>
+        <item>1080x1080</item>
+        <item>1920x1080</item>
+        <item>720x1280</item>
+        <item>custom</item>
+    </string-array>
+    <string name="pref_web_remote_port_title">端口</string>
+    <string name="pref_web_remote_port_summary">HTTP/WebSocket 端口（默认 6080）</string>
+    <string name="pref_web_remote_url_title">访问地址</string>
+    <string name="pref_web_remote_url_not_running">未运行</string>
+    <string name="pref_web_remote_url_no_network">没有局域网或 VPN 的 IPv4 地址，请连接 Wi-Fi 或 VPN</string>
+    <string name="pref_web_remote_url_waiting_vd">正在创建虚拟屏…</string>
+    <string name="pref_web_remote_url_running">运行中 · 点击复制</string>
+    <string name="pref_web_remote_running_choose">运行中 · 点击选择访问地址</string>
+    <string name="pref_web_remote_choose_address">选择访问地址</string>
+    <string name="pref_web_remote_url_error">启动失败：%1$s</string>
+    <string name="pref_web_remote_copy_title">复制访问地址</string>
+    <string name="pref_web_remote_copy_summary">复制包含访问令牌的完整 URL</string>
+    <string name="pref_web_remote_qr_title">显示二维码</string>
+    <string name="pref_web_remote_qr_summary">扫描后可在另一台设备打开</string>
+    <string name="pref_web_remote_qr_instruction">用另一台设备扫描，或在浏览器中打开：</string>
+    <string name="web_remote_qr_failed">二维码生成失败</string>
+    <string name="pref_web_remote_reset_token_title">重新生成访问令牌</string>
+    <string name="pref_web_remote_reset_token_summary">现有的浏览器链接将失效</string>
+    <string name="web_remote_copied">访问地址已复制</string>
+    <string name="web_remote_token_reset">访问令牌已重新生成</string>
+    <string name="web_remote_no_address">没有可用的局域网地址</string>
+    <string name="web_remote_reset_confirm">重新生成访问令牌？现有浏览器链接将停止工作。</string>
+    <string name="web_remote_restarted">Web 远程已重启</string>
+    <string name="web_remote_auth_lockout_title">Web 远程桌面已自动关闭</string>
+    <string name="web_remote_auth_lockout_body">检测到连续 %1$d 次访问令牌错误，已自动关闭 Web 远程桌面以保护设备安全。</string>
+    <string name="web_remote_auth_lockout_body_with_ip">检测到来自 %2$s 的访问令牌错误已达 %1$d 次，已自动关闭 Web 远程桌面以保护设备安全。</string>
+    <string name="web_remote_auth_lockout_error">令牌错误超过 5 次（%1$d 次）已自动关闭</string>
+    <string name="web_remote_destroy_vd_busy">任务运行中，无法删除虚拟桌面</string>
+    <string name="pref_web_remote_frp_title">FRP 内网穿透</string>
+    <string name="pref_web_remote_frp_summary">通过公网 FRP 服务器远程访问</string>
+    <string name="pref_web_remote_frp_enabled_title">启用 FRP 穿透</string>
+    <string name="pref_web_remote_frp_enabled_summary">随 Web 远程自动启动 frpc 客户端</string>
+    <string name="pref_web_remote_frp_server_addr_title">服务器地址</string>
+    <string name="pref_web_remote_frp_server_addr_summary">未设置（例如 frp.example.com 或公网 IP）</string>
+    <string name="pref_web_remote_frp_server_port_title">服务器端口</string>
+    <string name="pref_web_remote_frp_server_port_summary">frps 服务端绑定端口（默认 7000）</string>
+    <string name="pref_web_remote_frp_token_title">认证密码 (Token)</string>
+    <string name="pref_web_remote_frp_token_summary">未设置（若服务端未配置 token 可留空）</string>
+    <string name="pref_web_remote_frp_remote_port_title">远程映射端口</string>
+    <string name="pref_web_remote_frp_remote_port_summary">在公网服务器开放的访问端口（默认 16080）</string>
+    <string name="pref_web_remote_frp_proxy_name_title">代理名称</string>
+    <string name="pref_web_remote_frp_proxy_name_summary">同一服务端下每个设备需唯一（默认 sillygirl-web）</string>
+    <string name="pref_web_remote_frp_tls_title">启用 TLS 加密</string>
+    <string name="pref_web_remote_frp_tls_summary">与 frps 服务端通信时启用 TLS</string>
+    <string name="pref_web_remote_frp_status_title">隧道状态</string>
+    <string name="pref_web_remote_frp_test_title">测试连通性</string>
+    <string name="pref_web_remote_frp_test_summary">检测服务器 TCP 连通性及 FRP 认证握手</string>
+    <string name="web_remote_frp_port_invalid">端口必须在 1 到 65535 之间</string>
+    <string name="web_remote_frp_addr_empty">请先设置 FRP 服务器地址</string>
+    <string name="web_remote_frp_status_disabled">未启用</string>
+    <string name="web_remote_frp_status_waiting_web">等待 Web 远程启动</string>
+    <string name="web_remote_frp_status_connecting">正在连接 %1$s:%2$d…</string>
+    <string name="web_remote_frp_status_connected">已连接 · %1$s:%2$d</string>
+    <string name="web_remote_frp_status_error">连接失败：%1$s</string>
+    <string name="web_remote_frp_testing">正在测试连通性…</string>
+    <string name="web_remote_frp_test_result_title">FRP 连通性测试结果</string>
+    <string name="web_remote_frp_test_success">连通性测试通过\n\n服务器：%1$s:%2$d\nTCP 延迟：%3$d ms\nFRP 认证与端口映射：成功\n公网访问端口：%4$d</string>
+    <string name="web_remote_frp_test_tcp_fail">无法连接到服务器\n\n服务器：%1$s:%2$d\n错误：%3$s</string>
+    <string name="web_remote_frp_test_handshake_fail">TCP 已连通，但 FRP 握手失败\n\n服务器：%1$s:%2$d\nTCP 延迟：%3$d ms\n错误：%4$s</string>
+    <string name="web_remote_frp_token_set">已设置（点击修改）</string>
     <string name="pref_im_step_screenshots_title">步骤截图</string>
     <string name="pref_im_step_screenshots_summary">每步执行后发送截图</string>
+    <string name="pref_im_step_marks_title">聊天截图元素标记</string>
+    <string name="pref_im_step_marks_summary">发送到聊天的虚拟桌面截图会绘制带编号的元素边框</string>
+    <string name="pref_im_progress_interval_title">进度发送间隔</string>
+    <string name="pref_im_progress_interval_summary">Telegram / 飞书进度更新的最小间隔（秒），默认 15，最低 1；QQ 不受此限制</string>
+    <string name="pref_im_progress_interval_value">当前：%1$d 秒</string>
+    <string name="pref_im_progress_interval_invalid">间隔至少为 1 秒</string>
+    <string name="chat_cd_step_screenshot">步骤截图</string>
+    <string name="pref_chat_step_screenshots_title">聊天步骤截图</string>
+    <string name="pref_chat_step_screenshots_summary">在每步操作后保存截图并显示在聊天中；仅本地保存，不进入模型上下文</string>
+    <string name="pref_chat_media_clear_title">清理步骤截图</string>
+    <string name="pref_chat_media_clear_empty">没有已保存的步骤截图</string>
+    <string name="pref_chat_media_clear_summary">%1$d 张 · %2$s</string>
+    <string name="pref_chat_media_clear_confirm_title">清理步骤截图？</string>
+    <string name="pref_chat_media_clear_confirm">将删除所有会话中保存的步骤截图（%1$s），聊天记录中的文字不受影响。</string>
+    <string name="pref_chat_media_cleared">已清理 %1$s</string>
     <string name="pref_telegram_title">Telegram</string>
     <string name="pref_telegram_summary">配置 Telegram 机器人</string>
     <string name="pref_feishu_title">飞书</string>
     <string name="pref_feishu_summary">配置飞书应用</string>
+    <string name="pref_qq_title">QQ</string>
+    <string name="pref_qq_summary">配置 QQ 官方机器人</string>
     <string name="pref_pair_status_title">状态</string>
     <string name="pref_generate_code_summary">生成配对码绑定账号</string>
     <string name="pref_unpair_summary">解除当前配对</string>
     <string name="pref_telegram_bot_token_title">Bot Token</string>
     <string name="pref_feishu_app_id_title">App ID</string>
     <string name="pref_feishu_app_secret_title">App Secret</string>
+    <string name="pref_qq_app_id_title">App ID</string>
+    <string name="pref_qq_app_secret_title">App Secret</string>
+    <string name="pref_qq_sandbox_title">沙箱环境</string>
+    <string name="pref_qq_sandbox_summary">未发布的机器人使用 QQ 沙箱 API</string>
+    <string name="pref_qq_service_status_title">服务状态</string>
+    <string name="qq_service_status_not_configured">未配置 — 请填写 App ID 和 App Secret</string>
+    <string name="qq_service_status_remote_im_off">Remote IM 未开启 — 开启后机器人才能上线</string>
+    <string name="qq_service_status_stopped">服务未运行</string>
+    <string name="qq_service_status_connected">已连接 — 机器人已上线</string>
+    <string name="qq_service_status_disconnected">未连接 — 请检查凭证、沙箱开关和机器人权限</string>
+    <string name="pref_qq_restart_title">重启 QQ 服务</string>
+    <string name="pref_qq_restart_summary">重新连接机器人，无需重启 App</string>
+    <string name="qq_service_restarting">正在重启 QQ 服务…</string>
+    <string name="qq_service_restart_failed">重启 QQ 服务失败，请查看日志</string>
+    <string name="qq_service_restart_not_configured">请先填写 App ID 和 App Secret</string>
     <string name="pref_debug_mode_title">调试模式</string>
-    <string name="pref_debug_mode_summary">显示 LLM 响应详情</string>
-    <string name="pref_show_debug_routines_title">调试快捷指令</string>
-    <string name="pref_show_debug_routines_summary">在主页显示调试用快捷指令</string>
+    <string name="pref_debug_mode_summary">显示 LLM 响应详情与每步耗时</string>
+    <string name="pref_debug_logs_title">查看调试日志</string>
+    <string name="pref_debug_logs_summary">查看每步分段耗时与点击注入日志</string>
+    <string name="pref_debug_logs_summary_count">已记录 %1$d 条最近日志</string>
+    <string name="debug_logs_dialog_title">调试日志</string>
+    <string name="debug_logs_empty">暂无日志。运行一次任务后即可查看每步分段耗时与点击注入详情。</string>
+    <string name="debug_logs_copy">复制</string>
+    <string name="debug_logs_clear">清空</string>
+    <string name="debug_logs_copied">已复制调试日志</string>
+    <string name="debug_logs_cleared">已清空调试日志</string>
     <string name="pref_manage_memory_summary">查看和编辑 Agent 记忆</string>
     <string name="pref_advanced_title">高级</string>
     <string name="pref_advanced_summary">手动设置 ID（调试/恢复）</string>
     <string name="pref_telegram_chat_id_title">Telegram Chat ID</string>
     <string name="pref_feishu_open_id_title">飞书 Open ID</string>
+    <string name="pref_qq_open_id_title">QQ Open ID</string>
     <string name="pref_version_title">版本</string>
     <string name="pairing_code_dialog_title">配对码</string>
     <string name="pairing_code_dialog_message">在你的 %2$s 中发送 /pair %1$s。\n\n此配对码 10 分钟后过期。</string>
@@ -93,9 +467,24 @@
     <!-- Memory screen -->
     <string name="memory_title">记忆</string>
     <string name="memory_search_hint">搜索记忆</string>
-    <string name="memory_dialog_key_hint">键名</string>
-    <string name="memory_dialog_value_hint">内容</string>
-    <string name="memory_dialog_category_hint">分类</string>
+    <string name="memory_dialog_key_hint">记忆名称（键名）</string>
+    <string name="memory_dialog_value_hint">记忆内容</string>
+    <string name="memory_dialog_category_hint">分类（选填）</string>
+    <string name="memory_dialog_key_helper">简短标识，例如：设备环境、常用城市</string>
+    <string name="memory_dialog_key_locked_helper">键名创建后不可修改</string>
+    <string name="memory_dialog_value_helper">AI 在后续对话中会参考这条信息</string>
+    <string name="memory_dialog_category_helper">可点击下方常用分类，或自定义输入</string>
+    <string name="memory_dialog_key_required">请输入记忆名称</string>
+    <string name="memory_dialog_value_required">请输入记忆内容</string>
+    <string name="memory_dialog_enabled_title">启用此记忆</string>
+    <string name="memory_dialog_enabled_summary">关闭后 AI 将不会使用这条记忆</string>
+    <string name="memory_dialog_meta_format">来源：%1$s · 更新于 %2$s</string>
+    <string name="memory_category_preset_profile">资料 (profile)</string>
+    <string name="memory_category_preset_preference">偏好 (preference)</string>
+    <string name="memory_category_preset_workflow">流程 (workflow)</string>
+    <string name="memory_category_preset_fact">事实 (fact)</string>
+    <string name="memory_delete_confirm_title">删除记忆</string>
+    <string name="memory_delete_confirm_message">确定要删除记忆「%1$s」吗？</string>
     <string name="memory_dialog_add_title">新增记忆</string>
     <string name="memory_dialog_edit_title">编辑记忆</string>
     <string name="memory_dialog_save">保存</string>
@@ -106,8 +495,59 @@
     <string name="memory_status_enabled">启用</string>
     <string name="memory_status_disabled">停用</string>
     <string name="memory_source_ai">AI 记住</string>
+    <string name="memory_source_auto">自动提取</string>
     <string name="memory_source_user">用户添加</string>
     <string name="memory_uncategorized">未分类</string>
+    <string name="memory_filter_all">全部</string>
+    <string name="memory_empty_title">还没有记忆</string>
+    <string name="memory_empty_subtitle">点击右上角 + 添加一条记忆，或在对话中让 AI 记住</string>
+    <string name="memory_empty_search">没有找到匹配的记忆</string>
+    <string name="memory_count_format">%1$d 条</string>
+    <string name="memory_clear_search">清除搜索</string>
+
+    <!-- Skills screen -->
+    <string name="btn_manage_skills">管理技能</string>
+    <string name="pref_manage_skills_summary">安装、查看和启用 Agent 技能</string>
+    <string name="skills_title">技能</string>
+    <string name="skills_search_hint">搜索技能</string>
+    <string name="skills_empty">还没有安装技能</string>
+    <string name="skills_empty_subtitle">点击右上角 + 导入或浏览安装技能</string>
+    <string name="skills_empty_search">没有找到匹配的技能</string>
+    <string name="skills_add">添加技能</string>
+    <string name="skills_add_dialog_title">添加技能</string>
+    <string name="skills_import_file">导入 SKILL.md / zip</string>
+    <string name="skills_import_url">从 URL 导入</string>
+    <string name="skills_browse_minis">浏览 MinisSkills</string>
+    <string name="skills_browse_skillhub">浏览 SkillHub</string>
+    <string name="skills_import_url_hint">https://github.com/…、https://skillhub.cn/skills/… 或 https://…/SKILL.md</string>
+    <string name="skills_import_action">导入</string>
+    <string name="skills_importing">正在导入…</string>
+    <string name="skills_import_success">已导入技能：%1$s</string>
+    <string name="skills_import_failed">导入失败：%1$s</string>
+    <string name="skills_catalog_loading">正在加载 MinisSkills…</string>
+    <string name="skills_catalog_empty">没有找到技能</string>
+    <string name="skills_catalog_failed">无法加载 MinisSkills：%1$s</string>
+    <string name="skills_skillhub_loading">正在加载 SkillHub…</string>
+    <string name="skills_skillhub_failed">无法加载 SkillHub：%1$s</string>
+    <string name="skills_delete_confirm_title">删除技能</string>
+    <string name="skills_delete_confirm_message">删除“%1$s”？它的文件也会被移除。</string>
+    <string name="skills_delete_builtin">内置技能不可删除。</string>
+    <string name="skills_builtin_locked">不可删除</string>
+    <string name="skills_detail_builtin">内置技能 · 不可删除</string>
+    <string name="skills_detail_version">版本：%1$s</string>
+    <string name="skills_detail_uses">已使用 %1$d 次</string>
+    <string name="skills_detail_path">目录：%1$s</string>
+    <string name="skills_detail_body">SKILL.md 预览</string>
+    <string name="skills_source_user">导入</string>
+    <string name="skills_source_github">GitHub</string>
+    <string name="skills_source_minis">MinisSkills</string>
+    <string name="skills_source_skillhub">SkillHub</string>
+    <string name="skills_source_bundled">内置</string>
+    <string name="skills_url_required">请先输入 URL。</string>
+    <string name="skills_read_failed">无法读取 SKILL.md</string>
+    <string name="skills_file_read_failed">无法读取所选文件。</string>
+    <string name="skills_close">关闭</string>
+    <string name="skills_cancel">取消</string>
 
     <!-- Overlay -->
     <string name="overlay_running">运行中</string>
@@ -120,14 +560,15 @@
     <string name="overlay_failed">✗ 失败</string>
     <string name="notif_task_completed">任务完成</string>
     <string name="notif_task_failed_title">任务失败</string>
+    <string name="notif_task_retrying">任务中断，正在自动重试（%1$d/%2$d）…</string>
 
     <!-- Supplement info (VD view) -->
     <string name="supplement_info">补充信息</string>
 
     <!-- Notifications -->
-    <string name="notif_needs_answer">OpenCyvis 需要回答</string>
-    <string name="notif_open_app">打开 OpenCyvis</string>
-    <string name="notif_channel_ask">OpenCyvis 提问</string>
+    <string name="notif_needs_answer">傻妞 需要回答</string>
+    <string name="notif_open_app">打开 傻妞</string>
+    <string name="notif_channel_ask">傻妞 提问</string>
     <string name="notif_channel_ask_desc">Agent 等待用户回答时的高优先级提醒</string>
     <string name="notif_max_steps_reached">已达到最大步数限制 (%1$d)</string>
 
@@ -136,11 +577,12 @@
     <string name="im_pair_expired">配对码已过期，请重新生成。</string>
     <string name="im_pair_wrong_code">配对码无效。</string>
     <string name="im_pair_locked_out">尝试次数过多，请稍后再试。</string>
-    <string name="im_pair_hint">发送 /pair &lt;配对码&gt; 完成配对。配对码在 OpenCyvis 设置中查看。</string>
+    <string name="im_pair_hint">发送 /pair &lt;配对码&gt; 完成配对。配对码在 傻妞 设置中查看。</string>
     <string name="im_unpair_success">已解绑。发送 /pair &lt;配对码&gt; 重新配对。</string>
     <string name="im_already_paired">已配对。</string>
     <string name="im_stopped">已停止</string>
     <string name="im_busy">Agent 忙，/stop 终止后再发</string>
+    <string name="im_new_session">已开始新会话。</string>
     <string name="im_group_rejected">暂不支持群聊消息。</string>
 
     <!-- IM settings UI -->
@@ -179,9 +621,269 @@
     <string name="greeting_subtitle">想做点什么？</string>
 
     <!-- Home Screen Sections -->
-    <string name="section_recommended">推荐</string>
-    <string name="section_quick_actions">快捷指令</string>
     <string name="section_recent">最近使用</string>
+
+    <!-- Home Screen states & controls -->
+    <string name="home_status_ready">就绪</string>
+    <string name="home_status_ready_profile">就绪 · %1$s</string>
+    <string name="home_status_running">运行中</string>
+    <string name="cycle_status_thinking">思考中…</string>
+    <string name="cycle_status_waiting">等待中…</string>
+    <string name="cycle_status_capturing">等待截屏…</string>
+    <string name="cycle_status_waiting_permission">等待权限…</string>
+    <string name="cycle_status_compacting">整理上下文…</string>
+    <string name="cycle_status_subagent">调用子Agent…</string>
+    <string name="cycle_status_command">执行命令：%1$s</string>
+    <string name="cycle_status_tool">调用工具：%1$s</string>
+    <string name="cycle_status_tools">调用工具…</string>
+    <string name="home_status_running_steps">运行中 · 第 %1$d/%2$d 步</string>
+    <string name="account_balance_suffix">余额 %1$s</string>
+    <string name="home_status_paused">已暂停</string>
+    <string name="home_status_error">出了点问题</string>
+    <string name="home_status_waiting_answer">等待你的回答…</string>
+    <string name="home_status_waiting_handoff">等待交棒…</string>
+    <string name="home_status_continuing">继续 · %1$s</string>
+    <string name="home_input_hint">有什么可以帮你？</string>
+    <string name="home_continue_hint">继续这段对话…</string>
+    <string name="home_busy_other_task">请先停止正在运行的任务</string>
+    <string name="home_no_messages">还没有消息</string>
+    <string name="home_action_view">查看</string>
+    <string name="home_action_resume">继续</string>
+    <string name="home_action_stop">停止</string>
+    <string name="home_cd_history">历史记录</string>
+    <string name="home_cd_memory">记忆</string>
+    <string name="home_cd_agent">智能体</string>
+    <string name="home_cd_virtual_display">虚拟桌面</string>
+    <string name="agent_hub_title">智能体</string>
+    <string name="mcp_title">MCP</string>
+    <string name="mcp_add">添加 MCP 服务</string>
+    <string name="mcp_edit">编辑 MCP 服务</string>
+    <string name="mcp_builtin_badge">内置</string>
+    <string name="mcp_status_running">运行中 • %1$d 个工具</string>
+    <string name="mcp_status_disabled">已停用</string>
+    <string name="mcp_status_configured">已配置</string>
+    <string name="mcp_empty_title">暂无 MCP 服务</string>
+    <string name="mcp_empty_desc">添加 HTTP 或 STDIO 类型的 MCP 服务，供智能体与虚拟机调用。</string>
+    <string name="mcp_name_hint">服务名称（如 github）</string>
+    <string name="mcp_type_http">HTTP (URL)</string>
+    <string name="mcp_type_stdio">STDIO (命令)</string>
+    <string name="mcp_url_hint">https://example.com/mcp</string>
+    <string name="mcp_headers_hint">请求头（每行一个：Key: Value）</string>
+    <string name="mcp_command_hint">命令（如 npx）</string>
+    <string name="mcp_args_hint">参数（空格分隔）</string>
+    <string name="mcp_note_hint">备注（可选）</string>
+    <string name="mcp_test_connection">测试连接</string>
+    <string name="mcp_testing">正在测试连接…</string>
+    <string name="mcp_test_success">连接成功（%1$d 个工具）：%2$s</string>
+    <string name="mcp_test_failed">连接失败：%1$s</string>
+    <string name="mcp_delete">删除</string>
+    <string name="mcp_delete_confirm">确定删除 MCP 服务“%1$s”？</string>
+    <string name="mcp_save">保存</string>
+    <string name="mcp_config_path_hint">配置文件：/var/sillygirl/mcp-servers/servers.json</string>
+    <string name="home_cd_browser">浏览器</string>
+    <string name="home_cd_skills">技能</string>
+    <string name="home_cd_menu">打开菜单</string>
+    <string name="home_cd_close_menu">关闭菜单</string>
+    <string name="home_cd_settings">设置</string>
+    <string name="home_cd_new_chat">新对话</string>
+    <string name="home_cd_sandbox">Linux 虚拟机</string>
+    <string name="home_cd_selected_image">已选图片</string>
+    <string name="home_cd_remove_image">移除图片</string>
+    <string name="home_cd_pick_image">选择图片</string>
+    <string name="home_image_only_instruction">描述要如何处理这张图片</string>
+    <string name="home_image_start_only">只能在开始新任务时附带图片</string>
+    <string name="home_image_load_failed">图片加载失败</string>
+    <string name="drawer_search_hint">搜索对话内容…</string>
+    <string name="drawer_empty_history">暂无对话</string>
+    <string name="drawer_history_today">今天</string>
+    <string name="drawer_history_yesterday">昨天</string>
+    <string name="drawer_history_date_format">M月d日</string>
+    <string name="drawer_manage">管理</string>
+    <string name="drawer_manage_done">完成</string>
+    <string name="drawer_manage_select_all">全选</string>
+    <string name="drawer_manage_deselect_all">取消全选</string>
+    <string name="drawer_manage_extract_memory">提取记忆</string>
+    <string name="drawer_manage_delete">删除</string>
+    <string name="drawer_manage_delete_count">删除(%1$d)</string>
+    <string name="drawer_manage_delete_title">删除对话？</string>
+    <string name="drawer_manage_delete_message">确定删除选中的 %1$d 条对话吗？</string>
+    <string name="drawer_manage_extracting_batch">正在从 %1$d 条对话提取记忆…</string>
+    <string name="drawer_manage_extracted_batch">已从 %2$d 条对话提取 %1$d 条记忆</string>
+    <string name="drawer_manage_extracted_partial">已提取 %1$d 条记忆（%2$d 条对话失败）</string>
+    <string name="home_delete_conversation_title">删除对话？</string>
+    <string name="home_delete_conversation_message">删除“%s”？</string>
+    <string name="action_cancel">取消</string>
+    <string name="conversation_continue">继续</string>
+    <string name="conversation_pinned_section">置顶</string>
+    <string name="conversation_cd_pinned">已置顶</string>
+    <string name="conversation_menu_extract_memory">提取记忆</string>
+    <string name="conversation_menu_pin">置顶</string>
+    <string name="conversation_menu_unpin">取消置顶</string>
+    <string name="conversation_memory_extracting">正在提取记忆…</string>
+    <string name="conversation_memory_extracted">已提取 %1$d 条记忆</string>
+    <string name="conversation_memory_none">没有发现可保存的长期记忆</string>
+    <string name="conversation_memory_failed">提取记忆失败：%1$s</string>
+    <string name="conversation_rail_cd">对话进度</string>
+    <string name="conversation_rail_image">图片</string>
+    <string name="conversation_rail_count">%1$d / %2$d</string>
+    <string name="home_cd_send">发送</string>
+    <string name="home_cd_voice_input">语音输入</string>
+    <string name="home_cd_stop_listening">停止录音</string>
+    <string name="home_cd_routine_more">打开指令</string>
+    <string name="home_cd_input_tools">添加内容</string>
+    <string name="home_cd_slash_commands">斜杠命令</string>
+    <string name="home_cd_reasoning_effort_state">推理强度：%1$s，滑动调整</string>
+    <string name="home_reasoning_label">推理</string>
+    <string name="home_reasoning_value_temporary">%1$s · 临时</string>
+    <string name="reasoning_level_off">不开启</string>
+    <string name="reasoning_level_low">低</string>
+    <string name="reasoning_level_medium">中</string>
+    <string name="reasoning_level_high">高</string>
+    <string name="home_cd_permission_mode">权限：%1$s，点击切换</string>
+    <string name="home_permission_value_temporary">%1$s · 临时</string>
+    <string name="home_permission_toast">当前对话权限：%1$s</string>
+    <string name="permission_chip_view_only">仅查看</string>
+    <string name="permission_chip_ask">需同意</string>
+    <string name="permission_chip_autonomous">自主</string>
+    <string name="pref_permission_mode_title">默认权限</string>
+    <string name="pref_im_agent_title">IM 远程 AI 设置</string>
+    <string name="pref_im_agent_summary">IM 任务的推理等级与权限</string>
+    <string name="pref_im_reasoning_title">IM 推理等级</string>
+    <string name="pref_im_permission_title">IM 权限</string>
+    <string name="pref_im_agent_help_title">关于 IM 权限</string>
+    <string name="pref_im_agent_help_summary">这些设置仅在通过 Telegram、飞书或 QQ 启动任务时生效；选择「需要用户同意」后，每次操作都会把审批请求发回聊天。</string>
+
+    <!-- Input tools: slash commands + attachments -->
+    <string name="input_tools_title">更多功能</string>
+    <string name="input_tools_subtitle">运行指令或添加内容</string>
+    <string name="input_tools_section_commands">指令</string>
+    <string name="input_tools_section_skills">技能</string>
+    <string name="input_tools_section_add">添加</string>
+    <string name="input_tool_skill_fallback">使用此技能</string>
+    <string name="input_tool_new_chat">清空对话</string>
+    <string name="input_tool_new_chat_desc">清空当前对话并开始新任务</string>
+    <string name="input_tool_compact">压缩上下文</string>
+    <string name="input_tool_compact_desc">把较早的对话压缩成摘要</string>
+    <string name="input_tool_compact_requested">将在下一步压缩上下文</string>
+    <string name="input_tool_compact_disabled">上下文压缩已在设置中关闭</string>
+    <string name="input_tool_stop">停止任务</string>
+    <string name="input_tool_stop_desc">停止当前正在执行的任务</string>
+    <string name="input_tool_view">查看操作</string>
+    <string name="input_tool_view_desc">观看 Agent 当前操作的屏幕</string>
+    <string name="input_tool_status">状态</string>
+    <string name="input_tool_status_desc">查看 Agent 与连接状态</string>
+    <string name="input_tool_context">上下文</string>
+    <string name="input_tool_context_desc">查看用量和压缩摘要</string>
+    <string name="input_tool_history">历史会话</string>
+    <string name="input_tool_history_desc">打开历史对话列表</string>
+    <string name="input_tool_skills">技能</string>
+    <string name="input_tool_skills_desc">管理已安装的技能</string>
+    <string name="input_tool_memory">记忆</string>
+    <string name="input_tool_memory_desc">记忆已开启 · 查看和编辑长期记忆</string>
+    <string name="input_tool_terminal">Linux 终端</string>
+    <string name="input_tool_terminal_desc">打开 Alpine Linux 环境</string>
+    <string name="input_tool_schedule">定时任务</string>
+    <string name="input_tool_schedule_desc">管理定时和例行任务</string>
+    <string name="input_tool_settings">设置</string>
+    <string name="input_tool_settings_desc">打开应用设置</string>
+    <string name="input_tool_image">图片</string>
+    <string name="input_tool_image_desc">从相册选择一张图片</string>
+    <string name="input_tool_browser">浏览器</string>
+    <string name="input_tool_browser_desc">打开内置浏览器（与 Agent 共用同一会话）</string>
+    <string name="browser_title">浏览器</string>
+    <string name="browser_go">前往</string>
+    <string name="browser_url_hint">搜索或输入网址</string>
+    <string name="browser_done">完成</string>
+    <string name="browser_tab_default">标签页 %1$d</string>
+    <string name="browser_new_tab">新建标签页</string>
+    <string name="browser_tabs_title">标签页 (%1$d/%2$d)</string>
+    <string name="browser_history_title">历史记录</string>
+    <string name="browser_history_clear">清除</string>
+    <string name="browser_history_clear_confirm_title">清除浏览历史？</string>
+    <string name="browser_history_clear_confirm_msg">这将删除过去 7 天的所有浏览历史记录。</string>
+    <string name="browser_history_clear_confirm_btn">清除全部历史</string>
+    <string name="browser_history_empty_title">暂无历史记录</string>
+    <string name="browser_history_empty_desc">你访问过的网页会在这里保留 7 天。</string>
+    <string name="browser_history_today">今天</string>
+    <string name="browser_history_yesterday">昨天</string>
+    <string name="browser_settings_title">浏览器设置</string>
+    <string name="browser_settings_ua_header">User Agent</string>
+    <string name="browser_settings_ua_mobile">Mobile</string>
+    <string name="browser_settings_ua_desktop">Desktop</string>
+    <string name="browser_settings_ua_custom">自定义</string>
+    <string name="browser_settings_ua_custom_hint">输入自定义 User Agent…</string>
+    <string name="browser_settings_viewport_footer">视口：%1$s</string>
+    <string name="browser_settings_viewport_default_label">默认（设备屏幕）</string>
+    <string name="browser_settings_viewport_header">网页视口</string>
+    <string name="browser_settings_viewport_default">默认（按 UA 自动）</string>
+    <string name="browser_settings_viewport_custom">自定义</string>
+    <string name="browser_settings_viewport_width">宽度</string>
+    <string name="browser_settings_viewport_height">高度</string>
+    <string name="browser_settings_viewport_apply">应用</string>
+    <string name="browser_settings_viewport_quick_set">快速设置</string>
+    <string name="browser_settings_viewport_using_default">使用 UA 默认 %1$s。设置自定义大小可覆盖。</string>
+    <string name="browser_settings_viewport_using_custom">使用自定义视口 %1$s。点击默认可恢复。</string>
+    <string name="browser_settings_ua_mismatch_wide">视口宽度 ≥768px 但 UA 为 Mobile，部分网站可能返回排版异常的桌面版页面，建议将 UA 切换为 Desktop。</string>
+    <string name="browser_settings_ua_mismatch_narrow">视口宽度 &lt;768px 但 UA 为 Desktop，部分网站可能返回排版异常的移动版页面，建议将 UA 切换为 Mobile。</string>
+    <string name="browser_settings_cookies_header">Cookie 和数据</string>
+    <string name="browser_settings_cookies_label">Cookie</string>
+    <string name="browser_settings_cookies_clear_all">清除所有 Cookie</string>
+    <string name="browser_settings_cookies_clear_footer">清除 Cookie 将退出内置浏览器中所有网站的登录。</string>
+    <string name="browser_settings_cookies_confirm_title">清除所有 Cookie？</string>
+    <string name="browser_settings_cookies_confirm_msg">这将清除内置浏览器中的所有 Cookie 和网站数据。</string>
+    <string name="browser_settings_cookies_filter_hint">按域名筛选</string>
+    <string name="browser_settings_cookies_domains">域名</string>
+    <string name="browser_settings_cookies_domain_count">%1$d 个 Cookie</string>
+    <string name="browser_settings_cookies_cleared">已清除所有 Cookie 和网站数据</string>
+    <string name="browser_error_title">无法打开网页</string>
+    <string name="browser_error_retry">重试</string>
+    <string name="browser_cd_history">历史记录</string>
+    <string name="browser_cd_settings">浏览器设置</string>
+    <string name="browser_cd_back">后退</string>
+    <string name="browser_cd_forward">前进</string>
+    <string name="browser_cd_share">分享</string>
+    <string name="browser_cd_tabs">标签页</string>
+    <string name="browser_cd_home">主页</string>
+    <string name="browser_cd_fullscreen">全屏</string>
+    <string name="browser_cd_exit_fullscreen">退出全屏</string>
+    <string name="browser_cd_reload">刷新</string>
+    <string name="browser_cd_stop">停止</string>
+    <string name="browser_cd_new_tab">新建标签页</string>
+    <string name="browser_cd_close_tab">关闭标签页</string>
+    <string name="browser_cd_bookmarks">书签</string>
+    <string name="browser_cd_bookmark_toggle">收藏/取消收藏</string>
+    <string name="browser_cd_downloads">下载</string>
+    <string name="browser_bookmarks_title">书签</string>
+    <string name="browser_bookmarks_empty_title">暂无书签</string>
+    <string name="browser_bookmarks_empty_desc">点击地址栏右侧的星标即可收藏网页。</string>
+    <string name="browser_bookmarked_toast">已添加到书签</string>
+    <string name="browser_bookmark_removed_toast">已移除书签</string>
+    <string name="browser_downloads_title">下载管理</string>
+    <string name="browser_downloads_empty_title">暂无下载文件</string>
+    <string name="browser_downloads_empty_desc">下载的文件默认保存到虚拟机用户目录 /root/Downloads。</string>
+    <string name="browser_downloads_clear">清空</string>
+    <string name="browser_download_started">正在下载到虚拟机 /root/Downloads…</string>
+    <string name="browser_download_completed">已下载到 %1$s</string>
+    <string name="browser_download_failed">下载失败：%1$s</string>
+    <string name="browser_download_status_downloading">下载中…</string>
+    <string name="browser_download_status_failed">失败</string>
+    <string name="browser_settings_search_header">搜索引擎</string>
+    <string name="browser_settings_search_baidu">百度 (Baidu)</string>
+    <string name="browser_settings_search_google">Google</string>
+    <string name="browser_settings_search_bing">Bing</string>
+    <string name="browser_settings_home_header">主页</string>
+    <string name="browser_settings_home_default">百度（默认）</string>
+    <string name="browser_settings_home_wenxin">文心 (wenxin.baidu.com)</string>
+    <string name="browser_settings_home_custom">自定义</string>
+    <string name="browser_settings_home_custom_hint">https://wenxin.baidu.com/</string>
+    <string name="browser_settings_home_footer">当前主页：%1$s</string>
+    <string name="input_tool_voice">语音</string>
+    <string name="input_tool_voice_desc">用语音输入指令</string>
+    <string name="input_tools_not_running">当前没有正在执行的任务</string>
+    <string name="input_tools_no_service">Agent 服务未连接</string>
+    <string name="input_tools_view_unavailable">当前无法查看操作画面</string>
+    <string name="input_tools_status_title">Agent 状态</string>
+    <string name="input_tools_status_body">状态：%1$s\n后台：%2$s</string>
 
     <!-- Built-in Routines -->
     <string name="routine_coffee">帮我点咖啡</string>
@@ -231,10 +933,72 @@
     <string name="schedule_every_n_min">每 %d 分钟</string>
     <string name="schedule_created">定时任务已创建</string>
     <string name="schedule_empty">暂无定时任务</string>
+    <string name="schedule_hero_label">定时中心</string>
+    <string name="schedule_count_format">%d 个任务</string>
+    <string name="schedule_running_format">%d 个运行中</string>
+    <string name="schedule_paused_format">%d 个已暂停</string>
+    <string name="schedule_hero_next_label">下次触发</string>
+    <string name="schedule_hero_none">暂无计划</string>
+    <string name="schedule_filter_all">全部</string>
+    <string name="schedule_filter_active">运行中</string>
+    <string name="schedule_filter_paused">已暂停</string>
+    <string name="schedule_add">新建任务</string>
+    <string name="schedule_new_title">新建定时任务</string>
+    <string name="schedule_edit_title">编辑定时任务</string>
+    <string name="schedule_sheet_subtitle">让 Agent 按你的计划自动执行</string>
+    <string name="schedule_content_label">任务内容</string>
+    <string name="schedule_icon_label">图标</string>
+    <string name="schedule_name_hint">任务名称</string>
+    <string name="schedule_instruction_hint">执行指令</string>
+    <string name="schedule_instruction_helper">任务触发时，Agent 会执行这段指令</string>
+    <string name="schedule_trigger_label">触发方式</string>
+    <string name="schedule_type_daily">每天</string>
+    <string name="schedule_type_weekly">每周</string>
+    <string name="schedule_type_interval">间隔</string>
+    <string name="schedule_type_geofence">地点</string>
+    <string name="schedule_time_label">执行时间</string>
+    <string name="schedule_days_label">重复日</string>
+    <string name="schedule_interval_label">执行频率</string>
+    <string name="schedule_geo_trigger_label">触发条件</string>
+    <string name="schedule_geo_helper">保存时使用当前位置，需要定位权限</string>
+    <string name="schedule_enable_label">保存后立即启用</string>
+    <string name="schedule_enable_summary">创建后马上进入运行状态</string>
+    <string name="schedule_save">保存任务</string>
+    <string name="schedule_close">关闭</string>
+    <string name="schedule_status_active">运行中</string>
+    <string name="schedule_filter_empty">没有符合条件的任务</string>
+    <string name="schedule_empty_title">还没有定时任务</string>
+    <string name="schedule_empty_subtitle">创建一个任务，让 Agent 按时自动执行</string>
+    <string name="schedule_empty_add">创建第一个任务</string>
+    <string name="schedule_delete_title">删除任务</string>
+    <string name="schedule_delete_message">删除「%s」？这会同时移除该例行任务和定时计划。</string>
+    <string name="schedule_delete_confirm">删除</string>
+    <string name="schedule_edit_action">编辑</string>
+    <string name="schedule_delete_action">删除</string>
+    <string name="schedule_more">更多操作</string>
+    <string name="schedule_toggle_content_description">切换「%s」的定时</string>
+    <string name="schedule_more_content_description">「%s」更多操作</string>
+    <string name="schedule_name_required">请输入任务名称</string>
+    <string name="schedule_instruction_required">请输入执行指令</string>
+    <string name="schedule_saved">定时任务已保存</string>
+    <string name="schedule_deleted">任务已删除</string>
+    <string name="schedule_location_permission_needed">地点触发需要定位权限</string>
+    <string name="schedule_location_unavailable">无法获取当前位置，任务已暂停</string>
+    <string name="schedule_paused_hint">已暂停 · 不会自动执行</string>
+    <string name="schedule_geo_waiting_enter">等待到达「%s」</string>
+    <string name="schedule_geo_waiting_leave">等待离开「%s」</string>
+    <string name="schedule_waiting_dispatch">已启用 · 等待调度</string>
+    <string name="schedule_today">今天</string>
+    <string name="schedule_tomorrow">明天</string>
+    <string name="schedule_weekday_format">周%s</string>
+    <string name="schedule_import">从例行任务导入</string>
+    <string name="schedule_import_title">选择例行任务</string>
+    <string name="schedule_import_empty">暂无可导入的例行任务</string>
+    <string name="schedule_weekly_days_required">请至少选择一天</string>
 
     <!-- Overlay permission -->
     <string name="overlay_permission_title">悬浮窗权限</string>
-    <string name="overlay_permission_message">OpenCyvis 可以在任务后台运行时显示浮动指示器，这是可选的。</string>
+    <string name="overlay_permission_message">傻妞 可以在任务后台运行时显示浮动指示器，这是可选的。</string>
     <string name="overlay_permission_grant">授权</string>
 
     <!-- Geofence setup -->
@@ -253,4 +1017,446 @@
     <string name="routine_longpress_save">保存为例行任务</string>
     <string name="routine_longpress_rerun">重新执行</string>
     <string name="routine_manage_schedule">设置定时</string>
+
+    <string name="pref_category_backend">后端</string>
+    <string name="pref_backend_status_title">当前后端</string>
+    <string name="pref_backend_status_summary">正在检测…</string>
+    <string name="pref_backend_revoke_title">撤销权限</string>
+    <string name="pref_backend_revoke_summary">断开后端并显示重新配置指引</string>
+    <string name="feishu_qr_scan_title">扫码创建机器人</string>
+    <string name="feishu_qr_scan_summary">通过飞书一步完成配置</string>
+    <string name="feishu_manual_config_title">手动配置</string>
+    <string name="feishu_manual_config_summary">手动输入 App ID 和 App Secret</string>
+    <string name="feishu_qr_dialog_title">扫码创建飞书机器人</string>
+    <string name="feishu_qr_dialog_instruction">打开飞书扫描此二维码</string>
+    <string name="feishu_qr_time_remaining">剩余时间：%1$d:%2$02d</string>
+    <string name="feishu_qr_success">飞书机器人创建成功！</string>
+    <string name="feishu_qr_timeout">二维码已过期，请重试。</string>
+    <string name="feishu_qr_error">注册失败：%1$s</string>
+    <string name="feishu_qr_network_error">网络错误，请检查连接。</string>
+    <string name="feishu_pair_auto_hint">机器人已就绪 — 发送消息即可自动配对</string>
+    <string name="hint_api_key">输入 API Key</string>
+    <string name="hint_base_url">输入 Base URL</string>
+    <string name="hint_model">输入模型名称</string>
+    <string name="hint_max_steps">输入最大步数</string>
+    <string name="action_settings">设置</string>
+
+    <string name="pref_backend_system">系统应用（完整权限）</string>
+    <string name="pref_backend_shizuku">Shizuku — 点击切换</string>
+    <string name="pref_backend_adb">ADB 直连 — 点击切换</string>
+    <string name="pref_backend_not_connected">未连接 — 点击设置</string>
+    <string name="backend_system_fixed">此构建使用固定的系统后端</string>
+    <string name="backend_revoke_dialog_message">断开当前权限后端。\n\n彻底撤销：\n• Shizuku：在 Shizuku 应用中撤销权限\n• ADB：在开发者选项中关闭无线调试</string>
+    <string name="backend_revoke_confirm">撤销</string>
+    <string name="backend_disconnected">后端已断开</string>
+    <!-- Linux sandbox / terminal -->
+    <string name="sandbox_back">返回</string>
+    <string name="sandbox_terminal_title">Linux 终端</string>
+    <string name="sandbox_copy_all">复制</string>
+    <string name="sandbox_clear">清屏</string>
+    <string name="sandbox_copied">已复制终端内容</string>
+    <string name="sandbox_settings_title">Linux 虚拟机</string>
+    <string name="sandbox_linux_title">Alpine Linux</string>
+    <string name="sandbox_status_checking">检测中…</string>
+    <string name="sandbox_open_terminal">打开终端</string>
+    <string name="sandbox_reinstall">创建 / 重新安装虚拟机</string>
+    <string name="sandbox_variant_title">选择虚拟机类型</string>
+    <string name="sandbox_variant_minimal_option">不含基础环境 — 仅 Alpine + apk（约 8 MB）</string>
+    <string name="sandbox_variant_full_option">包含基础环境 — Python、Node.js、Git、GCC、Vim 等（约 415 MB）</string>
+    <string name="sandbox_variant_minimal_label">精简版</string>
+    <string name="sandbox_variant_full_label">开发版</string>
+    <string name="sandbox_status_installed_variant">已安装 · %1$s</string>
+    <string name="sandbox_detail_variant">基础环境：%1$s</string>
+    <string name="sandbox_reset">重置为初始状态</string>
+    <string name="sandbox_reset_keep">重置并保留 /root</string>
+    <string name="sandbox_explainer">基于 PRoot 在设备本地运行真实的 Linux 环境。创建时可选择精简版（仅 Alpine + apk）或包含开发工具的完整版（Python 3 + pip、Node.js + npm、Git、GCC/G++、Make、curl、OpenSSH、Vim、jq、SQLite、ripgrep 等）。重置根文件系统会删除已安装的软件包以及 /root 以外的文件。</string>
+    <string name="sandbox_reinstall_confirm_title">重新安装根文件系统？</string>
+    <string name="sandbox_reinstall_confirm_message">Linux 沙箱内的所有软件包和文件（包括 /root）都会被删除，可能需要一分钟。</string>
+    <string name="sandbox_reset_confirm_title">重置沙箱？</string>
+    <string name="sandbox_reset_confirm_message">Linux 沙箱内的所有软件包和文件（包括 /root）都会被删除。</string>
+    <string name="sandbox_reset_keep_confirm_title">重置并保留 /root？</string>
+    <string name="sandbox_reset_keep_confirm_message">根文件系统会重新安装，/root 中的文件会先备份再恢复。</string>
+    <string name="sandbox_state_preparing">准备中…</string>
+    <string name="sandbox_state_extracting">正在解压根文件系统… %1$d%%</string>
+    <string name="sandbox_state_finalizing">收尾中…</string>
+    <string name="sandbox_state_failed">安装失败：%1$s</string>
+    <string name="sandbox_status_installed">已安装，可以使用</string>
+    <string name="sandbox_status_not_installed">尚未安装</string>
+    <string name="sandbox_status_engine_missing">当前 ABI（%1$s）不支持沙箱引擎</string>
+    <string name="sandbox_detail_path">根文件系统：%1$s</string>
+    <string name="sandbox_detail_size">已安装大小：%1$s</string>
+    <string name="sandbox_detail_engine">ABI %1$s · proot %2$s · loader %3$s</string>
+    <string name="pref_category_sandbox">Linux 虚拟机</string>
+    <string name="pref_sandbox_title">Rootfs 管理</string>
+    <string name="pref_sandbox_summary">Alpine Linux 根文件系统、镜像源、文件与终端</string>
+
+    <!-- Rootfs 管理 -->
+    <string name="rootfs_management_title">Rootfs 管理</string>
+    <string name="rootfs_done">完成</string>
+    <string name="rootfs_section_status">状态</string>
+    <string name="rootfs_status_label">状态</string>
+    <string name="rootfs_status_installed">已安装</string>
+    <string name="rootfs_status_not_installed">未安装</string>
+    <string name="rootfs_size_label">大小</string>
+    <string name="rootfs_path_label">路径</string>
+    <string name="rootfs_section_browse">浏览</string>
+    <string name="rootfs_browse_files_label">浏览文件</string>
+    <string name="rootfs_section_mirrors">镜像</string>
+    <string name="rootfs_detect_fast_mirrors">检测快速镜像</string>
+    <string name="rootfs_detecting_mirrors">检测中…</string>
+    <string name="rootfs_mirror_alpine">Alpine APK</string>
+    <string name="rootfs_mirror_pip">Python pip</string>
+    <string name="rootfs_mirror_npm">Node.js npm</string>
+    <string name="rootfs_mirror_official">官方</string>
+    <string name="rootfs_section_actions">操作</string>
+    <string name="rootfs_open_terminal">打开终端</string>
+    <string name="rootfs_install_rootfs">创建 Rootfs</string>
+    <string name="rootfs_reinstall">重新安装 Rootfs</string>
+    <string name="rootfs_reset">重置为初始状态</string>
+    <string name="rootfs_reset_keep">重置并保留 /root</string>
+    <string name="rootfs_section_info">关于</string>
+    <string name="rootfs_about_description">Rootfs 是沙箱使用的 Alpine Linux 根文件系统。重置会删除已安装的软件包和文件，并恢复出厂镜像。</string>
+    <string name="rootfs_engine_missing">当前 ABI（%1$s）不支持沙箱引擎</string>
+    <string name="rootfs_section_progress">进度</string>
+
+    <!-- 镜像详情 -->
+    <string name="mirror_detail_title">%1$s 镜像</string>
+    <string name="mirror_section_current">当前</string>
+    <string name="mirror_use_mirror">使用镜像</string>
+    <string name="mirror_official_default">官方（默认）</string>
+    <string name="mirror_section_mirrors">镜像</string>
+    <string name="mirror_section_results">测速结果</string>
+    <string name="mirror_test_speed">测试速度</string>
+    <string name="mirror_testing">测试中…</string>
+    <string name="mirror_official_badge">官方</string>
+    <string name="mirror_timeout">超时</string>
+    <string name="mirror_applied">已应用镜像</string>
+    <string name="mirror_restored">已恢复官方源</string>
+
+    <!-- Rootfs 文件浏览 -->
+    <string name="rootfs_files_title">文件</string>
+    <string name="rootfs_files_root">根目录</string>
+    <string name="rootfs_files_up">返回上一级</string>
+    <string name="rootfs_files_empty">空文件夹</string>
+    <string name="rootfs_files_preview_unavailable">无法预览此文件。</string>
+    <string name="rootfs_files_preview_too_large">文件过大，无法预览。</string>
+    <string name="rootfs_files_preview_failed">读取文件失败。</string>
+    <string name="rootfs_files_load_failed">无法打开此文件夹。</string>
+    <string name="rootfs_files_info">%1$s · %2$s</string>
+
+    <!-- 存储 -->
+    <string name="pref_category_storage">存储</string>
+    <string name="pref_storage_title">存储</string>
+    <string name="pref_storage_summary">磁盘占用、缓存与会话文件</string>
+    <string name="pref_storage_shared_title">共享文件夹</string>
+    <string name="pref_storage_shared_summary">浏览共享、技能与记忆文件夹</string>
+    <string name="pref_storage_mounts_title">挂载外部文件夹</string>
+    <string name="pref_storage_mounts_summary">将所选文件夹挂载到 /var/sillygirl/mounts/</string>
+    <string name="pref_storage_mounts_summary_count">已挂载 %1$d 个 · 点击管理</string>
+
+    <string name="storage_title">存储</string>
+    <string name="storage_back">返回</string>
+    <string name="storage_ok">好</string>
+    <string name="storage_calculating">正在统计…</string>
+    <string name="storage_scan_failed">无法统计存储占用。</string>
+    <string name="storage_section_overview">概览</string>
+    <string name="storage_shell_container">Shell 容器</string>
+    <string name="storage_database">对话数据库</string>
+    <string name="storage_session_files">会话文件</string>
+    <string name="storage_logs_caches">日志与缓存</string>
+    <string name="storage_temp_files">临时文件</string>
+    <string name="storage_other">其他</string>
+    <string name="storage_total">总计</string>
+    <string name="storage_overview_footer">“总计”为 App 容器的完整占用。“其他”包含未单独列出的内容，例如共享文件、技能、记忆与偏好设置。各分类之和始终等于总计。</string>
+    <string name="storage_clear_logs_caches">清除日志与缓存</string>
+    <string name="storage_clear_logs_caches_footer">删除缓存数据和临时日志，不影响对话、文件与设置。Shell 可能正在使用的 PROot 运行目录会保留。</string>
+    <string name="storage_clear_temp_files">清理临时文件</string>
+    <string name="storage_clear_temp_files_footer">删除 Shell 的临时文件以及 Alpine 中的 /tmp 内容。正在运行的程序仍占用的文件（例如套接字）会保留。</string>
+    <string name="storage_section_sessions">会话</string>
+    <string name="storage_no_sessions">还没有会话文件。</string>
+    <string name="storage_session_default">默认会话</string>
+    <string name="storage_session_path">sillygirl-sessions/%1$s</string>
+    <string name="storage_clear_logs_confirm_title">清除日志与缓存？</string>
+    <string name="storage_clear_logs_confirm_message">缓存数据无法恢复。对话、文件与设置不受影响。</string>
+    <string name="storage_clear_temp_confirm_title">清理临时文件？</string>
+    <string name="storage_clear_temp_confirm_message">正在运行的 Shell 命令可能会中断。此操作无法撤销。</string>
+    <string name="storage_clear_session_title">清理会话文件？</string>
+    <string name="storage_clear_session_message">将删除“%1$s”的 %2$s 工作区、附件和卸载文件。对话本身会保留；正在使用该会话的任务可能会失败。</string>
+    <string name="storage_clear_confirm">清除</string>
+    <string name="storage_cleared">已释放 %1$s</string>
+    <string name="storage_cleared_partial">已释放 %1$s；有 %2$d 项未能删除。</string>
+    <string name="storage_clean_failed">无法清理这些文件。</string>
+
+    <!-- 共享文件夹 -->
+    <string name="shared_folders_title">共享文件夹</string>
+    <string name="shared_folders_section">文件夹</string>
+    <string name="shared_folders_info">这些目录会以 bind mount 方式出现在 Linux 沙箱中。“共享”可读写；“技能”和“记忆”由 Agent 维护，此处以只读方式展示。</string>
+    <string name="shared_folders_footer">点击文件夹可浏览内容。这里看到的文件与 Agent 在沙箱中看到的是同一份。</string>
+    <string name="shared_folder_shared">共享</string>
+    <string name="shared_folder_skills">技能</string>
+    <string name="shared_folder_memory">记忆</string>
+    <string name="shared_folder_read_write">读写</string>
+    <string name="shared_folder_read_only">只读</string>
+    <string name="shared_folder_path_with_size">%1$s · %2$s</string>
+    <string name="shared_folder_unreadable">无法读取该文件夹。</string>
+    <string name="shared_folder_empty">此文件夹为空。</string>
+    <string name="shared_folder_entry_dir">%1$s · 文件夹</string>
+    <string name="shared_folder_entry_file">%1$s · %2$s</string>
+    <string name="shared_folder_file_details">%1$s\n%2$s</string>
+    <string name="shared_folder_copy_path">复制路径</string>
+    <string name="shared_folder_copied">路径已复制</string>
+
+    <!-- 挂载外部文件夹 -->
+    <string name="mount_folders_title">挂载外部文件夹</string>
+    <string name="mount_folders_add">挂载文件夹</string>
+    <string name="mount_folders_section">已挂载的文件夹</string>
+    <string name="mount_folders_info">所选文件夹会以 bind mount 方式挂载到 /var/sillygirl/mounts/&lt;name&gt;。仅支持设备本地存储中的文件夹，最多同时挂载 10 个。</string>
+    <string name="mount_folders_empty_title">没有已挂载的文件夹</string>
+    <string name="mount_folders_empty_subtitle">点击 + 选择一个文件夹，例如“文档”中的 Obsidian 仓库。</string>
+    <string name="mount_folders_apply_note">每个挂载会出现在 /var/sillygirl/mounts/&lt;name&gt;。新开的 Shell 会立即看到变更；已在运行的 Shell 需重启后才会应用。</string>
+    <string name="mount_folders_limit">最多只能挂载 10 个文件夹。</string>
+    <string name="mount_folders_picker_unavailable">此设备没有系统文件夹选择器。</string>
+    <string name="mount_folders_only_device">只能挂载设备本地存储中的文件夹。</string>
+    <string name="mount_folders_name_title">挂载名称</string>
+    <string name="mount_folders_default_name">folder</string>
+    <string name="mount_folders_name_invalid">名称无效或已被使用。</string>
+    <string name="mount_folders_added">已挂载“%1$s”</string>
+    <string name="mount_folders_removed">已卸载“%1$s”</string>
+    <string name="mount_folders_resolve_failed">该文件夹没有可访问的文件系统路径。</string>
+    <string name="mount_folders_details">名称：%1$s\n沙箱路径：%2$s\n主机路径：%3$s\n权限：%4$s</string>
+    <string name="mount_folders_rename">重命名</string>
+    <string name="mount_folders_remove">卸载</string>
+    <string name="mount_folders_remove_title">卸载“%1$s”？</string>
+    <string name="mount_folders_remove_message">文件夹及其内容不会被删除。</string>
+    <string name="mount_folders_read_write">读写</string>
+    <string name="mount_folders_read_only">只读</string>
+    <string name="mount_folders_all_files_title">授予所有文件访问权限</string>
+    <string name="mount_folders_all_files_message">Linux Shell 需要完整存储权限才能读取挂载的文件夹。未授权时挂载仍会创建，但显示为空。</string>
+    <string name="mount_folders_all_files_action">打开系统设置</string>
+
+    <!-- 子代理 -->
+    <string name="pref_category_sub_agents">子代理</string>
+    <string name="pref_manage_sub_agents">子代理</string>
+    <string name="pref_manage_sub_agents_summary">配置可派发的子代理名单</string>
+    <string name="pref_manage_sub_agents_summary_count">已配置 %1$d 个 · 点击编辑</string>
+    <string name="pref_sub_agent_depth_title">最大递归深度</string>
+    <string name="pref_sub_agent_depth_summary">子代理最多可嵌套的层数（0 表示禁用派发）</string>
+    <string name="pref_sub_agent_parallel_title">子代理并行上限</string>
+    <string name="pref_sub_agent_parallel_summary">每个父代理同时运行的子代理数量上限</string>
+    <string name="pref_tool_calls_title">每轮工具调用上限</string>
+    <string name="pref_tool_calls_summary">Agent 每轮最多派发的工具调用数</string>
+    <string name="sub_agents_title">子代理</string>
+    <string name="sub_agents_add">添加子代理</string>
+    <string name="sub_agents_intro">子代理拥有独立的 LLM 循环，只能使用沙箱 shell 和文件，不能查看或操作手机屏幕，因此可以安全地并行运行。</string>
+    <string name="sub_agents_empty">还没有配置子代理。</string>
+    <string name="sub_agents_builtin">内置</string>
+    <string name="sub_agents_meta">%1$s</string>
+    <string name="sub_agents_no_instructions">无额外指令</string>
+    <string name="sub_agents_has_instructions">包含额外指令</string>
+    <string name="sub_agents_edit">编辑</string>
+    <string name="sub_agents_delete">删除</string>
+    <string name="sub_agents_delete_builtin">内置子代理不能删除。</string>
+    <string name="sub_agents_delete_confirm_title">删除子代理？</string>
+    <string name="sub_agents_delete_confirm_message">确定删除“%1$s”？使用该名称的派发将不再可用。</string>
+    <string name="sub_agents_limit_reached">最多只能定义 %1$d 个子代理。</string>
+    <string name="sub_agents_name_required">请输入名称。</string>
+    <string name="sub_agents_description_required">请输入描述；主 Agent 会根据它决定何时派发。</string>
+    <string name="sub_agents_name_taken">该名称已被使用。</string>
+    <string name="sub_agents_add_title">新建子代理</string>
+    <string name="sub_agents_edit_title">编辑子代理</string>
+    <string name="sub_agents_name">名称</string>
+    <string name="sub_agents_description">何时使用这个子代理</string>
+    <string name="sub_agents_instructions">给子代理的额外指令（可选）</string>
+    <string name="sub_agents_badge_acp">ACP</string>
+    <string name="sub_agents_acp_url_hint">ACP WebSocket 地址（wss://.../acp）</string>
+    <string name="sub_agents_acp_url_required">请输入有效的 ws:// 或 wss:// 地址</string>
+    <string name="sub_agents_acp_token_hint">Bearer Token 鉴权密钥（建议填写）</string>
+    <string name="sub_agents_acp_cwd_hint">远端工作目录 cwd（可选）</string>
+    <string name="sub_agents_acp_auto_approve">自动批准远端工具权限请求</string>
+    <string name="sub_agents_acp_test">测试连接</string>
+    <string name="sub_agents_acp_testing">正在测试 ACP 连接…</string>
+
+    <!-- Remote ACP Console & Settings -->
+    <string name="home_cd_acp">远程 ACP 控制台</string>
+    <string name="acp_console_title">ACP 控制台</string>
+    <string name="acp_console_empty">已连接远程 ACP Agent。\n输入消息即可开始多轮对话。</string>
+    <string name="acp_settings_title">远程 ACP 服务器</string>
+    <string name="acp_settings_intro">接入部署在 VPS 上的官方 `agy acp` 等远程 ACP 服务。可从主页独立入口直接对话，也可开启自动委派让主 Agent 调用。</string>
+    <string name="acp_settings_empty">尚未配置 ACP 服务器。\n点击右上角 + 添加你的 VPS `agy acp` 地址。</string>
+    <string name="acp_pref_summary_empty">连接 VPS 上的远程 `agy acp`</string>
+    <string name="acp_pref_summary_count">已配置 %1$d 台服务器</string>
+    <string name="acp_add_server">添加 ACP 服务器</string>
+    <string name="acp_add_server_title">添加 ACP 服务器</string>
+    <string name="acp_edit_server_title">编辑 ACP 服务器</string>
+    <string name="acp_limit_reached">最多允许配置 %1$d 台 ACP 服务器</string>
+    <string name="acp_open_console">打开控制台</string>
+    <string name="acp_delete_confirm_title">删除 ACP 服务器</string>
+    <string name="acp_delete_confirm_message">确定删除 %1$s？</string>
+    <string name="acp_field_name">名称（如 AGY VPS）</string>
+    <string name="acp_field_description">描述（用于主 Agent 判断何时委派任务）</string>
+    <string name="acp_field_allow_main_agent">允许主 Agent 自动委派任务到此服务器</string>
+    <string name="acp_badge_delegate">ACP · 可委派</string>
+    <string name="acp_meta_auto_approve">自动批准</string>
+    <string name="acp_meta_manual_approve">手动审批</string>
+    <string name="acp_new_session">新建会话</string>
+    <string name="acp_select_server">切换 ACP 服务器</string>
+    <string name="acp_manage_servers">管理服务器</string>
+    <string name="acp_no_server_configured">请先添加一台 ACP 服务器</string>
+    <string name="acp_status_disconnected">未连接</string>
+    <string name="acp_status_connecting">连接中…</string>
+    <string name="acp_status_connected">已连接</string>
+    <string name="acp_status_running">执行中…</string>
+    <string name="acp_connected_banner">已连接 %1$s</string>
+    <string name="acp_session_reset">已开启新的 ACP 会话</string>
+    <string name="acp_connect_failed">连接失败：%1$s</string>
+    <string name="acp_error_prefix">错误：%1$s</string>
+    <string name="acp_turn_cancelled">已中止当前轮次</string>
+    <string name="acp_permission_request_title">远端请求权限：%1$s</string>
+    <string name="acp_permission_cancel">拒绝</string>
+    <string name="acp_input_hint">给远程 ACP 发送消息…</string>
+    <string name="acp_btn_send">发送</string>
+    <string name="acp_btn_stop">停止</string>
+    <string name="acp_copied">已复制到剪贴板</string>
+    <string name="acp_show_thoughts_title">显示思考过程</string>
+    <string name="acp_show_thoughts_summary">在 ACP 对话中展示 Agent 的思考内容</string>
+    <string name="input_tool_acp_desc">直接发送给远程 ACP，不经过本地 AI</string>
+    <string name="acp_cmd_running">ACP（%1$s）处理中…</string>
+    <string name="acp_cmd_usage">用法：/acp &lt;内容&gt;</string>
+    <string name="input_tool_help_desc">查看所有可用的 / 命令及已启用技能</string>
+    <string name="slash_help_builtin_title">内置命令</string>
+    <string name="slash_help_skills_title">技能命令</string>
+    <string name="slash_help_no_skills">暂无已启用的技能。</string>
+    <string name="im_cmd_unpair_desc">解除当前 IM 频道配对</string>
+    <string name="pref_im_session_mode_title">默认会话模式</string>
+    <string name="tool_acp">远程 ACP</string>
+    <string name="sub_agents_save">保存</string>
+    <string name="ask_user_other">其他</string>
+    <string name="ask_user_other_description">输入自定义回答</string>
+    <string name="ask_user_other_hint">输入你的回答</string>
+    <string name="ask_user_skip">跳过</string>
+    <string name="ask_user_previous">上一题</string>
+    <string name="ask_user_next">下一题</string>
+    <string name="ask_user_submit">提交</string>
+    <string name="ask_user_page">%1$d / %2$d</string>
+    <string name="ask_user_skipped">跳过</string>
+    <string name="ask_user_unanswered">未回答</string>
+
+    <!-- AI 服务商配置 -->
+    <string name="ai_profiles_title">AI 服务配置</string>
+    <string name="ai_profiles_intro">点击配置卡片即可立即切换；点击编辑或更多按钮可修改、复制或删除。</string>
+    <string name="ai_profiles_add">新建配置</string>
+    <string name="ai_profiles_edit_title">编辑配置</string>
+    <string name="ai_profiles_active_badge">当前使用</string>
+    <string name="ai_profiles_edit">编辑</string>
+    <string name="ai_profiles_duplicate">复制</string>
+    <string name="ai_profiles_delete">删除</string>
+    <string name="ai_profiles_more">更多操作</string>
+    <string name="ai_profiles_empty">还没有配置，点击右上角 + 新建。</string>
+    <string name="ai_profiles_key_set">Key: %1$s</string>
+    <string name="ai_profiles_key_unset">未设置 API Key</string>
+    <string name="ai_profiles_key_optional">本地 Ollama 可留空</string>
+    <string name="ai_profiles_save">保存</string>
+    <string name="ai_profiles_save_and_use">保存并启用</string>
+    <string name="ai_profiles_set_active">设为当前</string>
+    <string name="ai_profiles_duplicated">已复制为「%1$s」</string>
+    <string name="ai_profiles_toggle_key">显示或隐藏 API Key</string>
+    <string name="pref_profile_summary_active_model">%1$s · %2$s</string>
+    <string name="ai_profiles_params_section">运行参数</string>
+    <string name="ai_profiles_section_basic">基本信息</string>
+    <string name="ai_profiles_section_connection">连接与模型</string>
+
+    <!-- Soul / Persona -->
+    <string name="pref_category_soul">灵魂</string>
+    <string name="pref_soul_title">灵魂</string>
+    <string name="pref_soul_summary">持久化人格与身份设定（SOUL.md）</string>
+    <string name="soul_settings_title">灵魂</string>
+    <string name="soul_section_preview">预览</string>
+    <string name="soul_section_presets">内置灵魂</string>
+    <string name="soul_section_identity">身份</string>
+    <string name="soul_section_personality">人格提示词</string>
+    <string name="soul_personality_footer">保存为 /var/sillygirl/memory/SOUL.md 的正文。长度上限按语言判定：中文 ≤ 1600 字符 或 英文 ≤ 1000 词（按正文主导语言选规则），超出上限将无法保存。</string>
+    <string name="soul_field_name">名称</string>
+    <string name="soul_field_name_hint">傻妞</string>
+    <string name="soul_field_style">风格</string>
+    <string name="soul_field_style_hint">简明直接、温暖有趣</string>
+    <string name="soul_field_lang">语言</string>
+    <string name="soul_lang_auto">自动</string>
+    <string name="soul_lang_zh">中文</string>
+    <string name="soul_lang_en">English</string>
+    <string name="soul_body_placeholder">描述助手的语气、性格、思考方式和行为偏好…</string>
+    <string name="soul_count_zero">0 字</string>
+    <string name="soul_count_chars">%1$d / %2$d 字</string>
+    <string name="soul_count_words">%1$d / %2$d 词</string>
+    <string name="soul_over_limit_chinese">已超出上限：%1$d / %2$d 字（中文 ≤ %2$d 字或英文 ≤ %3$d 词）。</string>
+    <string name="soul_over_limit_english">已超出上限：%1$d / %2$d 词（中文 ≤ %3$d 字或英文 ≤ %2$d 词）。</string>
+    <string name="soul_save">保存</string>
+    <string name="soul_saved">已保存</string>
+    <string name="soul_restore_default">恢复默认</string>
+    <string name="soul_discard_confirm_title">放弃修改？</string>
+    <string name="soul_discard_confirm_body">你对灵魂设定的修改尚未保存。</string>
+    <string name="soul_discard_confirm">放弃修改</string>
+    <string name="soul_discard_cancel">继续编辑</string>
+    <string name="soul_restore_confirm_title">恢复默认灵魂？</string>
+    <string name="soul_restore_confirm_body">当前修改将被重置为默认的「傻妞」设定。</string>
+    <string name="soul_save_error_title">保存失败</string>
+    <string name="soul_icon_choose_emoji">选择表情</string>
+    <string name="soul_icon_choose_image">选择图片</string>
+    <string name="soul_icon_use_default">恢复默认</string>
+    <string name="soul_icon_emoji_title">身份图标</string>
+    <string name="soul_icon_emoji_field">输入一个表情</string>
+    <string name="soul_icon_set">设置</string>
+    <string name="soul_icon_error_unreadable">无法读取该图片，请换一张试试。</string>
+    <string name="soul_icon_error_too_large">该图片过大，无法存储。请换一张更简单的。</string>
+
+    <!-- Notification Listener & AI Triage -->
+    <string name="notification_listener_service_name">傻妞通知监听</string>
+    <string name="pref_notification_listener_title">AI 通知监听与远程转发</string>
+    <string name="pref_notification_listener_summary_off">未开启</string>
+    <string name="pref_notification_listener_summary_no_perm">已开启，等待授予系统通知使用权</string>
+    <string name="pref_notification_listener_summary_all">已开启 · 全部应用</string>
+    <string name="pref_notification_listener_summary_selected">已开启 · 已选 %d 个应用</string>
+    <string name="pref_notification_listener_enabled_title">启用通知监听</string>
+    <string name="pref_notification_listener_enabled_summary">收到新通知时唤醒 AI 判断是否需要转发到远程 IM</string>
+    <string name="pref_notification_listener_permission_title">系统通知使用权</string>
+    <string name="pref_notification_listener_permission_granted">已授权</string>
+    <string name="pref_notification_listener_permission_missing">未授权 — 点击前往系统设置开启</string>
+    <string name="pref_notification_listener_scope_title">监听范围</string>
+    <string-array name="notification_listener_scope_entries">
+        <item>全部应用</item>
+        <item>仅指定应用</item>
+    </string-array>
+    <string-array name="notification_listener_scope_values">
+        <item>all</item>
+        <item>selected</item>
+    </string-array>
+    <string name="pref_notification_listener_apps_title">选择监听的应用</string>
+    <string name="pref_notification_listener_apps_empty">未选择任何应用</string>
+    <string name="pref_notification_listener_rule_title">自定义筛选规则</string>
+    <string name="pref_notification_listener_rule_summary_empty">默认：AI 自动筛选重要消息、告警与提醒</string>
+    <string name="pref_notification_listener_logs_title">转发日志</string>
+    <string name="pref_notification_listener_logs_empty">暂无转发记录</string>
+    <string name="pref_notification_listener_logs_count">共 %1$d 条记录，点击查看</string>
+    <string name="pref_notification_listener_logs_clear">清空</string>
+    <string name="pref_notification_listener_logs_cleared">已清空转发日志</string>
+    <string name="pref_notification_listener_mode_title">通知发送方式</string>
+    <string-array name="notification_listener_mode_entries">
+        <item>快速直推（仅远程 IM）</item>
+        <item>智能体模式（支持 Skills、社交工具与远程 IM）</item>
+    </string-array>
+    <string-array name="notification_listener_mode_values">
+        <item>quick</item>
+        <item>agent</item>
+    </string-array>
+    <string name="pref_notification_listener_need_im_hint">请先启用并配对远程 IM（飞书 / Telegram / QQ），才能接收转发通知。</string>
+
+    <!-- Startup & Background -->
+    <string name="pref_category_startup">启动与后台</string>
+    <string name="pref_auto_start_on_boot_title">开机自启</string>
+    <string name="pref_auto_start_on_boot_summary">设备重启后自动启动后台服务</string>
+    <string name="pref_oem_auto_start_title">系统自启动权限</string>
+    <string name="pref_oem_auto_start_summary">前往系统设置允许自启动（小米、OPPO、vivo、华为等机型需要）</string>
+    <string name="pref_battery_optimization_title">电池优化白名单</string>
+    <string name="pref_battery_optimization_unrestricted">已忽略电池优化（推荐）</string>
+    <string name="pref_battery_optimization_restricted">受电池优化限制 — 点击设为不受限制以确保稳定自启</string>
+    <string name="pref_startup_open_settings_failed">无法打开系统设置</string>
 </resources>

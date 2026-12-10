@@ -1,6 +1,6 @@
 #!/bin/bash
-# Build, install, and configure OpenCyvis on connected device.
-# Reads API config from ~/.config/opencyvis/.env (qwen section, falls back to doubao).
+# Build, install, and configure SillyGirl on connected device.
+# Reads API config from ~/.config/sillygirl/.env (qwen section, falls back to doubao).
 
 set -e
 
@@ -8,8 +8,10 @@ export JAVA_HOME="${JAVA_HOME:-/opt/homebrew/opt/openjdk@17}"
 export PATH="$JAVA_HOME/bin:$PATH"
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-ENV_FILE="$HOME/.config/opencyvis/.env"
-PACKAGE="ai.opencyvis"
+ENV_FILE="$HOME/.config/sillygirl/.env"
+# Fall back to the pre-rename config path so existing setups keep working.
+[ -f "$ENV_FILE" ] || ENV_FILE="$HOME/.config/opencyvis/.env"
+PACKAGE="ai.sillygirl"
 
 # Usage: deploy.sh [provider]
 # provider: qwen (default), anthropic, doubao, hunyuan
@@ -60,7 +62,7 @@ params = {
     "model": model,
     "max_steps": max_steps,
 }
-print("opencyvis://config?" + urlencode(params))
+print("sillygirl://config?" + urlencode(params))
 PY
 }
 

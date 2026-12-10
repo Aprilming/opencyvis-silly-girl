@@ -1,20 +1,50 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingVertical="4dp">
+    android:orientation="vertical"
+    android:paddingVertical="6dp">
 
     <TextView
         android:id="@+id/text_message"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingEnd="8dp"
+        android:textColor="@color/home_on_surface"
+        android:textSize="15sp"
+        android:lineSpacingMultiplier="1.4"
+        android:fontFamily="sans-serif" />
+
+    <ImageView
+        android:id="@+id/image_message"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="start"
-        android:maxWidth="280dp"
-        android:background="@drawable/bg_bubble_agent"
-        android:textColor="@color/on_surface_high"
-        android:textSize="14sp"
-        android:lineSpacingMultiplier="1.25"
-        android:paddingHorizontal="16dp"
-        android:paddingVertical="10dp"
-        android:fontFamily="sans-serif" />
-</FrameLayout>
+        android:layout_marginTop="6dp"
+        android:layout_marginEnd="8dp"
+        android:adjustViewBounds="true"
+        android:background="@drawable/bg_home_image_preview"
+        android:clipToOutline="true"
+        android:contentDescription="@string/chat_cd_step_screenshot"
+        android:maxWidth="240dp"
+        android:maxHeight="320dp"
+        android:scaleType="centerInside"
+        android:visibility="gone" />
+
+    <ai.sillygirl.ui.AskUserQuestionCard
+        android:id="@+id/ask_user_card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:visibility="gone" />
+
+    <com.google.android.material.chip.ChipGroup
+        android:id="@+id/question_options"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:paddingEnd="8dp"
+        android:visibility="gone"
+        app:chipSpacingHorizontal="8dp"
+        app:chipSpacingVertical="6dp" />
+</LinearLayout>

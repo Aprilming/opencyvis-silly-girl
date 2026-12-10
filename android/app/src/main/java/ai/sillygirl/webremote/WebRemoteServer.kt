@@ -1,0 +1,955 @@
+package ai.sillygirl.webremote
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.os.SystemClock
+import android.util.Log
+import android.view.MotionEvent
+import androidx.core.content.ContextCompat
+import ai.sillygirl.AppIconManager
+import ai.sillygirl.R
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+import java.io.BufferedInputStream
+import java.io.BufferedOutputStream
+import java.io.ByteArrayOutputStream
+import java.io.EOFException
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
+import java.net.InetSocketAddress
+import java.net.ServerSocket
+import java.net.Socket
+import java.net.URLDecoder
+import java.security.MessageDigest
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.zip.CRC32
+import kotlin.concurrent.thread
+
+/**
+ * Snapshot of the display the browser is allowed to see.
+ *
+ * [width]/[height] are the virtual-display pixel dimensions; the client sends
+ * normalized coordinates and the server maps them back to these pixels.
+ */
+data class WebDisplayInfo(
+    val displayId: Int,
+    val width: Int,
+    val height: Int,
+    val agentState: String,
+    val displayState: String,
+    val maxFps: Int = 60,
+)
+
+/** One captured JPEG plus the VD frame generation it came from (null if unknown). */
+data class WebCapturedFrame(
+    val jpeg: ByteArray,
+    val generation: Long?,
+)
+
+/**
+ * The Android-side operations the web remote needs. Implemented by AgentService,
+ * which owns the virtual display, privilege backend and agent engine.
+ */
+interface WebRemoteBridge {
+    fun displayInfo(): WebDisplayInfo
+
+    /**
+     * Latest ImageReader generation, or null when frames must be captured through
+     * the privilege backend (remote VD, or the VD surface is attached to the
+     * on-device SurfaceView).
+     */
+    fun currentFrameGeneration(): Long?
+
+    fun captureFrame(maxWidth: Int, quality: Int): WebCapturedFrame?
+
+    /** [action] is a MotionEvent action; coordinates are VD pixels. */
+    fun injectTouch(action: Int, x: Float, y: Float, downTime: Long): Boolean
+
+    fun injectKey(name: String): Boolean
+
+    suspend fun injectText(text: String): Boolean
+
+    /**
+     * Request showing the Android device's own system soft keyboard (IME)
+     * inside the virtual display. Returns a pair of (shown, status message).
+     */
+    suspend fun showSystemKeyboard(): Pair<Boolean, String> =
+        false to "当前环境不支持呼出安卓系统键盘"
+
+    /** Called when a browser starts/stops taking exclusive control. */
+    fun setControlActive(active: Boolean)
+
+    /**
+     * Destroy the current virtual display when idle.
+     * Returns null on success, or an error message if destruction is rejected.
+     */
+    fun destroyVirtualDisplay(): String? = null
+
+    /** Request creating the virtual display if none currently exists. */
+    fun createVirtualDisplay() {
+        onClientConnected()
+    }
+
+    /**
+     * Called when a browser connects. Implementations can lazily create the
+     * virtual display if it does not exist yet.
+     */
+    fun onClientConnected() {}
+
+    /**
+     * Called when repeated failed token attempts exceed [WebRemoteServer.MAX_FAILED_AUTH_ATTEMPTS].
+     * Implementations should shut down the web remote service and notify the user.
+     */
+    fun onTooManyFailedAuthAttempts(attempts: Int, remoteAddress: String?) {}
+}
+
+/**
+ * Minimal noVNC-style remote desktop server.
+ *
+ * - `GET /` serves a self-contained HTML/JS page.
+ * - `GET /ws?token=...` upgrades to WebSocket.
+ * - Server -> browser: binary JPEG frames, JSON state/control messages.
+ * - Browser -> server: normalized touch events, key names, text and a control toggle.
+ *
+ * Deliberately dependency-free: a small hand-rolled HTTP + RFC 6455 server is
+ * enough for a single LAN page and keeps the APK small. The access token is the
+ * only authentication, so the server is intended for a trusted LAN.
+ */
+class WebRemoteServer(
+    private val context: Context,
+    private val port: Int,
+    private val token: String,
+    private val bridge: WebRemoteBridge,
+) {
+
+    companion object {
+        private const val TAG = "WebRemoteServer"
+        private const val WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+        private const val TARGET_WIDTH = 720
+        private const val JPEG_QUALITY = 70
+        private const val MAX_HEADER_BYTES = 16 * 1024
+        private const val MAX_MESSAGE_BYTES = 1 shl 20
+        private const val MAX_CLIENTS = 4
+        const val MAX_FAILED_AUTH_ATTEMPTS = 5
+
+        private const val OP_CONTINUATION = 0x0
+        private const val OP_TEXT = 0x1
+        private const val OP_BINARY = 0x2
+        private const val OP_CLOSE = 0x8
+        private const val OP_PING = 0x9
+        private const val OP_PONG = 0xA
+    }
+
+    @Volatile
+    var isRunning: Boolean = false
+        private set
+
+    @Volatile
+    var lastError: String? = null
+        private set
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val clients = CopyOnWriteArrayList<WsConnection>()
+    private var serverSocket: ServerSocket? = null
+    private var acceptThread: Thread? = null
+    private var pumpThread: Thread? = null
+
+    @Volatile
+    private var forceNextFrame = false
+    @Volatile
+    private var requestedFps = 30
+    private val failedAuthAttempts = AtomicInteger(0)
+    private val authLockoutTriggered = AtomicBoolean(false)
+
+    private val pageBytes: ByteArray by lazy {
+        try {
+            context.assets.open("webremote/index.html").use { it.readBytes() }
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to load web remote page", e)
+            "<!doctype html><meta charset=utf-8><h1>Silly Girl web page missing</h1>"
+                .toByteArray(Charsets.UTF_8)
+        }
+    }
+
+    // ── Lifecycle ────────────────────────────────────────────────────────
+
+    fun start(): Boolean {
+        if (isRunning) return true
+        return try {
+            val ss = ServerSocket()
+            ss.reuseAddress = true
+            ss.bind(InetSocketAddress(port))
+            serverSocket = ss
+            isRunning = true
+            lastError = null
+            failedAuthAttempts.set(0)
+            authLockoutTriggered.set(false)
+            acceptThread = thread(name = "WebRemoteAccept", isDaemon = true) { acceptLoop() }
+            pumpThread = thread(name = "WebRemotePump", isDaemon = true) { pumpLoop() }
+            Log.i(TAG, "Web remote listening on 0.0.0.0:$port (all interfaces, including VPN)")
+            true
+        } catch (e: Exception) {
+            lastError = e.message ?: e.javaClass.simpleName
+            Log.e(TAG, "Failed to bind port $port", e)
+            runCatching { serverSocket?.close() }
+            serverSocket = null
+            isRunning = false
+            false
+        }
+    }
+
+    fun stop() {
+        if (!isRunning && serverSocket == null) return
+        isRunning = false
+        runCatching { serverSocket?.close() }
+        serverSocket = null
+        for (client in clients.toList()) client.close()
+        clients.clear()
+        acceptThread?.interrupt()
+        pumpThread?.interrupt()
+        acceptThread = null
+        pumpThread = null
+        scope.cancel()
+        Log.i(TAG, "Web remote stopped")
+    }
+
+    // ── Accept / HTTP ────────────────────────────────────────────────────
+
+    private fun acceptLoop() {
+        while (isRunning) {
+            val socket = try {
+                serverSocket?.accept() ?: break
+            } catch (e: IOException) {
+                if (isRunning) Log.w(TAG, "Accept failed: ${e.message}")
+                break
+            }
+            if (clients.size >= MAX_CLIENTS) {
+                runCatching {
+                    val out = socket.getOutputStream()
+                    val body = "Too many clients".toByteArray()
+                    out.write(
+                        ("HTTP/1.1 503 Service Unavailable\r\nContent-Length: ${body.size}\r\n" +
+                            "Connection: close\r\n\r\n").toByteArray(Charsets.ISO_8859_1)
+                    )
+                    out.write(body)
+                    out.flush()
+                }
+                runCatching { socket.close() }
+                continue
+            }
+            thread(name = "WebRemoteClient", isDaemon = true) {
+                try {
+                    socket.tcpNoDelay = true
+                    handleConnection(socket)
+                } catch (e: Exception) {
+                    Log.d(TAG, "Client disconnected: ${e.message}")
+                } finally {
+                    runCatching { socket.close() }
+                }
+            }
+        }
+    }
+
+    private fun handleConnection(socket: Socket) {
+        socket.soTimeout = 15_000
+        val input = BufferedInputStream(socket.getInputStream())
+        val output = BufferedOutputStream(socket.getOutputStream())
+
+        val request = readRequest(input) ?: run {
+            respond(output, "400 Bad Request", "text/plain; charset=utf-8", "Bad request".toByteArray())
+            return
+        }
+
+        val path = request.target.substringBefore('?')
+        if (path == "/ws") {
+            handleWebSocket(socket, input, output, request)
+            return
+        }
+
+        if (request.method != "GET" && request.method != "HEAD") {
+            respond(output, "405 Method Not Allowed", "text/plain; charset=utf-8", "Method not allowed".toByteArray())
+            return
+        }
+
+        when (path) {
+            "/", "/index.html" -> respond(
+                output, "200 OK", "text/html; charset=utf-8", pageBytes,
+                extraHeaders = "Content-Security-Policy: default-src 'self'; " +
+                    "style-src 'unsafe-inline'; script-src 'unsafe-inline'; " +
+                    "img-src 'self' blob: data:; connect-src 'self' ws: wss:\r\n"
+            )
+            "/health" -> respond(output, "200 OK", "text/plain; charset=utf-8", "ok".toByteArray())
+            "/favicon.ico", "/icon.png" -> {
+                val icon = loadAppIconPng()
+                if (icon.isNotEmpty()) {
+                    respond(output, "200 OK", "image/png", icon)
+                } else {
+                    respond(output, "204 No Content", "image/x-icon", ByteArray(0))
+                }
+            }
+            else -> respond(output, "404 Not Found", "text/plain; charset=utf-8", "Not found".toByteArray())
+        }
+    }
+
+    private fun handleWebSocket(
+        socket: Socket,
+        input: BufferedInputStream,
+        output: BufferedOutputStream,
+        request: HttpRequest,
+    ) {
+        if (!tokenMatches(queryParam(request.target, "token"))) {
+            val attempts = failedAuthAttempts.incrementAndGet()
+            val remoteAddr = socket.inetAddress?.hostAddress
+            Log.w(TAG, "Rejected WebSocket: bad token (attempt=$attempts, from=$remoteAddr)")
+            respond(output, "401 Unauthorized", "text/plain; charset=utf-8", "Invalid access token".toByteArray())
+            if (attempts > MAX_FAILED_AUTH_ATTEMPTS && authLockoutTriggered.compareAndSet(false, true)) {
+                Log.e(TAG, "Too many failed token attempts ($attempts); shutting down web remote")
+                lastError = "Too many failed token attempts ($attempts)"
+                runCatching { socket.close() }
+                stop()
+                bridge.onTooManyFailedAuthAttempts(attempts, remoteAddr)
+            }
+            return
+        }
+        failedAuthAttempts.set(0)
+
+        val upgrade = request.headers["upgrade"] ?: ""
+        val connection = request.headers["connection"] ?: ""
+        val key = request.headers["sec-websocket-key"]
+        if (!upgrade.equals("websocket", ignoreCase = true) ||
+            !connection.contains("upgrade", ignoreCase = true) ||
+            key.isNullOrBlank()
+        ) {
+            respond(output, "400 Bad Request", "text/plain; charset=utf-8", "Expected WebSocket upgrade".toByteArray())
+            return
+        }
+
+        val accept = MessageDigest.getInstance("SHA-1")
+            .digest((key + WS_GUID).toByteArray(Charsets.ISO_8859_1))
+        val acceptBase64 = android.util.Base64.encodeToString(accept, android.util.Base64.NO_WRAP)
+        val handshake = "HTTP/1.1 101 Switching Protocols\r\n" +
+            "Upgrade: websocket\r\n" +
+            "Connection: Upgrade\r\n" +
+            "Sec-WebSocket-Accept: $acceptBase64\r\n\r\n"
+        output.write(handshake.toByteArray(Charsets.ISO_8859_1))
+        output.flush()
+
+        val client = WsConnection(socket, input, output)
+        clients.add(client)
+        forceNextFrame = true
+        bridge.onClientConnected()
+        bridge.setControlActive(true)
+        client.start()
+    }
+
+    // ── Frame pump ───────────────────────────────────────────────────────
+
+    private fun pumpLoop() {
+        var lastGeneration: Long? = null
+        var lastHash = 0
+        var lastCaptureAtNs = 0L
+        var lastSignature = ""
+
+        while (isRunning) {
+            try {
+                if (clients.isEmpty()) {
+                    lastGeneration = null
+                    lastHash = 0
+                    lastSignature = ""
+                    Thread.sleep(250)
+                    continue
+                }
+
+                val info = bridge.displayInfo()
+                val signature = "${info.displayId}/${info.width}x${info.height}/${info.agentState}/${info.displayState}/${info.maxFps}"
+                if (signature != lastSignature) {
+                    lastSignature = signature
+                    for (client in clients) client.sendState()
+                }
+
+                if (info.displayId < 0 || info.width <= 0 || info.height <= 0) {
+                    Thread.sleep(300)
+                    continue
+                }
+
+                val generation = bridge.currentFrameGeneration()
+                val hasLocalReader = generation != null
+                val minIntervalNs = frameIntervalNs(requestedFps, hasLocalReader, info.maxFps)
+                // Monotonic clock that also works off-device (unit tests).
+                val nowNs = System.nanoTime()
+                val elapsedNs = nowNs - lastCaptureAtNs
+                if (lastCaptureAtNs != 0L && elapsedNs < minIntervalNs) {
+                    val remainingMs = ((minIntervalNs - elapsedNs) / 1_000_000L).coerceIn(1L, 15L)
+                    Thread.sleep(remainingMs)
+                    continue
+                }
+
+                val force = forceNextFrame
+                if (hasLocalReader && !force && generation == lastGeneration) {
+                    val idleSleepMs = (minIntervalNs / 2_000_000L).coerceIn(2L, 30L)
+                    Thread.sleep(idleSleepMs)
+                    continue
+                }
+
+                lastCaptureAtNs = nowNs
+                val frame = bridge.captureFrame(TARGET_WIDTH, JPEG_QUALITY)
+                if (frame == null) {
+                    Thread.sleep(100)
+                    continue
+                }
+                lastGeneration = frame.generation ?: generation
+
+                val hash = crc32(frame.jpeg)
+                if (force || hash != lastHash) {
+                    lastHash = hash
+                    for (client in clients) client.enqueueFrame(frame.jpeg)
+                }
+                forceNextFrame = false
+            } catch (_: InterruptedException) {
+                break
+            } catch (e: Exception) {
+                Log.w(TAG, "Frame pump error: ${e.message}")
+                try {
+                    Thread.sleep(250)
+                } catch (_: InterruptedException) {
+                    break
+                }
+            }
+        }
+    }
+
+    private fun normalizeFps(raw: Int): Int = when (raw) {
+        15, 30, 60, 120 -> raw
+        else -> 0
+    }
+
+    private fun effectiveFps(requested: Int, maxFps: Int): Int {
+        val normalized = normalizeFps(requested)
+        return if (normalized == 120 && maxFps < 120) 60 else normalized
+    }
+
+    private fun frameIntervalNs(requested: Int, hasLocalReader: Boolean, maxFps: Int): Long {
+        val effective = effectiveFps(requested, maxFps)
+        return if (effective > 0) {
+            1_000_000_000L / effective
+        } else if (hasLocalReader) {
+            33_333_333L
+        } else {
+            220_000_000L
+        }
+    }
+
+    private fun crc32(bytes: ByteArray): Int {
+        val crc = CRC32()
+        crc.update(bytes)
+        return crc.value.toInt()
+    }
+
+    // ── HTTP helpers ─────────────────────────────────────────────────────
+
+    private data class HttpRequest(
+        val method: String,
+        val target: String,
+        val headers: Map<String, String>,
+    )
+
+    private fun readRequest(input: BufferedInputStream): HttpRequest? {
+        val requestLine = readLine(input) ?: return null
+        val parts = requestLine.split(' ', limit = 3)
+        if (parts.size < 2) return null
+
+        val headers = HashMap<String, String>()
+        var total = requestLine.length
+        while (true) {
+            val line = readLine(input) ?: return null
+            total += line.length
+            if (total > MAX_HEADER_BYTES) return null
+            if (line.isEmpty()) break
+            val colon = line.indexOf(':')
+            if (colon > 0) {
+                headers[line.substring(0, colon).trim().lowercase()] = line.substring(colon + 1).trim()
+            }
+        }
+        return HttpRequest(parts[0].uppercase(), parts[1], headers)
+    }
+
+    /** Read one CRLF-terminated line without buffering past the line. */
+    private fun readLine(input: InputStream): String? {
+        val buffer = ByteArrayOutputStream()
+        var previous = -1
+        var count = 0
+        while (true) {
+            val b = input.read()
+            if (b == -1) {
+                return if (buffer.size() == 0) null else buffer.toString("ISO-8859-1")
+            }
+            count++
+            if (count > MAX_HEADER_BYTES) return null
+            if (b == '\n'.code && previous == '\r'.code) {
+                val bytes = buffer.toByteArray()
+                return String(bytes, 0, (bytes.size - 1).coerceAtLeast(0), Charsets.ISO_8859_1)
+            }
+            buffer.write(b)
+            previous = b
+        }
+    }
+
+    private fun loadAppIconPng(): ByteArray {
+        val iconRes = when (AppIconManager.selected(context)) {
+            1 -> R.mipmap.ic_launcher_v1
+            2 -> R.mipmap.ic_launcher_v2
+            3 -> R.mipmap.ic_launcher_v3
+            4 -> R.mipmap.ic_launcher_v4
+            5 -> R.mipmap.ic_launcher_v5
+            6 -> R.mipmap.ic_launcher_v6
+            7 -> R.mipmap.ic_launcher_v7
+            else -> R.mipmap.ic_launcher_v8
+        }
+        return try {
+            val drawable = ContextCompat.getDrawable(context, iconRes) ?: return ByteArray(0)
+            val size = 128
+            val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            drawable.setBounds(0, 0, size, size)
+            drawable.draw(canvas)
+            val out = ByteArrayOutputStream()
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+            bitmap.recycle()
+            out.toByteArray()
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to load app icon for favicon: ${e.message}")
+            ByteArray(0)
+        }
+    }
+
+    private fun respond(
+        output: OutputStream,
+        status: String,
+        contentType: String,
+        body: ByteArray,
+        extraHeaders: String = "",
+    ) {
+        val head = "HTTP/1.1 $status\r\n" +
+            "Content-Type: $contentType\r\n" +
+            "Content-Length: ${body.size}\r\n" +
+            "Cache-Control: no-store\r\n" +
+            "X-Content-Type-Options: nosniff\r\n" +
+            "Connection: close\r\n" +
+            extraHeaders +
+            "\r\n"
+        try {
+            output.write(head.toByteArray(Charsets.ISO_8859_1))
+            output.write(body)
+            output.flush()
+        } catch (_: Exception) {
+            // Client went away.
+        }
+    }
+
+    private fun tokenMatches(candidate: String?): Boolean {
+        if (candidate.isNullOrEmpty()) return false
+        return MessageDigest.isEqual(
+            token.toByteArray(Charsets.UTF_8),
+            candidate.toByteArray(Charsets.UTF_8)
+        )
+    }
+
+    private fun queryParam(target: String, name: String): String? {
+        val query = target.substringAfter('?', "")
+        if (query.isEmpty()) return null
+        for (pair in query.split('&')) {
+            val separator = pair.indexOf('=')
+            val key = if (separator >= 0) pair.substring(0, separator) else pair
+            if (key != name) continue
+            val raw = if (separator >= 0) pair.substring(separator + 1) else ""
+            return try {
+                URLDecoder.decode(raw, "UTF-8")
+            } catch (_: Exception) {
+                raw
+            }
+        }
+        return null
+    }
+
+    // ── WebSocket connection ─────────────────────────────────────────────
+
+    private inner class WsConnection(
+        private val socket: Socket,
+        private val input: BufferedInputStream,
+        private val output: BufferedOutputStream,
+    ) {
+        private val writeLock = Any()
+        private val frameQueue = ArrayBlockingQueue<ByteArray>(2)
+        private var writerThread: Thread? = null
+
+        @Volatile
+        private var open = true
+        @Volatile
+        private var control = true
+
+        private var pointerDown = false
+        private var downTime = 0L
+        private var lastX = 0f
+        private var lastY = 0f
+
+        private var fragmentOpcode = -1
+        private val fragmentBuffer = ByteArrayOutputStream()
+
+        fun start() {
+            writerThread = thread(name = "WebRemoteWriter", isDaemon = true) { writerLoop() }
+            try {
+                readLoop()
+            } catch (e: Exception) {
+                if (open) Log.d(TAG, "WebSocket read ended: ${e.message}")
+            } finally {
+                close()
+            }
+        }
+
+        fun enqueueFrame(bytes: ByteArray) {
+            if (!open) return
+            if (!frameQueue.offer(bytes)) {
+                frameQueue.poll()
+                frameQueue.offer(bytes)
+            }
+        }
+
+        fun sendState() {
+            if (!open) return
+            val info = bridge.displayInfo()
+            val effective = effectiveFps(requestedFps, info.maxFps)
+            sendJson(
+                JSONObject()
+                    .put("t", "state")
+                    .put("displayId", info.displayId)
+                    .put("width", info.width)
+                    .put("height", info.height)
+                    .put("agent", info.agentState)
+                    .put("displayState", info.displayState)
+                    .put("control", control)
+                    .put("maxFps", info.maxFps)
+                    .put("fps", effective)
+            )
+        }
+
+        fun sendFps(fps: Int) {
+            if (!open) return
+            sendJson(JSONObject().put("t", "fps").put("fps", fps))
+        }
+
+        fun sendDisplayDestroyed() {
+            if (!open) return
+            sendJson(JSONObject().put("t", "display_destroyed"))
+        }
+
+        fun releaseControlIfActive() {
+            if (control) setControl(false)
+        }
+
+        fun close() {
+            if (!open) return
+            open = false
+            val wasControl = control
+            control = false
+            pointerDown = false
+            if (wasControl) {
+                runCatching { bridge.setControlActive(false) }
+            }
+            clients.remove(this)
+            runCatching { socket.close() }
+        }
+
+        // ── writer ──────────────────────────────────────────────────────
+
+        private fun writerLoop() {
+            while (open) {
+                val bytes = try {
+                    frameQueue.poll(500, TimeUnit.MILLISECONDS)
+                } catch (_: InterruptedException) {
+                    break
+                } ?: continue
+                if (!writeFrame(OP_BINARY, bytes)) break
+            }
+        }
+
+        private fun sendJson(obj: JSONObject) {
+            writeFrame(OP_TEXT, obj.toString().toByteArray(Charsets.UTF_8))
+        }
+
+        private fun writeFrame(opcode: Int, payload: ByteArray): Boolean {
+            synchronized(writeLock) {
+                if (!open) return false
+                return try {
+                    output.write(frameHeader(opcode, payload.size))
+                    output.write(payload)
+                    output.flush()
+                    true
+                } catch (e: Exception) {
+                    close()
+                    false
+                }
+            }
+        }
+
+        private fun frameHeader(opcode: Int, length: Int): ByteArray {
+            val first = (0x80 or opcode).toByte()
+            return when {
+                length < 126 -> byteArrayOf(first, length.toByte())
+                length <= 0xFFFF -> byteArrayOf(
+                    first, 126.toByte(),
+                    (length ushr 8).toByte(), length.toByte()
+                )
+                else -> {
+                    val header = ByteArray(10)
+                    header[0] = first
+                    header[1] = 127.toByte()
+                    val value = length.toLong()
+                    for (i in 0 until 8) {
+                        header[2 + i] = ((value ushr (56 - 8 * i)) and 0xFF).toByte()
+                    }
+                    header
+                }
+            }
+        }
+
+        // ── reader ──────────────────────────────────────────────────────
+
+        private fun readLoop() {
+            socket.soTimeout = 0
+            while (open) {
+                val frame = readFrame() ?: break
+                when (frame.opcode) {
+                    OP_CLOSE -> {
+                        writeFrame(OP_CLOSE, ByteArray(0))
+                        break
+                    }
+                    OP_PING -> writeFrame(OP_PONG, frame.payload)
+                    OP_PONG -> Unit
+                    OP_TEXT, OP_BINARY -> {
+                        if (frame.fin) {
+                            dispatch(frame.opcode, frame.payload)
+                        } else {
+                            fragmentOpcode = frame.opcode
+                            fragmentBuffer.reset()
+                            fragmentBuffer.write(frame.payload)
+                        }
+                    }
+                    OP_CONTINUATION -> {
+                        if (fragmentOpcode == -1) continue
+                        if (fragmentBuffer.size() + frame.payload.size > MAX_MESSAGE_BYTES) break
+                        fragmentBuffer.write(frame.payload)
+                        if (frame.fin) {
+                            val payload = fragmentBuffer.toByteArray()
+                            val opcode = fragmentOpcode
+                            fragmentOpcode = -1
+                            fragmentBuffer.reset()
+                            dispatch(opcode, payload)
+                        }
+                    }
+                }
+            }
+        }
+
+        private fun dispatch(opcode: Int, payload: ByteArray) {
+            if (opcode == OP_TEXT) {
+                handleMessage(String(payload, Charsets.UTF_8))
+            }
+        }
+
+        private fun readFrame(): WsFrame? {
+            val first = input.read()
+            if (first == -1) return null
+            val second = input.read()
+            if (second == -1) return null
+
+            val fin = (first and 0x80) != 0
+            val opcode = first and 0x0F
+            val masked = (second and 0x80) != 0
+            var length = (second and 0x7F).toLong()
+            if (length == 126L) {
+                length = readUnsigned(2)
+            } else if (length == 127L) {
+                length = readUnsigned(8)
+            }
+            if (length < 0 || length > MAX_MESSAGE_BYTES) {
+                throw IOException("WebSocket frame too large: $length")
+            }
+            if (!masked) {
+                throw IOException("Client WebSocket frame is not masked")
+            }
+
+            val mask = ByteArray(4)
+            readFully(mask)
+
+            val payload = ByteArray(length.toInt())
+            readFully(payload)
+            for (i in payload.indices) {
+                payload[i] = (payload[i].toInt() xor mask[i % 4].toInt()).toByte()
+            }
+            return WsFrame(fin, opcode, payload)
+        }
+
+        private fun readUnsigned(bytes: Int): Long {
+            var value = 0L
+            repeat(bytes) {
+                val b = input.read()
+                if (b == -1) throw EOFException()
+                value = (value shl 8) or b.toLong()
+            }
+            return value
+        }
+
+        private fun readFully(target: ByteArray) {
+            var offset = 0
+            while (offset < target.size) {
+                val read = input.read(target, offset, target.size - offset)
+                if (read == -1) throw EOFException()
+                offset += read
+            }
+        }
+
+        // ── messages ────────────────────────────────────────────────────
+
+        private fun handleMessage(text: String) {
+            val message = try {
+                JSONObject(text)
+            } catch (_: Exception) {
+                return
+            }
+            when (message.optString("t")) {
+                "hello" -> {
+                    if (message.has("fps")) {
+                        applyFps(message.opt("fps"))
+                    }
+                    forceNextFrame = true
+                    sendState()
+                }
+                "fps" -> {
+                    val applied = applyFps(message.opt("fps"))
+                    for (client in clients) client.sendFps(applied)
+                }
+                "control" -> setControl(message.optBoolean("enabled", false))
+                "destroy_display" -> {
+                    val error = bridge.destroyVirtualDisplay()
+                    if (error != null) {
+                        sendJson(JSONObject().put("t", "error").put("message", error))
+                    } else {
+                        for (client in clients) {
+                            client.releaseControlIfActive()
+                            client.sendDisplayDestroyed()
+                            client.sendState()
+                        }
+                    }
+                }
+                "create_display" -> {
+                    bridge.createVirtualDisplay()
+                    forceNextFrame = true
+                    sendState()
+                }
+                "touch" -> handleTouch(message)
+                "key" -> {
+                    if (!control) return
+                    val key = message.optString("key")
+                    if (key.isNotEmpty()) bridge.injectKey(key)
+                }
+                "text" -> {
+                    if (!control) return
+                    val value = message.optString("text")
+                    if (value.isNotEmpty()) {
+                        scope.launch { bridge.injectText(value) }
+                    }
+                }
+                "show_ime" -> {
+                    if (!control) return
+                    scope.launch {
+                        val (shown, statusMsg) = bridge.showSystemKeyboard()
+                        sendJson(
+                            JSONObject()
+                                .put("t", "ime")
+                                .put("shown", shown)
+                                .put("message", statusMsg)
+                        )
+                    }
+                }
+                "ping" -> sendJson(JSONObject().put("t", "pong"))
+            }
+        }
+
+        private fun applyFps(raw: Any?): Int {
+            val parsed = when (raw) {
+                is Number -> raw.toInt()
+                is String -> if (raw.equals("auto", ignoreCase = true)) 0 else raw.toIntOrNull() ?: 0
+                else -> 0
+            }
+            val effective = effectiveFps(parsed, bridge.displayInfo().maxFps)
+            requestedFps = effective
+            return effective
+        }
+
+        private fun setControl(enabled: Boolean) {
+            if (enabled == control) return
+            control = enabled
+            if (!enabled && pointerDown) {
+                bridge.injectTouch(MotionEvent.ACTION_UP, lastX, lastY, downTime)
+                pointerDown = false
+            }
+            bridge.setControlActive(enabled)
+            sendJson(JSONObject().put("t", "control").put("enabled", enabled))
+            sendState()
+        }
+
+        private fun handleTouch(message: JSONObject) {
+            if (!control) return
+            val info = bridge.displayInfo()
+            if (info.displayId < 0 || info.width <= 0 || info.height <= 0) return
+
+            val nx = message.optDouble("x", 0.0).toFloat().coerceIn(0f, 1f)
+            val ny = message.optDouble("y", 0.0).toFloat().coerceIn(0f, 1f)
+            val x = nx * (info.width - 1)
+            val y = ny * (info.height - 1)
+
+            val action = when (message.optString("a")) {
+                "down" -> {
+                    downTime = SystemClock.uptimeMillis()
+                    pointerDown = true
+                    lastX = x
+                    lastY = y
+                    MotionEvent.ACTION_DOWN
+                }
+                "move" -> {
+                    lastX = x
+                    lastY = y
+                    MotionEvent.ACTION_MOVE
+                }
+                "up" -> {
+                    lastX = x
+                    lastY = y
+                    pointerDown = false
+                    MotionEvent.ACTION_UP
+                }
+                "cancel" -> {
+                    pointerDown = false
+                    MotionEvent.ACTION_CANCEL
+                }
+                else -> return
+            }
+            bridge.injectTouch(action, x, y, downTime)
+        }
+    }
+
+    private data class WsFrame(
+        val fin: Boolean,
+        val opcode: Int,
+        val payload: ByteArray,
+    )
+}
