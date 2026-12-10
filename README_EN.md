@@ -55,12 +55,13 @@ Unlike closed commercial "AI phones", you see every line of code, choose any clo
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/agent_skills.png" width="28%" alt="Agent Hub - Skills" />
-  <img src="docs/screenshots/agent_mcp.png" width="28%" alt="Agent Hub - MCP" />
-  <img src="docs/screenshots/acp_console.png" width="28%" alt="Remote ACP Console" />
+  <img src="docs/screenshots/agent_skills.png" width="23%" alt="Agent Hub - Skills" />
+  <img src="docs/screenshots/agent_mcp.png" width="23%" alt="Agent Hub - MCP" />
+  <img src="docs/screenshots/acp_console.png" width="23%" alt="Remote ACP Console" />
+  <img src="docs/screenshots/web_remote.jpg" width="23%" alt="Web Remote Desktop (LAN & FRP)" />
 </p>
 <p align="center">
-  <sub><b>Left to right:</b> Agent Hub (Memory / Skills / MCP) · Local Browser MCP Server · Remote ACP Console</sub>
+  <sub><b>Left to right:</b> Agent Hub (Memory / Skills / MCP) · Local Browser MCP · Remote ACP Console · Web Remote Desktop (LAN &amp; FRP)</sub>
 </p>
 
 ---

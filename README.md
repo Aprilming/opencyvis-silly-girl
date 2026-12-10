@@ -55,12 +55,13 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/agent_skills.png" width="28%" alt="智能体中心 - 技能" />
-  <img src="docs/screenshots/agent_mcp.png" width="28%" alt="智能体中心 - MCP" />
-  <img src="docs/screenshots/acp_console.png" width="28%" alt="远程 ACP 控制台" />
+  <img src="docs/screenshots/agent_skills.png" width="23%" alt="智能体中心 - 技能" />
+  <img src="docs/screenshots/agent_mcp.png" width="23%" alt="智能体中心 - MCP" />
+  <img src="docs/screenshots/acp_console.png" width="23%" alt="远程 ACP 控制台" />
+  <img src="docs/screenshots/web_remote.jpg" width="23%" alt="Web 远程桌面（内网直连 / FRP）" />
 </p>
 <p align="center">
-  <sub><b>从左至右：</b>智能体中心（记忆 / 技能 / MCP） · 内置浏览器 MCP 服务 · 远程 ACP 控制台</sub>
+  <sub><b>从左至右：</b>智能体中心（记忆 / 技能 / MCP） · 内置浏览器 MCP · 远程 ACP 控制台 · Web 远程桌面（内网直连 / FRP）</sub>
 </p>
 
 ---
