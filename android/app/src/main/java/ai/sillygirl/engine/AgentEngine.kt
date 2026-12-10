@@ -234,6 +234,10 @@ class AgentEngine(
                 Sandbox.formatResult(result)
             },
             memoryProvider = memoryRepository?.let { repo -> { repo.getEnabled() } },
+            memoryActionRunner = { action ->
+                val result = executeMemoryAction(action)
+                result.ok to result.message
+            },
             sendRemoteImRunner = onSendRemoteIm,
             notifyUserRunner = onNotifyUser,
             webRemoteRunner = onWebRemoteControl,
@@ -1410,7 +1414,7 @@ class AgentEngine(
 
                 val memoryKey = resultData["memory_key"] as? String
                 val memoryValue = resultData["memory_value"] as? String
-                if (!memoryKey.isNullOrBlank() && !memoryValue.isNullOrBlank()) {
+                if (actionType != "memory" && !memoryKey.isNullOrBlank() && !memoryValue.isNullOrBlank()) {
                     val memoryCategory = resultData["memory_category"] as? String ?: ""
                     memoryRepository?.upsert(
                         key = memoryKey,
@@ -1446,6 +1450,29 @@ class AgentEngine(
                             totalMsRemember,
                             false,
                             debugInfo
+                        )
+                    )
+                    delay(200)
+                    continue
+                }
+
+                if (actionType == "memory") {
+                    val execStart = System.currentTimeMillis()
+                    val memResult = executeMemoryAction(resultData)
+                    val execMs = System.currentTimeMillis() - execStart
+                    val totalMsMem = System.currentTimeMillis() - stepStartTime
+                    recordToolInvocation("memory", memResult.ok, execMs)
+                    pendingActionFeedback = memResult.message
+                    _stepResults.emit(
+                        StepResult(
+                            step,
+                            "memory",
+                            thought,
+                            memResult.ok,
+                            memResult.message,
+                            totalMsMem,
+                            false,
+                            debugInfo,
                         )
                     )
                     delay(200)
@@ -2578,7 +2605,7 @@ class AgentEngine(
      */
     private fun isParallelSafeAction(action: Map<String, Any?>): Boolean {
         return when (action["action_type"] as? String) {
-            "shell", "note", "remember", "send_remote_im", "notify_user", "web_remote", "acp" -> true
+            "shell", "note", "remember", "memory", "send_remote_im", "notify_user", "web_remote", "acp" -> true
             "delegate" -> subAgentRunner != null &&
                 subAgentConfig.delegationEnabled &&
                 agentDepth < subAgentConfig.maxDepth
@@ -2634,6 +2661,7 @@ class AgentEngine(
                     "Remembered: $key"
                 }
             }
+            "memory" -> executeMemoryAction(action).message
             "delegate" -> {
                 val agentName = (action["agent_name"] as? String)
                     ?.trim()?.ifBlank { null } ?: "sub agent"
@@ -2746,6 +2774,16 @@ class AgentEngine(
             Log.e(TAG, "notify_user failed", e)
             "Failed to post local notification: ${e.message}"
         }
+    }
+
+    private suspend fun executeMemoryAction(action: Map<String, Any?>): MemoryToolResult {
+        val repo = memoryRepository
+            ?: return MemoryToolResult(false, "Long-term memory repository is not configured.")
+        val result = MemoryToolExecutor(repo).execute(action)
+        if (result.mutated) {
+            memoryDirty = true
+        }
+        return result
     }
 
     private suspend fun executeWebRemote(action: Map<String, Any?>): Pair<Boolean, String> {

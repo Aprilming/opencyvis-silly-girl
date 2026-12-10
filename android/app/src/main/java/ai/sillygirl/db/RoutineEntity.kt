@@ -10,7 +10,7 @@ data class RoutineEntity(
     val icon: String,           // emoji icon
     val instruction: String,    // instruction template to send to agent
     val description: String?,   // string resource key for description (optional)
-    val category: String,       // "builtin" or "custom"
+    val category: String,       // "builtin", "custom", "debug", or "system"
     val isPinned: Boolean,      // whether pinned for recommended slot
     val useCount: Int,          // usage count
     val lastUsedAt: Long?,      // last used timestamp
@@ -32,4 +32,25 @@ data class RoutineEntity(
     val geoLocationName: String? = null,
     val lastTriggeredAt: Long? = null,
     val nextTriggerAt: Long? = null
-)
+) {
+    /**
+     * Built-in system scheduled tasks cannot be edited or deleted by the user;
+     * they can only be toggled on or off.
+     */
+    val isSystemTask: Boolean
+        get() = category == CATEGORY_SYSTEM
+
+    companion object {
+        const val CATEGORY_BUILTIN = "builtin"
+        const val CATEGORY_CUSTOM = "custom"
+        const val CATEGORY_DEBUG = "debug"
+        const val CATEGORY_SYSTEM = "system"
+
+        const val SYSTEM_MEMORY_CLEANUP_NAME = "schedule_system_memory_cleanup"
+        const val SYSTEM_MEMORY_CLEANUP_ICON = "🧠"
+        const val SYSTEM_MEMORY_CLEANUP_INSTRUCTION = "schedule_system_memory_cleanup_instruction"
+        const val SYSTEM_MEMORY_CLEANUP_DESC = "schedule_system_memory_cleanup_desc"
+        const val SYSTEM_MEMORY_CLEANUP_HOUR = 3
+        const val SYSTEM_MEMORY_CLEANUP_MINUTE = 0
+    }
+}

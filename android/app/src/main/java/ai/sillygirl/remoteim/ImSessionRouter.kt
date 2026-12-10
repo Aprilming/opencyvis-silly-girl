@@ -100,11 +100,10 @@ class ImSessionRouter(
 
             cmd == "/new" -> {
                 if (agent.isBusy()) {
-                    manager.sendText(channel.channelId, msg.chatId, stringProvider.busy())
-                } else {
-                    agent.resetConversation(channel.channelId)
-                    manager.sendText(channel.channelId, msg.chatId, stringProvider.newSession())
+                    agent.stop()
                 }
+                agent.resetConversation(channel.channelId)
+                manager.sendText(channel.channelId, msg.chatId, stringProvider.newSession())
             }
 
             cmd == "/unpair" -> {

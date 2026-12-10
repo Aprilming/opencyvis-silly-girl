@@ -8,7 +8,11 @@ import ai.sillygirl.remoteim.ImPairingManager
 import ai.sillygirl.remoteim.RemoteImControlService
 import ai.sillygirl.config.ConfigRepository
 import ai.sillygirl.sandbox.Sandbox
+import ai.sillygirl.schedule.ScheduleManager
 import ai.sillygirl.soul.SoulStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class App : Application() {
 
@@ -47,6 +51,15 @@ class App : Application() {
                 RemoteImControlService.start(this)
             } catch (e: Exception) {
                 Log.w(TAG, "Failed to start RemoteImControlService in App.onCreate: ${e.message}")
+            }
+        }
+
+        // Ensure default system scheduled tasks exist and active alarms are registered
+        CoroutineScope(Dispatchers.IO).launch {
+            runCatching {
+                ScheduleManager.rescheduleAll(applicationContext)
+            }.onFailure { e ->
+                Log.w(TAG, "Failed to reschedule routines in App.onCreate: ${e.message}")
             }
         }
     }

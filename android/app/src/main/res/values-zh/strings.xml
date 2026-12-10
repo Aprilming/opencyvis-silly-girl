@@ -145,6 +145,7 @@
     <string name="tool_delegate">委派子代理</string>
     <string name="tool_note">记录笔记</string>
     <string name="tool_remember">写入记忆</string>
+    <string name="tool_memory">管理记忆</string>
     <string name="tool_save_routine">保存任务</string>
     <string name="tool_ask_user">询问用户</string>
     <string name="tool_handoff">请求用户操作</string>
@@ -656,6 +657,7 @@
     <string name="home_action_stop">停止</string>
     <string name="home_cd_history">历史记录</string>
     <string name="home_cd_memory">记忆</string>
+    <string name="home_cd_schedule">定时任务</string>
     <string name="home_cd_agent">智能体</string>
     <string name="home_cd_virtual_display">虚拟桌面</string>
     <string name="agent_hub_title">智能体</string>
@@ -999,6 +1001,10 @@
     <string name="schedule_import_title">选择例行任务</string>
     <string name="schedule_import_empty">暂无可导入的例行任务</string>
     <string name="schedule_weekly_days_required">请至少选择一天</string>
+    <string name="schedule_builtin_badge">内置</string>
+    <string name="schedule_system_memory_cleanup">自动整理记忆</string>
+    <string name="schedule_system_memory_cleanup_desc">自动删除重复记忆、合并相似条目并精简表述</string>
+    <string name="schedule_system_memory_cleanup_instruction">自动整理全部长期记忆：先列出所有记忆，删除重复条目，合并相似或相关条目，并精简表述使其简洁清晰；保留所有关键事实与用户明确偏好，不要编造或丢失重要信息。整理完成后简明汇报变更。</string>
 
     <!-- Overlay permission -->
     <string name="overlay_permission_title">悬浮窗权限</string>

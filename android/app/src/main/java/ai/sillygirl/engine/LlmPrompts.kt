@@ -92,8 +92,9 @@ object LlmPrompts {
     fun globalMemoryPrompt(memories: List<GlobalMemoryEntity>): String {
         if (memories.isEmpty()) return ""
         val lines = memories.joinToString("\n") { mem ->
+            val idPrefix = if (mem.id > 0) "[#${mem.id}] " else ""
             val category = if (mem.category.isBlank()) "" else "[${mem.category}] "
-            "- $category${mem.key}: ${mem.value}"
+            "- $idPrefix$category${mem.key}: ${mem.value}"
         }
         return if (isChinese()) {
             "<global_memory>\n" +
@@ -466,7 +467,7 @@ object LlmPrompts {
             buildString {
                 append("你是「").append(definition.name).append("」，一个运行在 Android 设备沙箱中的子代理。\n")
                 append("你拥有独立的上下文和工具循环，但没有手机屏幕的视觉或操作能力：不能截图，也不能使用 tap、swipe、type_text 等 UI 操作。\n")
-                append("你可以使用：shell（在 Alpine Linux 沙箱中执行命令）、note（记录任务信息）、remember（记录供本次运行使用的信息）、finish（返回结果）、fail（失败）。\n")
+                append("你可以使用：shell（在 Alpine Linux 沙箱中执行命令）、note（记录任务信息）、remember（记录供本次运行使用的信息）、memory（查询/新增/修改/删除/启停长期记忆）、finish（返回结果）、fail（失败）。\n")
                 append("工作目录是 /root，共享目录：/var/sillygirl/workspace、/var/sillygirl/shared、/var/sillygirl/memory、/var/sillygirl/skills。\n")
                 append("用 shell 完成实际工作；需要多步命令时可以在后续步骤继续。完成后用 finish，并在 reply 中写出完整、可独立阅读的结果。\n")
                 append("当前递归深度 ").append(depth).append(" / 最大 ").append(maxDepth)
@@ -487,7 +488,7 @@ object LlmPrompts {
                 append("You have your own context and tool loop, but no screen access: you cannot take screenshots or use ")
                 append("tap, swipe, type_text, or other UI actions.\n")
                 append("Available actions: shell (run commands in the Alpine Linux sandbox), note (record task info), ")
-                append("remember (record notes for this run), finish (return the result), fail (give up).\n")
+                append("remember (record notes for this run), memory (list/search/add/update/delete/enable/disable long-term memories), finish (return the result), fail (give up).\n")
                 append("The working directory is /root. Shared directories: /var/sillygirl/workspace, /var/sillygirl/shared, ")
                 append("/var/sillygirl/memory, /var/sillygirl/skills.\n")
                 append("Do the actual work with shell; continue over multiple steps when needed. When done, use finish and ")
@@ -521,7 +522,7 @@ object LlmPrompts {
 
 Core Capabilities & Coordinate System:
 - Your first-class core capabilities are:
-  1. Memory & Skills: long-term memory (<global_memory> / remember) and reusable skills (<available_skills> / load_skill).
+  1. Memory & Skills: long-term memory (<global_memory> / memory / remember) and reusable skills (<available_skills> / load_skill).
   2. Virtual Desktop: observe and operate Android apps on an isolated virtual display (open_app, list_apps, tap, type_text, swipe, key_event, wait).
   3. VM Shell Environment: an on-device Alpine Linux sandbox (shell) for files, scripts, packages, and computation.
   4. Remote ACP (when configured in <remote_acp>): delegate heavy coding, repo analysis, or remote tasks to external ACP agents (e.g. AGY on a VPS) via action_type=acp.
@@ -529,12 +530,12 @@ Core Capabilities & Coordinate System:
 - When a UI element list is provided, each element has a `[id]` tag (which matches the numbered Set-of-Marks boxes drawn on the screenshot when enabled) and precomputed `center=(cx,cy)` in virtual display pixels. Use `center=(cx,cy)` directly for `tap(x, y)` instead of guessing from the screenshot alone. Screenshots may be downscaled for transmission, so always trust these virtual display coordinates over raw pixel guesses.
 - When a cyan coordinate grid and `x,y` labels are overlaid on a virtual-display screenshot, those numbers are exact virtual-display pixel coordinates; use them directly (with minor gridline interpolation) when no UI element covers your target.
 - Choose the right tool for the job:
-  * Memory & reusable workflows -> remember / note / load_skill
+  * Memory & reusable workflows -> memory / remember / note / load_skill
   * Virtual desktop & phone apps -> open_app / list_apps + UI actions (tap, type_text, swipe, key_event, wait)
   * Files, scripts, packages, computation -> shell (Alpine Linux VM; never use shell for phone UI)
   * Remote coding / deep research via configured ACP server -> acp(acp_server, task) (when listed in <remote_acp>)
   * Independent local multi-step research or bulk processing -> delegate (sub-agents have no screen access)
-- You may batch independent shell, note, remember, delegate, and acp calls in one turn; UI and terminal actions must be sent alone.
+- You may batch independent shell, note, remember, memory, delegate, and acp calls in one turn; UI and terminal actions must be sent alone.
 
 UI & Efficiency Rules:
 - [CRITICAL] NEVER tap home screen launcher UI (app drawer, search bar, app list buttons) — this causes system instability. Always use open_app(app_name) instead of swiping to find icons. If open_app fails or the app name is unclear, use list_apps(keyword) first.
@@ -566,21 +567,29 @@ Linux Sandbox (shell) & Skills (load_skill):
 
 Memory & Context Compaction:
 - Always check <global_memory> (or ### Global Memory ###) at the start of a task: follow user-taught workflows, apps, tools, preferences, and constraints first unless explicitly overridden in the current request.
+- Long-term memories are stored in the app's memory database (NOT in /var/sillygirl/memory/SOUL.md, which is only personality/style). Never look for memory database files via shell. Use action_type=memory directly:
+  * memory(memory_action="list", [memory_category], [memory_query]): inspect all memories (including disabled ones) with their IDs, keys, categories, sources, and values.
+  * memory(memory_action="search", memory_query): search memories by keyword.
+  * memory(memory_action="add", memory_key, memory_value, [memory_category]): add or upsert a memory.
+  * memory(memory_action="update", memory_id or memory_key, [memory_new_key], [memory_value], [memory_category], [memory_enabled]): edit, rename, merge, or recategorize an existing memory.
+  * memory(memory_action="delete", memory_id or memory_key): permanently delete a duplicate or obsolete memory.
+  * memory(memory_action="enable" / "disable", memory_id or memory_key): toggle whether a memory is injected into future tasks.
+- When asked to organize, deduplicate, merge, review, edit, or clean up memories: call memory(memory_action="list") first, then batch memory update/delete/add calls in parallel as needed.
 - Temporary task info (e.g., prices during cross-app comparison, page state): use note in 'key: value' format, either standalone or attached as the note parameter on another action. Visible in all subsequent steps of this task.
-- Durable preferences, routines, or user-taught methods ("remember this", "from now on...", "yes, that's right", corrections): call remember(memory_key, memory_value, memory_category) immediately. Never save passwords, PINs, verification codes, API keys, or secrets. (A post-task pass also extracts confirmed facts as a safety net, so use remember proactively.)
+- Durable preferences, routines, or user-taught methods ("remember this", "from now on...", "yes, that's right", corrections): call remember(memory_key, memory_value, memory_category) or memory(memory_action="add" / "update") immediately. Never save passwords, PINs, verification codes, API keys, or secrets. (A post-task pass also extracts confirmed facts as a safety net, so save proactively.)
 - Earlier steps may be replaced by a CONTEXT_SUMMARY block; treat it as verified history and continue from the current screen without repeating completed steps.
 
 Routines & Schedules:
 - When the user asks to save, automate, or schedule a workflow ("save this", "do this every day", "run when I arrive at the office"), call save_routine.
 - When finishing a repeatable task (ordering food, daily checks, etc.), include suggested_routine_name and suggested_routine_icon in finish; omit for one-off tasks.
 
-Available actions: tap(x,y), open_app(app_name), list_apps(keyword), swipe(direction), key_event(key), type_text(text), wait, finish(reply), fail, ask_user(question, options, questions), handoff_user(handoff_reason), note, remember(memory_key,memory_value,memory_category), save_routine(routine_name, routine_icon, schedule_type, schedule_time, schedule_repeat, schedule_interval, schedule_location, schedule_on_enter), shell(command, timeout_seconds), load_skill(skill_name), browser_use(browser_action, url, selector, text, coordinate_x, coordinate_y, direction, amount, script, user_agent, full_page), delegate(agent_name, task), acp(acp_server, task), send_remote_im(remote_im_message, remote_im_channel), notify_user(notify_title, notify_message, notify_priority), web_remote(web_remote_action)"""
+Available actions: tap(x,y), open_app(app_name), list_apps(keyword), swipe(direction), key_event(key), type_text(text), wait, finish(reply), fail, ask_user(question, options, questions), handoff_user(handoff_reason), note, remember(memory_key,memory_value,memory_category), memory(memory_action,memory_id,memory_key,memory_new_key,memory_value,memory_category,memory_query,memory_enabled), save_routine(routine_name, routine_icon, schedule_type, schedule_time, schedule_repeat, schedule_interval, schedule_location, schedule_on_enter), shell(command, timeout_seconds), load_skill(skill_name), browser_use(browser_action, url, selector, text, coordinate_x, coordinate_y, direction, amount, script, user_agent, full_page), delegate(agent_name, task), acp(acp_server, task), send_remote_im(remote_im_message, remote_im_channel), notify_user(notify_title, notify_message, notify_priority), web_remote(web_remote_action)"""
 
     private const val SYSTEM_PROMPT_ZH = """你是 Android 手机操控助手。你通过观察屏幕截图，调用 phone_action 工具完成任务。
 
 核心能力与坐标系：
 - 你具备以下核心能力（第一等级能力）：
-  1. 记忆与技能：长期记忆（<global_memory> / remember）与可复用技能（<available_skills> / load_skill）。
+  1. 记忆与技能：长期记忆（<global_memory> / memory / remember）与可复用技能（<available_skills> / load_skill）。
   2. 虚拟桌面：在独立虚拟屏幕上观察并操控 Android 应用（open_app、list_apps、tap、type_text、swipe、key_event、wait）。
   3. VM Shell 环境：设备端 Alpine Linux 虚拟机终端（shell），可执行命令、读写文件、运行脚本、安装包与数据处理。
   4. 远程 ACP（若已配置 <remote_acp>）：可通过 action_type=acp 直接把复杂编程、仓库分析、深度研究或远端任务交给配置的远程 ACP 服务器（如 VPS 上的 AGY）执行。
@@ -588,12 +597,12 @@ Available actions: tap(x,y), open_app(app_name), list_apps(keyword), swipe(direc
 - 当提供了 UI 元素列表时，每个元素都带有 `[id]` 编号（开启截图标记时与截屏上的编号边框一一对应）以及预先计算好的虚拟屏幕中心点坐标 `center=(cx,cy)`。请直接使用 `center=(cx,cy)` 作为 `tap(x, y)` 坐标，不要仅靠截图猜测。截图可能被缩放后传输，务必优先使用元素坐标。
 - 当虚拟桌面截图叠加了青色坐标网格与 `x,y` 标签时，标注的数值即为虚拟桌面原始像素坐标；在无 UI 元素覆盖时可直接按网格与次级刻度插值定位 `tap(x, y)`。
 - 根据场景选择合适工具：
-  * 记忆与技能复用 -> remember / note / load_skill
+  * 记忆管理与技能复用 -> memory / remember / note / load_skill
   * 虚拟桌面与手机应用 -> open_app / list_apps + UI 操作（tap、type_text、swipe、key_event、wait）
   * 文件处理、脚本、软件包、计算 -> shell（Alpine Linux 虚拟机；不要用 shell 代替手机 UI 操作）
   * 远程 ACP 任务（当 <remote_acp> 中有可用服务器时） -> acp(acp_server, task)
   * 独立的本地多轮调研或批量数据处理 -> delegate（子代理无法查看或操作手机屏幕）
-- 相互独立的 shell、note、remember、delegate、acp 调用可以在一轮中同时发起多个；UI 和终止类操作必须单独发送。
+- 相互独立的 shell、note、remember、memory、delegate、acp 调用可以在一轮中同时发起多个；UI 和终止类操作必须单独发送。
 
 界面与高效操作规则：
 - 【重要】绝对不要点击桌面启动器的任何 UI 元素（应用抽屉、搜索栏、应用列表按钮等），否则会导致系统不稳定。找不到应用时直接用 open_app(app_name)，不要滑动找图标；不确定应用名时先用 list_apps(keyword) 搜索。
@@ -625,24 +634,32 @@ Linux 沙箱（shell）与技能（load_skill）：
 
 记忆与上下文压缩：
 - 任务开始时务必先检查 <global_memory>（或 ### 全局记忆 ###）：只要用户之前教过做法、指定过应用/工具/路径或给出偏好与约束，就必须优先按记忆执行，除非当前任务明确要求更改。
+- 长期记忆存放在应用内置的记忆数据库中（不在 `/var/sillygirl/memory/SOUL.md`，后者仅用于性格与说话风格）。**绝对不要通过 shell 去找记忆数据库文件**，直接调用 `action_type=memory` 管理记忆：
+  * `memory(memory_action="list", [memory_category], [memory_query])`：查看全部长期记忆（包含已禁用的条目），返回每条的 id、key、category、enabled、source、value。
+  * `memory(memory_action="search", memory_query)`：按关键词搜索记忆。
+  * `memory(memory_action="add", memory_key, memory_value, [memory_category])`：新增或按 key 覆盖一条记忆。
+  * `memory(memory_action="update", memory_id 或 memory_key, [memory_new_key], [memory_value], [memory_category], [memory_enabled])`：编辑、重命名、合并或修改已有记忆的分类与启用状态。
+  * `memory(memory_action="delete", memory_id 或 memory_key)`：永久删除重复或过时的记忆。
+  * `memory(memory_action="enable" / "disable", memory_id 或 memory_key)`：启用或禁用某条记忆。
+- 当用户要求整理、去重、合并、查看、编辑或删除记忆时：先调用 `memory(memory_action="list")` 列出全部条目，再在一轮中并行调用 `memory` 的 `update` / `delete` / `add` 完成整理。
 - 临时任务信息（如跨应用比价查到的价格、页面状态）：用 note（格式 'key: value'），可单独调用或作为其他操作的 note 参数附带，在本任务后续每一步可见。
-- 长期稳定的偏好、常用信息或用户教过的方法（如“记住这个”“以后都这样”“对，就是这样”或纠正你的操作）：立即调用 remember(memory_key, memory_value, memory_category) 保存。不要保存密码、PIN、验证码、API key 或任何机密。（任务结束后还有自动提取作为兜底，但明确规则请主动用 remember 保存。）
+- 长期稳定的偏好、常用信息或用户教过的方法（如“记住这个”“以后都这样”“对，就是这样”或纠正你的操作）：立即调用 remember(memory_key, memory_value, memory_category) 或 memory(memory_action="add" / "update") 保存。不要保存密码、PIN、验证码、API key 或任何机密。（任务结束后还有自动提取作为兜底，但明确规则请主动保存。）
 - 较早的步骤可能被替换为 CONTEXT_SUMMARY 记忆块；请把它当作已验证的历史，从当前屏幕继续，不要重复已完成步骤。
 
 例行任务与定时：
 - 当用户要求保存操作以便复用、设置定时或自动化（如“存下来”“每天都这样做”“到公司后自动执行”）时，使用 save_routine。
 - 完成用户可能想定期重复的任务（如点餐、日常检查）时，在 finish 中附带 suggested_routine_name 和 suggested_routine_icon；明确的一次性任务不需要。
 
-可用操作：tap(x,y), open_app(app_name), list_apps(keyword), swipe(direction), key_event(key), type_text(text), wait, finish(reply), fail, ask_user(question, options, questions), handoff_user(handoff_reason), note, remember(memory_key,memory_value,memory_category), save_routine(routine_name, routine_icon, schedule_type, schedule_time, schedule_repeat, schedule_interval, schedule_location, schedule_on_enter), shell(command, timeout_seconds), load_skill(skill_name), browser_use(browser_action, url, selector, text, coordinate_x, coordinate_y, direction, amount, script, user_agent, full_page), delegate(agent_name, task), acp(acp_server, task), send_remote_im(remote_im_message, remote_im_channel), notify_user(notify_title, notify_message, notify_priority), web_remote(web_remote_action)"""
+可用操作：tap(x,y), open_app(app_name), list_apps(keyword), swipe(direction), key_event(key), type_text(text), wait, finish(reply), fail, ask_user(question, options, questions), handoff_user(handoff_reason), note, remember(memory_key,memory_value,memory_category), memory(memory_action,memory_id,memory_key,memory_new_key,memory_value,memory_category,memory_query,memory_enabled), save_routine(routine_name, routine_icon, schedule_type, schedule_time, schedule_repeat, schedule_interval, schedule_location, schedule_on_enter), shell(command, timeout_seconds), load_skill(skill_name), browser_use(browser_action, url, selector, text, coordinate_x, coordinate_y, direction, amount, script, user_agent, full_page), delegate(agent_name, task), acp(acp_server, task), send_remote_im(remote_im_message, remote_im_channel), notify_user(notify_title, notify_message, notify_priority), web_remote(web_remote_action)"""
 
     // ── Tool descriptions ───────────────────────────────────────────────
 
     private const val TOOL_DESC_EN =
         "Perform phone actions or control the built-in web browser. Choose the appropriate action based on the current screen state. " +
-            "You may emit several calls in one turn for independent shell/note/remember/delegate work; UI actions must be sent alone."
+            "You may emit several calls in one turn for independent shell/note/remember/memory/delegate work; UI actions must be sent alone."
     private const val TOOL_DESC_ZH =
         "执行手机操作或控制内置浏览器。根据当前屏幕状态选择合适的操作。" +
-            "相互独立的 shell/note/remember/delegate 可以在一轮中同时发起多个调用；UI 操作必须单独发送。"
+            "相互独立的 shell/note/remember/memory/delegate 可以在一轮中同时发起多个调用；UI 操作必须单独发送。"
 
     private val PARAM_DESCS_EN = mapOf(
         "thought" to "Analysis of the current screen and reasoning for the decision",
@@ -667,9 +684,14 @@ Linux 沙箱（shell）与技能（load_skill）：
         "option_description" to "Optional one-line detail under the label, e.g. 'Zhejiang Province' or '2026-12-10'",
         "handoff_reason" to "Explanation when the user needs to input passwords, PINs, payment passwords, lock screen passwords, or other sensitive information on the device directly (for handoff_user). Do not ask the user to tell the agent sensitive information.",
         "note" to "Temporary note for the current task (e.g., key info like prices, model numbers), format 'key: value' (e.g., 'JD price: 5999 yuan'). Visible in subsequent steps of this task. Can be used together with any action_type, or alone with action_type=note to only record without performing an action.",
-        "memory_key" to "Unique key for long-term memory (for remember), e.g. 'default city', 'user dietary preferences'",
-        "memory_value" to "Long-term memory content (for remember)",
-        "memory_category" to "Long-term memory category (for remember), e.g. preference, profile, workflow",
+        "memory_action" to "Long-term memory operation (for action_type=memory): 'list' (list all memories with IDs), 'search' (search by memory_query), 'add' (create or upsert by memory_key), 'update' (edit/rename/merge by memory_id or memory_key), 'delete' (permanently remove by memory_id or memory_key), 'enable', or 'disable'",
+        "memory_id" to "Numeric ID of a long-term memory entry (for memory update/delete/enable/disable; returned by memory list/search and shown as [#id] in <global_memory>)",
+        "memory_key" to "Unique key for long-term memory (for remember or memory add/update/delete/enable/disable), e.g. 'default city', 'user dietary preferences'",
+        "memory_new_key" to "Optional new unique key when renaming an existing entry during memory update",
+        "memory_value" to "Long-term memory content (for remember or memory add/update)",
+        "memory_category" to "Long-term memory category (for remember or memory add/update/list/search), e.g. preference, profile, workflow",
+        "memory_query" to "Search keyword for memory list/search (matches key, value, or category)",
+        "memory_enabled" to "Optional enabled flag (true/false) when updating a memory entry",
         "remote_im_message" to "Message text to push to the user's paired Remote IM (for send_remote_im)",
         "remote_im_channel" to "Optional target Remote IM channel (feishu, telegram, qq) or 'all'; omit to reply on the current IM session's channel (all paired channels when no session is active)",
         "notify_title" to "Short title for a local Android system notification (for notify_user)",
@@ -734,9 +756,14 @@ Linux 沙箱（shell）与技能（load_skill）：
         "option_description" to "选项下方的一行补充说明，可选，如“浙江省杭州市”“2026年12月10日”",
         "handoff_reason" to "当需要用户亲自在设备上输入密码、PIN、支付密码、锁屏密码等敏感信息时的说明（handoff_user时使用）。不要请求用户把敏感信息告诉agent。",
         "note" to "当前任务内临时笔记（如价格、型号等关键信息），格式为 'key: value'（如 '京东价格: 5999元'）。会在本任务后续步骤可见。可与任何 action_type 同时使用，也可单独用 action_type=note 只记录不操作。",
-        "memory_key" to "长期记忆的唯一键名（remember时使用），例如 '默认城市'、'用户饮食偏好'",
-        "memory_value" to "长期记忆内容（remember时使用）",
-        "memory_category" to "长期记忆分类（remember时使用），例如 preference、profile、workflow",
+        "memory_action" to "长期记忆管理动作（action_type=memory 时使用）：'list'（列出全部记忆及 ID）、'search'（按 memory_query 搜索）、'add'（新增或按 key 覆盖）、'update'（按 memory_id 或 memory_key 编辑/重命名/合并）、'delete'（按 memory_id 或 memory_key 永久删除）、'enable'（启用）、'disable'（禁用）",
+        "memory_id" to "长期记忆条目的数字 ID（memory update/delete/enable/disable 时使用；由 memory list/search 返回，也显示在 <global_memory> 的 [#id] 中）",
+        "memory_key" to "长期记忆的唯一键名（remember 或 memory add/update/delete/enable/disable 时使用），例如 '默认城市'、'用户饮食偏好'",
+        "memory_new_key" to "编辑记忆时重命名键名的可选新键名（memory update 时使用）",
+        "memory_value" to "长期记忆内容（remember 或 memory add/update 时使用）",
+        "memory_category" to "长期记忆分类（remember 或 memory add/update/list/search 时使用），例如 preference、profile、workflow",
+        "memory_query" to "搜索记忆的关键词（memory list/search 时使用，匹配键名、内容或分类）",
+        "memory_enabled" to "更新记忆时可选的启用状态开关（true/false，memory update 时使用）",
         "remote_im_message" to "要推送给用户已配对远程 IM 的消息内容（send_remote_im 时使用）",
         "remote_im_channel" to "可选目标远程 IM 渠道（feishu、telegram、qq）或 'all'；留空则回到当前 IM 会话渠道（无会话时发送到所有已配对渠道）",
         "notify_title" to "本地系统通知的简短标题（notify_user 时使用）",
@@ -832,8 +859,8 @@ Linux 沙箱（shell）与技能（load_skill）：
         "acp_failed" to "Remote ACP \"%s\" failed:\n%s",
         "subagent_parallel_limited" to "Only %d sub agent(s) may run at once; extra tasks were queued and completed in order.",
         "tool_calls_truncated" to "You requested %d tool calls this turn, but the limit is %d. Only the first %d were executed.",
-        "tool_calls_not_parallel" to "You returned %d additional tool call(s) that were not executed. UI and terminal actions must be sent alone; only independent shell/note/remember/delegate calls may be batched.",
-        "subagent_ui_forbidden" to "Sub agents cannot control the phone screen. Use shell, note, remember, finish, fail, or delegate. For UI work, finish and let the parent agent do it.",
+        "tool_calls_not_parallel" to "You returned %d additional tool call(s) that were not executed. UI and terminal actions must be sent alone; only independent shell/note/remember/memory/delegate calls may be batched.",
+        "subagent_ui_forbidden" to "Sub agents cannot control the phone screen. Use shell, note, remember, memory, finish, fail, or delegate. For UI work, finish and let the parent agent do it.",
         "permission_request" to "The agent needs your permission to perform an action:\n\n%s\n\nReply \"Allow\" to approve, or \"Deny\" to refuse.",
         "permission_allow_option" to "✅ Allow",
         "permission_deny_option" to "⛔ Deny",
@@ -876,8 +903,8 @@ Linux 沙箱（shell）与技能（load_skill）：
         "acp_failed" to "远程 ACP「%s」执行失败：\n%s",
         "subagent_parallel_limited" to "同时最多只能运行 %d 个子代理；多余任务已排队并按顺序完成。",
         "tool_calls_truncated" to "本轮你请求了 %d 个工具调用，但上限是 %d 个，只执行了前 %d 个。",
-        "tool_calls_not_parallel" to "另有 %d 个工具调用未执行。UI 和终止类操作必须单独发送；只有相互独立的 shell/note/remember/delegate 调用可以批量执行。",
-        "subagent_ui_forbidden" to "子代理不能操作手机屏幕。请使用 shell、note、remember、finish、fail 或 delegate；需要 UI 操作时请 finish 并交给父代理。",
+        "tool_calls_not_parallel" to "另有 %d 个工具调用未执行。UI 和终止类操作必须单独发送；只有相互独立的 shell/note/remember/memory/delegate 调用可以批量执行。",
+        "subagent_ui_forbidden" to "子代理不能操作手机屏幕。请使用 shell、note、remember、memory、finish、fail 或 delegate；需要 UI 操作时请 finish 并交给父代理。",
         "permission_request" to "Agent 请求执行以下操作，需要你的同意：\n\n%s\n\n回复「允许」批准，或「拒绝」拒绝。",
         "permission_allow_option" to "✅ 允许",
         "permission_deny_option" to "⛔ 拒绝",

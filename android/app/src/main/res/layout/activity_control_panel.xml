@@ -86,53 +86,64 @@
         </LinearLayout>
 
         <ImageButton
+            android:id="@+id/btn_schedule"
+            android:layout_width="40dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/home_cd_schedule"
+            android:padding="9dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_settings_calendar"
+            android:tint="@color/home_on_surface" />
+
+        <ImageButton
             android:id="@+id/btn_agent"
-            android:layout_width="44dp"
+            android:layout_width="40dp"
             android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/home_cd_agent"
-            android:padding="10dp"
+            android:padding="9dp"
             android:scaleType="centerInside"
             android:src="@drawable/ic_settings_sparkles"
             android:tint="@color/home_on_surface" />
 
         <ImageButton
-            android:id="@+id/btn_virtual_display"
-            android:layout_width="44dp"
-            android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/home_cd_virtual_display"
-            android:padding="10dp"
-            android:scaleType="centerInside"
-            android:src="@drawable/ic_desktop"
-            android:tint="@color/home_on_surface" />
-
-        <ImageButton
             android:id="@+id/btn_browser"
-            android:layout_width="44dp"
+            android:layout_width="40dp"
             android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/home_cd_browser"
-            android:padding="10dp"
+            android:padding="9dp"
             android:scaleType="centerInside"
             android:src="@drawable/ic_globe"
             android:tint="@color/home_on_surface"
             android:visibility="invisible" />
 
         <ImageButton
+            android:id="@+id/btn_virtual_display"
+            android:layout_width="40dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/home_cd_virtual_display"
+            android:padding="9dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_desktop"
+            android:tint="@color/home_on_surface" />
+
+        <ImageButton
             android:id="@+id/btn_sandbox"
-            android:layout_width="44dp"
+            android:layout_width="40dp"
             android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/home_cd_sandbox"
-            android:padding="10dp"
+            android:padding="9dp"
             android:scaleType="centerInside"
             android:src="@drawable/ic_home_terminal"
             android:tint="@color/home_on_surface" />
 
         <FrameLayout
             android:id="@+id/acp_entry_container"
-            android:layout_width="44dp"
+            android:layout_width="40dp"
             android:layout_height="48dp"
             android:visibility="gone">
 
@@ -142,7 +153,7 @@
                 android:layout_height="match_parent"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/home_cd_acp"
-                android:padding="10dp"
+                android:padding="9dp"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_home_acp"
                 android:tint="@color/home_on_surface" />
@@ -153,7 +164,7 @@
                 android:layout_height="10dp"
                 android:layout_gravity="top|end"
                 android:layout_marginTop="9dp"
-                android:layout_marginEnd="6dp"
+                android:layout_marginEnd="5dp"
                 android:background="@drawable/bg_acp_status_dot_offline"
                 android:clickable="false"
                 android:focusable="false" />
@@ -161,11 +172,11 @@
 
         <ImageButton
             android:id="@+id/btn_new_chat"
-            android:layout_width="44dp"
+            android:layout_width="40dp"
             android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/home_cd_new_chat"
-            android:padding="10dp"
+            android:padding="9dp"
             android:scaleType="centerInside"
             android:src="@drawable/ic_new_chat"
             android:tint="@color/home_on_surface" />
@@ -316,13 +327,14 @@
                 android:layout_width="0dp"
                 android:layout_height="48dp"
                 android:layout_weight="1"
-                android:layout_marginEnd="4dp"
-                android:text="@string/home_action_view"
+                android:layout_marginEnd="8dp"
+                android:text="@string/home_action_resume"
                 android:textSize="14sp"
                 android:textColor="@color/home_on_surface"
                 android:fontFamily="sans-serif-medium"
                 android:background="@drawable/bg_home_action"
-                android:textAllCaps="false" />
+                android:textAllCaps="false"
+                android:visibility="gone" />
 
             <Button
                 android:id="@+id/btn_stop"
@@ -330,7 +342,6 @@
                 android:layout_width="0dp"
                 android:layout_height="48dp"
                 android:layout_weight="1"
-                android:layout_marginStart="4dp"
                 android:text="@string/home_action_stop"
                 android:textSize="14sp"
                 android:textColor="@color/home_status_error"

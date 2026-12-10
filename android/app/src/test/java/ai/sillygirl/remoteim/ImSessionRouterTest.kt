@@ -81,15 +81,20 @@ class ImSessionRouterTest {
     }
 
     @Test
-    fun `new command is rejected while agent is busy`() = runTest {
+    fun `new command stops active task and starts a new session while agent is busy`() = runTest {
         every { agent.isBusy() } returns true
-        every { stringProvider.busy() } returns "Agent 忙"
+        every { agent.stop() } just Runs
+        every { agent.resetConversation(any()) } just Runs
+        every { stringProvider.newSession() } returns "已开始新会话"
         coEvery { manager.sendText(any(), any(), any()) } just Runs
 
         router.onInbound(fakeChannel, makeMsg("/new"))
 
-        verify(exactly = 0) { agent.resetConversation() }
-        coVerify { manager.sendText("telegram", "999", "Agent 忙") }
+        verifyOrder {
+            agent.stop()
+            agent.resetConversation("telegram")
+        }
+        coVerify { manager.sendText("telegram", "999", "已开始新会话") }
     }
 
     @Test

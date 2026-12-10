@@ -4,14 +4,31 @@ import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-class GlobalMemoryRepository(context: Context) {
-    private val dao = AppDatabase.getInstance(context).globalMemoryDao()
-
+interface GlobalMemoryStore {
+    suspend fun getAll(): List<GlobalMemoryEntity>
+    suspend fun getEnabled(): List<GlobalMemoryEntity>
+    suspend fun search(query: String): List<GlobalMemoryEntity>
+    suspend fun getById(id: Long): GlobalMemoryEntity?
+    suspend fun getByKey(key: String): GlobalMemoryEntity?
     suspend fun upsert(
         key: String,
         value: String,
         category: String = "",
         source: String = GlobalMemoryEntity.SOURCE_USER
+    ): Long
+    suspend fun update(memory: GlobalMemoryEntity)
+    suspend fun setEnabled(id: Long, enabled: Boolean): Int
+    suspend fun delete(id: Long): Int
+}
+
+class GlobalMemoryRepository(context: Context) : GlobalMemoryStore {
+    private val dao = AppDatabase.getInstance(context).globalMemoryDao()
+
+    override suspend fun upsert(
+        key: String,
+        value: String,
+        category: String,
+        source: String
     ): Long = withContext(Dispatchers.IO) {
         val trimmedKey = key.trim()
         val trimmedValue = value.trim()
@@ -40,7 +57,7 @@ class GlobalMemoryRepository(context: Context) {
         }
     }
 
-    suspend fun update(memory: GlobalMemoryEntity) = withContext(Dispatchers.IO) {
+    override suspend fun update(memory: GlobalMemoryEntity) = withContext(Dispatchers.IO) {
         dao.update(memory.copy(updatedAt = System.currentTimeMillis()))
     }
 
@@ -103,22 +120,37 @@ class GlobalMemoryRepository(context: Context) {
         true
     }
 
-    suspend fun getAll(): List<GlobalMemoryEntity> =
+    override suspend fun getAll(): List<GlobalMemoryEntity> =
         withContext(Dispatchers.IO) { dao.getAll() }
 
-    suspend fun getEnabled(): List<GlobalMemoryEntity> =
+    override suspend fun getEnabled(): List<GlobalMemoryEntity> =
         withContext(Dispatchers.IO) { dao.getEnabled() }
 
-    suspend fun search(query: String): List<GlobalMemoryEntity> =
+    override suspend fun search(query: String): List<GlobalMemoryEntity> =
         withContext(Dispatchers.IO) {
             if (query.isBlank()) dao.getAll() else dao.search(query.trim())
+        }
+
+    override suspend fun getById(id: Long): GlobalMemoryEntity? =
+        withContext(Dispatchers.IO) { dao.getById(id) }
+
+    override suspend fun getByKey(key: String): GlobalMemoryEntity? =
+        withContext(Dispatchers.IO) { dao.getByKey(key.trim()) }
+
+    override suspend fun setEnabled(id: Long, enabled: Boolean): Int =
+        withContext(Dispatchers.IO) {
+            dao.setEnabled(id, enabled, System.currentTimeMillis())
         }
 
     suspend fun disable(id: Long) = withContext(Dispatchers.IO) {
         dao.disable(id, System.currentTimeMillis())
     }
 
-    suspend fun delete(id: Long) = withContext(Dispatchers.IO) {
+    override suspend fun delete(id: Long) = withContext(Dispatchers.IO) {
         dao.delete(id)
+    }
+
+    suspend fun deleteByKey(key: String): Int = withContext(Dispatchers.IO) {
+        dao.deleteByKey(key.trim())
     }
 }

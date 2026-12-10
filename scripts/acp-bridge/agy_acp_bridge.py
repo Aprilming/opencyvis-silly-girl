@@ -179,16 +179,15 @@ class SingleAcpBridge:
 
     async def handle_client(self, websocket) -> None:
         remote = websocket.remote_address
-        # If a previous WS is still attached, detach it so only one client drives stdio at a time
+        # Atomically claim active_ws BEFORE awaiting prev_ws.close so concurrent connects cannot race
         prev_ws = self._active_ws
+        self._active_ws = websocket
         if prev_ws is not None and prev_ws is not websocket:
             log.info("Replacing previous client with new connection from %s", remote)
             try:
                 await prev_ws.close(1000, "replaced by newer client")
             except Exception:
                 pass
-
-        self._active_ws = websocket
         proc = await self.ensure_process()
         reused = self._cached_init_result is not None
         log.info("Client connected: %s -> pid=%s (reused_init=%s)", remote, proc.pid, reused)

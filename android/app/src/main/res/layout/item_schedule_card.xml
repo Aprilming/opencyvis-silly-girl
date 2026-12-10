@@ -53,10 +53,23 @@
                 android:textSize="16sp" />
 
             <TextView
+                android:id="@+id/schedule_builtin_badge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/bg_schedule_pill"
+                android:fontFamily="sans-serif-medium"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="3dp"
+                android:text="@string/schedule_builtin_badge"
+                android:textSize="10sp"
+                android:visibility="gone" />
+
+            <TextView
                 android:id="@+id/schedule_status"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
+                android:layout_marginStart="6dp"
                 android:background="@drawable/bg_schedule_pill"
                 android:fontFamily="sans-serif-medium"
                 android:paddingHorizontal="9dp"

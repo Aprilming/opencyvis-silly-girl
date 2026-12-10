@@ -150,4 +150,24 @@ class AcpModuleTest {
         assertFalse(AcpClient.isEndpointProbeOnlineCode(502))
         assertFalse(AcpClient.isEndpointProbeOnlineCode(503))
     }
+
+    @Test
+    fun `AcpClient shares per-server mutex and detects replaced-client errors`() {
+        val m1 = AcpClient.mutexFor("ws://100.64.0.12:8765/acp")
+        val m2 = AcpClient.mutexFor("  ws://100.64.0.12:8765/acp  ")
+        val m3 = AcpClient.mutexFor("ws://100.64.0.13:8765/acp")
+        assertTrue(m1 === m2)
+        assertFalse(m1 === m3)
+
+        assertTrue(
+            AcpClient.isReplacedByNewerClientError(
+                IllegalStateException("ACP connection closed: replaced by newer client")
+            )
+        )
+        assertFalse(
+            AcpClient.isReplacedByNewerClientError(
+                IllegalStateException("ACP connection closed: closed (1006)")
+            )
+        )
+    }
 }

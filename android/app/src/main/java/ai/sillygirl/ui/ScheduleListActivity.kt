@@ -134,7 +134,17 @@ class ScheduleListActivity : BaseActivity() {
 
     private fun loadTasks() {
         scope.launch {
-            val tasks = withContext(Dispatchers.IO) { dao.getScheduledTasks() }
+            val tasks = withContext(Dispatchers.IO) {
+                val list = dao.getScheduledTasks()
+                var registered = false
+                for (task in list) {
+                    if (task.scheduleEnabled && task.nextTriggerAt == null && task.triggerType != "geofence") {
+                        ScheduleManager.register(this@ScheduleListActivity, task)
+                        registered = true
+                    }
+                }
+                if (registered) dao.getScheduledTasks() else list
+            }
             allTasks = tasks.sortedWith(
                 compareByDescending<RoutineEntity> { it.scheduleEnabled }
                     .thenBy { it.nextTriggerAt ?: Long.MAX_VALUE }
@@ -216,6 +226,7 @@ class ScheduleListActivity : BaseActivity() {
     // ---------------------------------------------------------------------
 
     private fun showMoreMenu(anchor: View, task: RoutineEntity) {
+        if (task.isSystemTask) return
         PopupMenu(this, anchor).apply {
             menu.add(0, MENU_EDIT, 0, R.string.schedule_edit_action)
             menu.add(0, MENU_DELETE, 1, R.string.schedule_delete_action)
@@ -237,6 +248,7 @@ class ScheduleListActivity : BaseActivity() {
     }
 
     private fun confirmDelete(task: RoutineEntity) {
+        if (task.isSystemTask) return
         AlertDialog.Builder(this)
             .setTitle(R.string.schedule_delete_title)
             .setMessage(getString(R.string.schedule_delete_message, displayName(task)))
@@ -246,6 +258,7 @@ class ScheduleListActivity : BaseActivity() {
     }
 
     private fun deleteTask(task: RoutineEntity) {
+        if (task.isSystemTask) return
         scope.launch {
             withContext(Dispatchers.IO) {
                 ScheduleManager.cancel(this@ScheduleListActivity, task.id)
@@ -402,6 +415,7 @@ class ScheduleListActivity : BaseActivity() {
     // ---------------------------------------------------------------------
 
     private fun showTaskSheet(existing: RoutineEntity?) {
+        if (existing?.isSystemTask == true) return
         val view = LayoutInflater.from(this).inflate(R.layout.dialog_schedule_edit, null)
         val dialog = BottomSheetDialog(this)
         dialog.setContentView(view)
@@ -801,6 +815,7 @@ class ScheduleListActivity : BaseActivity() {
     }
 
     private fun persistTask(routine: RoutineEntity) {
+        if (routine.isSystemTask) return
         scope.launch {
             val saved = withContext(Dispatchers.IO) {
                 if (routine.id != 0) {
@@ -976,6 +991,7 @@ class ScheduleListActivity : BaseActivity() {
             private val iconBg: View = itemView.findViewById(R.id.schedule_icon_bg)
             private val icon: TextView = itemView.findViewById(R.id.schedule_icon)
             private val name: TextView = itemView.findViewById(R.id.schedule_name)
+            private val builtinBadge: TextView = itemView.findViewById(R.id.schedule_builtin_badge)
             private val status: TextView = itemView.findViewById(R.id.schedule_status)
             private val typePill: TextView = itemView.findViewById(R.id.schedule_type)
             private val trigger: TextView = itemView.findViewById(R.id.schedule_trigger)
@@ -1034,6 +1050,17 @@ class ScheduleListActivity : BaseActivity() {
                 trigger.alpha = contentAlpha
                 next.alpha = contentAlpha
 
+                if (routine.isSystemTask) {
+                    val mutedText = ContextCompat.getColor(ctx, R.color.home_on_surface_variant)
+                    val mutedBg = ContextCompat.getColor(ctx, R.color.home_surface_variant)
+                    builtinBadge.visibility = View.VISIBLE
+                    builtinBadge.setTextColor(mutedText)
+                    builtinBadge.backgroundTintList = ColorStateList.valueOf(mutedBg)
+                    builtinBadge.alpha = contentAlpha
+                } else {
+                    builtinBadge.visibility = View.GONE
+                }
+
                 tintSwitch(switch)
                 switch.contentDescription = ctx.getString(
                     R.string.schedule_toggle_content_description,
@@ -1043,12 +1070,23 @@ class ScheduleListActivity : BaseActivity() {
                 switch.isChecked = routine.scheduleEnabled
                 switch.setOnCheckedChangeListener { _, checked -> onToggle(routine, checked) }
 
-                more.contentDescription = ctx.getString(
-                    R.string.schedule_more_content_description,
-                    name.text,
-                )
-                more.setOnClickListener { onMore(it, routine) }
-                itemView.setOnClickListener { onEdit(routine) }
+                if (routine.isSystemTask) {
+                    more.visibility = View.GONE
+                    more.setOnClickListener(null)
+                    itemView.setOnClickListener(null)
+                    itemView.isClickable = false
+                    itemView.isFocusable = false
+                } else {
+                    more.visibility = View.VISIBLE
+                    more.contentDescription = ctx.getString(
+                        R.string.schedule_more_content_description,
+                        name.text,
+                    )
+                    more.setOnClickListener { onMore(it, routine) }
+                    itemView.isClickable = true
+                    itemView.isFocusable = true
+                    itemView.setOnClickListener { onEdit(routine) }
+                }
             }
         }
     }

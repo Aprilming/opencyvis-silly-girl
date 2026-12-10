@@ -358,7 +358,7 @@ class ToolSchemaTest {
     fun `all action_type enum values are present in real schema`() {
         val expectedActions = setOf(
             "tap", "open_app", "list_apps", "swipe", "key_event", "type_text",
-            "wait", "finish", "fail", "ask_user", "handoff_user", "note", "remember",
+            "wait", "finish", "fail", "ask_user", "handoff_user", "note", "remember", "memory",
             "save_routine", "shell", "load_skill", "browser_use", "delegate", "acp",
             "send_remote_im", "notify_user", "web_remote"
         )
@@ -470,6 +470,29 @@ class ToolSchemaTest {
             val subEnum = webRemoteAction.getJSONArray("enum")
             val values = (0 until subEnum.length()).map { subEnum.getString(it) }
             assertEquals(listOf("enable", "disable", "enable_frp", "disable_frp", "status"), values)
+        }
+    }
+
+    @Test
+    fun `ToolSchema includes memory action and CRUD parameters for main and subagent`() {
+        for (mode in listOf(ToolSchema.Mode.MAIN, ToolSchema.Mode.SUB_AGENT)) {
+            val params = ToolSchema.phoneActionTool(mode)
+                .getJSONObject("function")
+                .getJSONObject("parameters")
+            val props = params.getJSONObject("properties")
+            val actionEnum = props.getJSONObject("action_type").getJSONArray("enum")
+            val actions = (0 until actionEnum.length()).map { actionEnum.getString(it) }
+            assertTrue("memory missing in $mode", "memory" in actions)
+
+            val memAction = props.getJSONObject("memory_action")
+            val subEnum = memAction.getJSONArray("enum")
+            val ops = (0 until subEnum.length()).map { subEnum.getString(it) }
+            assertEquals(listOf("list", "search", "add", "update", "delete", "enable", "disable"), ops)
+
+            assertEquals("integer", props.getJSONObject("memory_id").getString("type"))
+            assertEquals("string", props.getJSONObject("memory_new_key").getString("type"))
+            assertEquals("string", props.getJSONObject("memory_query").getString("type"))
+            assertEquals("boolean", props.getJSONObject("memory_enabled").getString("type"))
         }
     }
 }

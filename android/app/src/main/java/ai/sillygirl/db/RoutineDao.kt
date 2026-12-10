@@ -45,7 +45,7 @@ interface RoutineDao {
     @Delete
     fun deleteRoutine(routine: RoutineEntity)
 
-    @Query("DELETE FROM routines WHERE id = :routineId")
+    @Query("DELETE FROM routines WHERE id = :routineId AND category != 'system'")
     fun deleteById(routineId: Int)
 
     @Query("UPDATE routines SET useCount = useCount + 1, lastUsedAt = :now WHERE id = :routineId")

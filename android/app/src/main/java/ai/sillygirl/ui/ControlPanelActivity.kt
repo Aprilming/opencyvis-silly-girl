@@ -194,6 +194,7 @@ class ControlPanelActivity : BaseActivity() {
 
     /** Conversation currently opened from the recent list; new turns append here. */
     private var continuingConversationId: Long? = null
+    private var inConversationMode: Boolean = false
     /** Conversation requested before AgentService finished binding. */
     private var pendingOpenConversationId: Long? = null
     private var pendingOpenConversationTitle: String? = null
@@ -400,7 +401,13 @@ class ControlPanelActivity : BaseActivity() {
             ) {
                 foreground = ContextCompat.getDrawable(this@ControlPanelActivity, ripple.resourceId)
             }
-            setOnClickListener { showSoulSwitcher() }
+            setOnClickListener {
+                if (inConversationMode) {
+                    openContextInspector()
+                } else {
+                    showSoulSwitcher()
+                }
+            }
         }
         statusSubtitle.apply {
             isClickable = true
@@ -626,6 +633,8 @@ class ControlPanelActivity : BaseActivity() {
                     service.startAgent(instruction, conversationId, imageBase64)
                     editInput.text.clear()
                     clearPendingImage()
+                    btnViewOp.visibility = View.GONE
+                    btnStop.visibility = View.VISIBLE
                     actionButtons.visibility = View.VISIBLE
                     hideRoutines()
                     showThinkingCycle()
@@ -650,6 +659,10 @@ class ControlPanelActivity : BaseActivity() {
             } else if (ensureRecordAudioPermission()) {
                 voiceInputController.start()
             }
+        }
+
+        findViewById<ImageButton>(R.id.btn_schedule).setOnClickListener {
+            startActivity(Intent(this, ScheduleListActivity::class.java))
         }
 
         findViewById<ImageButton>(R.id.btn_agent).setOnClickListener {
@@ -1019,13 +1032,11 @@ class ControlPanelActivity : BaseActivity() {
             is AgentState.Idle -> {
                 stopCycleAnimation()
                 refreshIdleHeader()
-                // Keep View button visible if VD is still alive for inspection,
-                // but hide Stop since the conversation/task has ended.
-                val hasVd = agentService?.getVirtualDisplayManager()?.isCreated == true
-                actionButtons.visibility = if (hasVd) View.VISIBLE else View.GONE
+                // Virtual display already has a dedicated top-bar entry, so hide the
+                // bottom action bar completely once the task is idle.
+                actionButtons.visibility = View.GONE
+                btnViewOp.visibility = View.GONE
                 btnStop.visibility = View.GONE
-                btnViewOp.text = getString(R.string.home_action_view)
-                btnViewOp.isEnabled = hasVd
                 editInput.hint = getString(R.string.home_input_hint)
                 editInput.isEnabled = true
                 // Show routines if no active conversation and nothing was sent.
@@ -1054,15 +1065,15 @@ class ControlPanelActivity : BaseActivity() {
                 }
                 scrollChatToBottom()
                 actionButtons.visibility = View.VISIBLE
+                btnViewOp.visibility = View.GONE
                 btnStop.visibility = View.VISIBLE
-                btnViewOp.text = getString(R.string.home_action_view)
-                btnViewOp.isEnabled = true
                 editInput.hint = getString(R.string.supplement_hint)
                 editInput.isEnabled = true
             }
             is AgentState.Paused -> {
                 setHeaderText(getString(R.string.home_status_paused))
                 actionButtons.visibility = View.VISIBLE
+                btnViewOp.visibility = View.VISIBLE
                 btnViewOp.text = getString(R.string.home_action_resume)
                 btnViewOp.isEnabled = true
                 btnStop.visibility = View.VISIBLE
@@ -1074,6 +1085,7 @@ class ControlPanelActivity : BaseActivity() {
                 setHeaderText(getString(R.string.home_status_error))
                 chatAdapter.addMessage(ChatMessage(MessageType.AGENT_RESULT, "Error: ${state.message}"))
                 actionButtons.visibility = View.GONE
+                btnViewOp.visibility = View.GONE
                 btnStop.visibility = View.GONE
                 editInput.isEnabled = true
                 scrollChatToBottom()
@@ -1092,8 +1104,8 @@ class ControlPanelActivity : BaseActivity() {
                 editInput.hint = getString(R.string.vd_hint_answer)
                 editInput.isEnabled = true
                 actionButtons.visibility = View.VISIBLE
+                btnViewOp.visibility = View.GONE
                 btnStop.visibility = View.VISIBLE
-                btnViewOp.isEnabled = true
                 scrollChatToBottom()
             }
             is AgentState.WaitingForHandoff -> {
@@ -1108,9 +1120,8 @@ class ControlPanelActivity : BaseActivity() {
                 editInput.hint = getString(R.string.handoff_waiting_hint)
                 editInput.isEnabled = true
                 actionButtons.visibility = View.VISIBLE
+                btnViewOp.visibility = View.GONE
                 btnStop.visibility = View.VISIBLE
-                btnViewOp.text = getString(R.string.home_action_view)
-                btnViewOp.isEnabled = true
                 scrollChatToBottom()
             }
         }
@@ -1186,9 +1197,13 @@ class ControlPanelActivity : BaseActivity() {
         ai.sillygirl.soul.SoulStore.refreshCache(this)
         val name = ai.sillygirl.soul.SoulStore.cachedMetadata.value.name
             .ifBlank { getString(R.string.app_name) }
-        val title = "$name ▾"
-        findViewById<TextView>(R.id.text_status)?.text =
-            if (balanceSuffix.isEmpty()) title else "$title · $balanceSuffix"
+        val title = if (inConversationMode) name else "$name ▾"
+        findViewById<TextView>(R.id.text_status)?.apply {
+            text = if (balanceSuffix.isEmpty()) title else "$title · $balanceSuffix"
+            contentDescription = getString(
+                if (inConversationMode) R.string.metrics_cd_open else R.string.soul_cd_switch
+            )
+        }
     }
 
     private fun showSoulSwitcher() {
@@ -1900,9 +1915,11 @@ class ControlPanelActivity : BaseActivity() {
             }
 
             // Show routines container, hide chat
+            inConversationMode = false
             routinesContainer.visibility = View.VISIBLE
             chatRecycler.visibility = View.GONE
             actionButtons.visibility = View.GONE
+            refreshSoulHeader()
         }
     }
 
@@ -1953,6 +1970,9 @@ class ControlPanelActivity : BaseActivity() {
                 }
                 hideRoutines()
                 val busy = service.isBusy()
+                val paused = service.stateFlow?.value is AgentState.Paused
+                btnViewOp.visibility = if (paused) View.VISIBLE else View.GONE
+                btnStop.visibility = if (busy) View.VISIBLE else View.GONE
                 actionButtons.visibility = if (busy) View.VISIBLE else View.GONE
                 editInput.hint = getString(R.string.home_continue_hint)
                 setHeaderText(
@@ -1967,14 +1987,18 @@ class ControlPanelActivity : BaseActivity() {
         }
     }
 
-    /** Clear the transcript and return to the greeting / recent list. */
+    /** Stop any active run, clear the transcript, and return to the greeting / recent list. */
     private fun startNewChat() {
         val service = agentService
+        if (acpCommandJob?.isActive == true) {
+            acpCommandJob?.cancel()
+            acpCommandJob = null
+        }
         if (service?.isBusy() == true) {
-            Toast.makeText(this, R.string.home_busy_other_task, Toast.LENGTH_SHORT).show()
-            return
+            service.stopAgent()
         }
         continuingConversationId = null
+        inConversationMode = false
         service?.resetConversation()
         resetReasoningOverride()
         resetPermissionOverride()
@@ -2764,32 +2788,39 @@ class ControlPanelActivity : BaseActivity() {
             startActivity(Intent(this, AcpSettingsActivity::class.java))
             return
         }
-        acpCommandJob?.cancel()
+        val previousJob = acpCommandJob
+        previousJob?.cancel()
         chatAdapter.addMessage(ChatMessage(MessageType.USER_INPUT, rawInput))
         hideRoutines()
         chatAdapter.startCycle()
         chatAdapter.updateCycleText(getString(R.string.acp_cmd_running, server.name))
         scrollChatToBottom()
 
-        acpCommandJob = scope.launch {
+        lateinit var currentJob: Job
+        currentJob = scope.launch {
             try {
+                // Wait for any cancelled previous /acp run to close its WebSocket before opening a new one.
+                previousJob?.join()
                 val result = withContext(Dispatchers.IO) {
                     AcpClient().runTask(server, prompt)
                 }
                 chatAdapter.convertCycleToResult(result.summary)
                 scrollChatToBottom()
             } catch (_: kotlinx.coroutines.CancellationException) {
-                chatAdapter.removeCycle()
-                chatAdapter.addMessage(
-                    ChatMessage(MessageType.SYSTEM, getString(R.string.acp_turn_cancelled))
-                )
-                scrollChatToBottom()
+                if (acpCommandJob === currentJob) {
+                    chatAdapter.removeCycle()
+                    chatAdapter.addMessage(
+                        ChatMessage(MessageType.SYSTEM, getString(R.string.acp_turn_cancelled))
+                    )
+                    scrollChatToBottom()
+                }
             } catch (e: Exception) {
                 val err = getString(R.string.acp_error_prefix, e.message ?: e.javaClass.simpleName)
                 chatAdapter.convertCycleToResult(err)
                 scrollChatToBottom()
             }
         }
+        acpCommandJob = currentJob
     }
 
     private fun showAgentStatusDialog() {
@@ -2976,6 +3007,8 @@ class ControlPanelActivity : BaseActivity() {
         lastInstruction = instruction
         service.startAgent(instruction)
         editInput.text.clear()
+        btnViewOp.visibility = View.GONE
+        btnStop.visibility = View.VISIBLE
         actionButtons.visibility = View.VISIBLE
         hideRoutines()
         showThinkingCycle()
@@ -3041,8 +3074,10 @@ class ControlPanelActivity : BaseActivity() {
     }
 
     private fun hideRoutines() {
+        inConversationMode = true
         routinesContainer.visibility = View.GONE
         chatRecycler.visibility = View.VISIBLE
+        refreshSoulHeader()
     }
 
     private fun showSaveRoutineDialog(message: ChatMessage) {
@@ -3119,6 +3154,7 @@ class ControlPanelActivity : BaseActivity() {
     }
 
     private fun showRoutineManageDialog(routine: RoutineEntity) {
+        if (routine.isSystemTask) return
         val items = arrayOf(
             getString(R.string.routine_manage_edit),
             getString(R.string.routine_manage_delete),
@@ -3182,6 +3218,7 @@ class ControlPanelActivity : BaseActivity() {
     }
 
     private fun updateRoutine(routine: RoutineEntity) {
+        if (routine.isSystemTask) return
         scope.launch {
             withContext(Dispatchers.IO) {
                 routineDao.updateRoutine(routine)
@@ -3191,6 +3228,7 @@ class ControlPanelActivity : BaseActivity() {
     }
 
     private fun deleteRoutine(routine: RoutineEntity) {
+        if (routine.isSystemTask) return
         scope.launch {
             withContext(Dispatchers.IO) {
                 routineDao.deleteRoutine(routine)

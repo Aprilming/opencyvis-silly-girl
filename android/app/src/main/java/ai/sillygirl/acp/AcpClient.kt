@@ -6,7 +6,10 @@ import ai.sillygirl.engine.SubAgentResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -73,6 +76,8 @@ class AcpInteractiveSession(
     @Volatile
     private var webSocket: WebSocket? = null
     @Volatile
+    private var socketOpened = false
+    @Volatile
     private var sessionId: String? = null
     @Volatile
     private var firstTurnSent = false
@@ -98,11 +103,17 @@ class AcpInteractiveSession(
 
         val listener = object : WebSocketListener() {
             override fun onOpen(ws: WebSocket, response: Response) {
+                if (webSocket != null && ws !== webSocket) {
+                    runCatching { ws.close(1000, "stale") }
+                    return
+                }
                 webSocket = ws
+                socketOpened = true
                 openDeferred.complete(Unit)
             }
 
             override fun onMessage(ws: WebSocket, text: String) {
+                if (ws !== webSocket) return
                 for (rawLine in text.lineSequence()) {
                     val line = rawLine.trim()
                     if (line.isNotEmpty()) handleLine(ws, line)
@@ -116,6 +127,8 @@ class AcpInteractiveSession(
                 }
                 val err = IllegalStateException(detail, t)
                 openDeferred.completeExceptionally(err)
+                if (ws !== webSocket) return
+                socketOpened = false
                 failAllPending(err)
                 _state.value = AcpConnectionState.DISCONNECTED
                 _events.tryEmit(AcpEvent.Error(detail))
@@ -130,6 +143,8 @@ class AcpInteractiveSession(
                 val detail = reason.ifBlank { "closed ($code)" }
                 val err = IllegalStateException("ACP connection closed: $detail")
                 openDeferred.completeExceptionally(err)
+                if (ws !== webSocket) return
+                socketOpened = false
                 failAllPending(err)
                 _state.value = AcpConnectionState.DISCONNECTED
                 _events.tryEmit(AcpEvent.Disconnected(detail))
@@ -237,10 +252,22 @@ class AcpInteractiveSession(
 
     fun close() {
         val ws = webSocket
+        val wasOpened = socketOpened
         webSocket = null
+        socketOpened = false
         sessionId = null
         failAllPending(IllegalStateException("Session closed"))
-        runCatching { ws?.close(1000, "closed") }
+        if (ws != null) {
+            runCatching {
+                if (wasOpened) {
+                    ws.close(1000, "closed")
+                } else {
+                    // Abort an in-flight handshake immediately so it cannot complete
+                    // late on the bridge and kick a newer client.
+                    ws.cancel()
+                }
+            }
+        }
         _state.value = AcpConnectionState.DISCONNECTED
     }
 
@@ -339,13 +366,28 @@ class AcpClient(
         private const val TAG = "AcpClient"
         private const val CONNECT_TIMEOUT_MS = 20_000L
         private const val MAX_RESULT_CHARS = 8_000
+        private const val REPLACED_RETRY_DELAY_MS = 500L
 
-        fun defaultHttpClient(): OkHttpClient = OkHttpClient.Builder()
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(0, TimeUnit.MILLISECONDS)
-            .writeTimeout(30, TimeUnit.SECONDS)
-            .pingInterval(25, TimeUnit.SECONDS)
-            .build()
+        private val sharedHttpClient: OkHttpClient by lazy {
+            OkHttpClient.Builder()
+                .connectTimeout(15, TimeUnit.SECONDS)
+                .readTimeout(0, TimeUnit.MILLISECONDS)
+                .writeTimeout(30, TimeUnit.SECONDS)
+                .pingInterval(25, TimeUnit.SECONDS)
+                .build()
+        }
+
+        private val serverMutexes = ConcurrentHashMap<String, Mutex>()
+
+        internal fun mutexFor(wsUrl: String): Mutex =
+            serverMutexes.computeIfAbsent(wsUrl.trim()) { Mutex() }
+
+        internal fun isReplacedByNewerClientError(error: Throwable): Boolean {
+            val msg = error.message ?: return false
+            return msg.contains("replaced by newer client", ignoreCase = true)
+        }
+
+        fun defaultHttpClient(): OkHttpClient = sharedHttpClient
 
         /**
          * Derives the bridge `/health` HTTP(S) URL from an ACP `ws://` or `wss://` URL.
@@ -429,87 +471,110 @@ class AcpClient(
         if (!cleanUrl.startsWith("ws://") && !cleanUrl.startsWith("wss://")) {
             return ConnectionTestResult(false, "URL must start with ws:// or wss://")
         }
-        val probeConfig = AcpServerConfig(name = "probe", url = cleanUrl, token = token.trim())
-        val session = AcpInteractiveSession(probeConfig, httpClient)
-        return try {
-            val label = withTimeout(CONNECT_TIMEOUT_MS) { session.connect() }
-            ConnectionTestResult(true, "Connected: $label")
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            ConnectionTestResult(false, e.message ?: e.javaClass.simpleName)
-        } finally {
-            session.close()
+        return mutexFor(cleanUrl).withLock {
+            val probeConfig = AcpServerConfig(name = "probe", url = cleanUrl, token = token.trim())
+            val session = AcpInteractiveSession(probeConfig, httpClient)
+            try {
+                val label = withTimeout(CONNECT_TIMEOUT_MS) { session.connect() }
+                ConnectionTestResult(true, "Connected: $label")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                ConnectionTestResult(false, e.message ?: e.javaClass.simpleName)
+            } finally {
+                session.close()
+            }
         }
     }
 
     suspend fun runTask(server: AcpServerConfig, task: String): SubAgentResult {
-        val startedAt = System.currentTimeMillis()
-        // Delegated runs from the main agent run headlessly, so autoApprove follows server setting
-        val session = AcpInteractiveSession(server, httpClient)
-        val output = StringBuilder()
-        var toolCalls = 0
+        return mutexFor(server.url).withLock {
+            val maxAttempts = 2
+            var lastError: Exception? = null
+            var lastToolCalls = 0
+            for (attempt in 1..maxAttempts) {
+                val startedAt = System.currentTimeMillis()
+                // Delegated runs from the main agent run headlessly, so autoApprove follows server setting
+                val session = AcpInteractiveSession(server, httpClient)
+                val output = StringBuilder()
+                var toolCalls = 0
 
-        return try {
-            session.connect()
-            val collector = coroutineScope {
-                val collectJob = launch {
-                    session.events.collect { event ->
-                        when (event) {
-                            is AcpEvent.MessageChunk -> synchronized(output) { output.append(event.text) }
-                            is AcpEvent.ToolUpdate -> if (event.isNewCall) toolCalls++
-                            is AcpEvent.PermissionRequested -> {
-                                // Headless delegation cannot prompt interactively: obey server.autoApprove
-                                val optId = AcpProtocol.selectPermissionOptionId(
-                                    event.prompt.options,
-                                    server.autoApprove,
-                                )
-                                session.respondPermission(event.prompt.requestId, optId)
+                try {
+                    session.connect()
+                    val collector = coroutineScope {
+                        val collectJob = launch {
+                            session.events.collect { event ->
+                                when (event) {
+                                    is AcpEvent.MessageChunk -> synchronized(output) { output.append(event.text) }
+                                    is AcpEvent.ToolUpdate -> if (event.isNewCall) toolCalls++
+                                    is AcpEvent.PermissionRequested -> {
+                                        // Headless delegation cannot prompt interactively: obey server.autoApprove
+                                        val optId = AcpProtocol.selectPermissionOptionId(
+                                            event.prompt.options,
+                                            server.autoApprove,
+                                        )
+                                        session.respondPermission(event.prompt.requestId, optId)
+                                    }
+                                    else -> Unit
+                                }
                             }
-                            else -> Unit
+                        }
+                        try {
+                            session.sendPrompt(task)
+                        } finally {
+                            collectJob.cancel()
                         }
                     }
-                }
-                try {
-                    session.sendPrompt(task)
+                    val elapsedMs = System.currentTimeMillis() - startedAt
+                    val text = synchronized(output) { output.toString().trim() }
+                    DebugLogBuffer.i(
+                        TAG,
+                        "ACP [${server.name}] delegated done in ${elapsedMs}ms: stopReason=$collector toolCalls=$toolCalls chars=${text.length}"
+                    )
+                    val summary = text.ifBlank {
+                        "Remote ACP agent completed (stopReason=$collector, no text output)."
+                    }.let {
+                        if (it.length > MAX_RESULT_CHARS) it.take(MAX_RESULT_CHARS) + "\n...[truncated]" else it
+                    }
+                    val ok = collector != "cancelled" && collector != "error"
+                    return@withLock SubAgentResult(
+                        agentName = server.name,
+                        success = ok,
+                        summary = summary,
+                        steps = 1,
+                        toolCalls = toolCalls,
+                    )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    lastError = e
+                    lastToolCalls = toolCalls
+                    val hasPartialProgress = synchronized(output) { output.isNotEmpty() } || toolCalls > 0
+                    if (attempt < maxAttempts && !hasPartialProgress && isReplacedByNewerClientError(e)) {
+                        DebugLogBuffer.w(
+                            TAG,
+                            "ACP [${server.name}] connection replaced before output; retrying once in ${REPLACED_RETRY_DELAY_MS}ms"
+                        )
+                        delay(REPLACED_RETRY_DELAY_MS)
+                        continue
+                    }
+                    break
                 } finally {
-                    collectJob.cancel()
+                    session.close()
                 }
             }
-            val elapsedMs = System.currentTimeMillis() - startedAt
-            val text = synchronized(output) { output.toString().trim() }
-            DebugLogBuffer.i(
-                TAG,
-                "ACP [${server.name}] delegated done in ${elapsedMs}ms: stopReason=$collector toolCalls=$toolCalls chars=${text.length}"
-            )
-            val summary = text.ifBlank {
-                "Remote ACP agent completed (stopReason=$collector, no text output)."
-            }.let {
-                if (it.length > MAX_RESULT_CHARS) it.take(MAX_RESULT_CHARS) + "\n...[truncated]" else it
-            }
-            val ok = collector != "cancelled" && collector != "error"
-            SubAgentResult(
-                agentName = server.name,
-                success = ok,
-                summary = summary,
-                steps = 1,
-                toolCalls = toolCalls,
-            )
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            val msg = "ACP error (${server.name}): ${e.message ?: e.javaClass.simpleName}"
-            Log.w(TAG, msg, e)
+
+            val err = lastError
+            val msg = "ACP error (${server.name}): ${err?.message ?: err?.javaClass?.simpleName ?: "Unknown error"}"
+            Log.w(TAG, msg, err)
             DebugLogBuffer.w(TAG, msg)
             SubAgentResult(
                 agentName = server.name,
                 success = false,
                 summary = msg,
                 steps = 1,
-                toolCalls = toolCalls,
+                toolCalls = lastToolCalls,
             )
-        } finally {
-            session.close()
         }
     }
 }

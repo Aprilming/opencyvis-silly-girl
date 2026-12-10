@@ -31,6 +31,9 @@ interface GlobalMemoryDao {
     )
     fun search(query: String): List<GlobalMemoryEntity>
 
+    @Query("SELECT * FROM global_memories WHERE id = :id LIMIT 1")
+    fun getById(id: Long): GlobalMemoryEntity?
+
     @Query("SELECT * FROM global_memories WHERE key = :key LIMIT 1")
     fun getByKey(key: String): GlobalMemoryEntity?
 
@@ -59,9 +62,15 @@ interface GlobalMemoryDao {
         updatedAt: Long
     ): Int
 
+    @Query("UPDATE global_memories SET enabled = :enabled, updatedAt = :updatedAt WHERE id = :id")
+    fun setEnabled(id: Long, enabled: Boolean, updatedAt: Long): Int
+
     @Query("UPDATE global_memories SET enabled = 0, updatedAt = :updatedAt WHERE id = :id")
     fun disable(id: Long, updatedAt: Long): Int
 
     @Query("DELETE FROM global_memories WHERE id = :id")
     fun delete(id: Long): Int
+
+    @Query("DELETE FROM global_memories WHERE key = :key")
+    fun deleteByKey(key: String): Int
 }

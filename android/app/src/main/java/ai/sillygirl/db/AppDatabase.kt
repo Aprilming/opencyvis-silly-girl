@@ -181,6 +181,8 @@ abstract class AppDatabase : RoomDatabase() {
                                     populateDebugRoutines(db)
                                 }
                             }
+                            // Ensure default system scheduled tasks exist
+                            ensureSystemSchedules(db)
                         }
                     })
                     .build()
@@ -207,6 +209,8 @@ abstract class AppDatabase : RoomDatabase() {
             }
             // Debug routines (category = 'debug')
             populateDebugRoutines(db)
+            // Default system scheduled tasks (category = 'system')
+            ensureSystemSchedules(db)
         }
 
         private fun populateDebugRoutines(db: SupportSQLiteDatabase) {
@@ -225,6 +229,36 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        internal fun ensureSystemSchedules(db: SupportSQLiteDatabase) {
+            db.query(
+                "SELECT COUNT(*) FROM routines WHERE category = ? AND name = ?",
+                arrayOf(RoutineEntity.CATEGORY_SYSTEM, RoutineEntity.SYSTEM_MEMORY_CLEANUP_NAME)
+            ).use { cursor ->
+                if (cursor.moveToFirst() && cursor.getInt(0) > 0) return
+            }
+            val now = System.currentTimeMillis()
+            db.execSQL(
+                """
+                INSERT INTO routines (
+                    name, icon, instruction, description, category,
+                    isPinned, useCount, lastUsedAt, createdAt, sortOrder,
+                    scheduleEnabled, triggerType, scheduleHour, scheduleMinute, scheduleRepeatDays
+                )
+                VALUES (?, ?, ?, ?, ?, 0, 0, NULL, ?, -100, 1, 'time', ?, ?, NULL)
+                """.trimIndent(),
+                arrayOf<Any>(
+                    RoutineEntity.SYSTEM_MEMORY_CLEANUP_NAME,
+                    RoutineEntity.SYSTEM_MEMORY_CLEANUP_ICON,
+                    RoutineEntity.SYSTEM_MEMORY_CLEANUP_INSTRUCTION,
+                    RoutineEntity.SYSTEM_MEMORY_CLEANUP_DESC,
+                    RoutineEntity.CATEGORY_SYSTEM,
+                    now,
+                    RoutineEntity.SYSTEM_MEMORY_CLEANUP_HOUR,
+                    RoutineEntity.SYSTEM_MEMORY_CLEANUP_MINUTE,
+                )
+            )
+        }
+
         fun ensureBuiltinRoutines(context: Context) {
             val db = getInstance(context).openHelper.writableDatabase
             db.query("SELECT COUNT(*) FROM routines").use { cursor ->
@@ -232,6 +266,7 @@ abstract class AppDatabase : RoomDatabase() {
                     populateBuiltinRoutines(db)
                 }
             }
+            ensureSystemSchedules(db)
         }
     }
 }

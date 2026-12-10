@@ -90,6 +90,19 @@ class ConversationDetailActivity : BaseActivity() {
 
         titleView = findViewById(R.id.text_title)
         applyTitle()
+        titleView.apply {
+            isClickable = true
+            isFocusable = true
+            contentDescription = getString(R.string.metrics_cd_open)
+            setOnClickListener {
+                startActivity(
+                    Intent(this@ConversationDetailActivity, ContextInspectorActivity::class.java).apply {
+                        putExtra(ContextInspectorActivity.EXTRA_CONVERSATION_ID, conversationId)
+                        putExtra(ContextInspectorActivity.EXTRA_MODEL, config.model)
+                    }
+                )
+            }
+        }
         findViewById<TextView>(R.id.text_subtitle).text = buildSubtitle(createdAt, conversationStatus)
         findViewById<Button>(R.id.btn_back).setOnClickListener { finish() }
         findViewById<Button>(R.id.btn_delete).setOnClickListener { confirmDelete() }

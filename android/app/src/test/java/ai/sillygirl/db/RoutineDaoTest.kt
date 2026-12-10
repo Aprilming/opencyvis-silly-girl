@@ -190,4 +190,42 @@ class RoutineDaoTest {
         assertEquals(now, routine.lastTriggeredAt)
         assertEquals(next, routine.nextTriggerAt)
     }
+
+    @Test
+    fun ensureSystemSchedules_seedsDefaultMemoryCleanupTaskAt3AmEnabled() = runBlocking {
+        val sqliteDb = db.openHelper.writableDatabase
+        AppDatabase.ensureSystemSchedules(sqliteDb)
+        // Idempotent when called repeatedly
+        AppDatabase.ensureSystemSchedules(sqliteDb)
+
+        val tasks = dao.getScheduledTasks()
+        assertEquals(1, tasks.size)
+        val task = tasks[0]
+        assertTrue(task.isSystemTask)
+        assertEquals(RoutineEntity.CATEGORY_SYSTEM, task.category)
+        assertEquals(RoutineEntity.SYSTEM_MEMORY_CLEANUP_NAME, task.name)
+        assertEquals(RoutineEntity.SYSTEM_MEMORY_CLEANUP_INSTRUCTION, task.instruction)
+        assertEquals("time", task.triggerType)
+        assertEquals(3, task.scheduleHour)
+        assertEquals(0, task.scheduleMinute)
+        assertNull(task.scheduleRepeatDays)
+        assertTrue(task.scheduleEnabled)
+    }
+
+    @Test
+    fun systemSchedule_cannotBeDeletedById_butCanBeToggled() = runBlocking {
+        AppDatabase.ensureSystemSchedules(db.openHelper.writableDatabase)
+        val task = dao.getScheduledTasks().single()
+
+        dao.deleteById(task.id)
+        assertNotNull(dao.getById(task.id))
+
+        dao.setScheduleEnabled(task.id, false)
+        assertFalse(dao.getById(task.id)!!.scheduleEnabled)
+        assertTrue(dao.getScheduledRoutines().isEmpty())
+
+        dao.setScheduleEnabled(task.id, true)
+        assertTrue(dao.getById(task.id)!!.scheduleEnabled)
+        assertEquals(1, dao.getScheduledRoutines().size)
+    }
 }

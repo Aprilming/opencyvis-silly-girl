@@ -128,6 +128,8 @@ class ImAgentBridge(
     }
 
     fun stop() {
+        stopTypingIndicator()
+        clearOutbound()
         agentService?.stopAgent()
     }
 

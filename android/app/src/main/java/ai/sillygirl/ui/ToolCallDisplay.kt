@@ -77,6 +77,7 @@ object ToolCallUi {
         "acp" -> R.string.tool_acp
         "note" -> R.string.tool_note
         "remember" -> R.string.tool_remember
+        "memory" -> R.string.tool_memory
         "save_routine" -> R.string.tool_save_routine
         "ask_user" -> R.string.tool_ask_user
         "handoff_user" -> R.string.tool_handoff
@@ -92,7 +93,7 @@ object ToolCallUi {
         "browser_use" -> R.drawable.ic_globe
         "web_remote" -> R.drawable.ic_settings_link
         "load_skill", "save_routine" -> R.drawable.ic_home_skills
-        "remember", "note" -> R.drawable.ic_home_memory
+        "remember", "memory", "note" -> R.drawable.ic_home_memory
         "open_app", "list_apps" -> R.drawable.ic_tool_apps
         "tap", "long_press", "swipe", "key_event", "type_text", "wait" ->
             R.drawable.ic_tool_touch

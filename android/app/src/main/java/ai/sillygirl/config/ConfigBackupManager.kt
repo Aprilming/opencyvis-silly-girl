@@ -485,8 +485,13 @@ object ConfigBackupManager {
                         val entity = deserializeRoutine(item) ?: continue
                         val existing = existingByIdentity["${entity.category}|${entity.name}"]
                         if (existing != null) {
-                            dao.updateRoutine(entity.copy(id = existing.id))
-                        } else {
+                            if (existing.isSystemTask) {
+                                // System scheduled tasks are immutable; only restore enabled state.
+                                dao.setScheduleEnabled(existing.id, entity.scheduleEnabled)
+                            } else {
+                                dao.updateRoutine(entity.copy(id = existing.id))
+                            }
+                        } else if (!entity.isSystemTask) {
                             dao.insertRoutine(entity)
                         }
                     }

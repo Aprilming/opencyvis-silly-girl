@@ -12,13 +12,13 @@ object ToolSchema {
 
     private val MAIN_ACTIONS = listOf(
         "tap", "open_app", "list_apps", "swipe", "key_event", "type_text", "wait",
-        "finish", "fail", "ask_user", "handoff_user", "note", "remember",
+        "finish", "fail", "ask_user", "handoff_user", "note", "remember", "memory",
         "save_routine", "shell", "load_skill", "browser_use", "delegate", "acp",
         "send_remote_im", "notify_user", "web_remote",
     )
 
     private val SUB_AGENT_ACTIONS = listOf(
-        "shell", "note", "remember", "finish", "fail", "delegate", "acp",
+        "shell", "note", "remember", "memory", "finish", "fail", "delegate", "acp",
         "send_remote_im", "notify_user", "web_remote",
     )
 
@@ -155,9 +155,30 @@ object ToolSchema {
                         put("type", "string")
                         put("description", LlmPrompts.paramDescription("note"))
                     })
+                    put("memory_action", JSONObject().apply {
+                        put("type", "string")
+                        put("enum", JSONArray().apply {
+                            put("list")
+                            put("search")
+                            put("add")
+                            put("update")
+                            put("delete")
+                            put("enable")
+                            put("disable")
+                        })
+                        put("description", LlmPrompts.paramDescription("memory_action"))
+                    })
+                    put("memory_id", JSONObject().apply {
+                        put("type", "integer")
+                        put("description", LlmPrompts.paramDescription("memory_id"))
+                    })
                     put("memory_key", JSONObject().apply {
                         put("type", "string")
                         put("description", LlmPrompts.paramDescription("memory_key"))
+                    })
+                    put("memory_new_key", JSONObject().apply {
+                        put("type", "string")
+                        put("description", LlmPrompts.paramDescription("memory_new_key"))
                     })
                     put("memory_value", JSONObject().apply {
                         put("type", "string")
@@ -166,6 +187,14 @@ object ToolSchema {
                     put("memory_category", JSONObject().apply {
                         put("type", "string")
                         put("description", LlmPrompts.paramDescription("memory_category"))
+                    })
+                    put("memory_query", JSONObject().apply {
+                        put("type", "string")
+                        put("description", LlmPrompts.paramDescription("memory_query"))
+                    })
+                    put("memory_enabled", JSONObject().apply {
+                        put("type", "boolean")
+                        put("description", LlmPrompts.paramDescription("memory_enabled"))
                     })
                     put("remote_im_message", JSONObject().apply {
                         put("type", "string")

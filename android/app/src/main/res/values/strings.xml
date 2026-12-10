@@ -189,6 +189,7 @@
     <string name="tool_delegate">Delegate to sub-agent</string>
     <string name="tool_note">Record note</string>
     <string name="tool_remember">Save memory</string>
+    <string name="tool_memory">Manage memory</string>
     <string name="tool_save_routine">Save routine</string>
     <string name="tool_ask_user">Ask user</string>
     <string name="tool_handoff">User handoff</string>
@@ -716,6 +717,7 @@
     <string name="home_action_stop">Stop</string>
     <string name="home_cd_history">Conversation history</string>
     <string name="home_cd_memory">Memory</string>
+    <string name="home_cd_schedule">Scheduled tasks</string>
     <string name="home_cd_agent">Agent</string>
     <string name="home_cd_virtual_display">Virtual desktop</string>
     <string name="agent_hub_title">Agent</string>
@@ -1059,6 +1061,10 @@
     <string name="schedule_import_title">Choose a routine</string>
     <string name="schedule_import_empty">No routines available to import</string>
     <string name="schedule_weekly_days_required">Pick at least one day</string>
+    <string name="schedule_builtin_badge">Built-in</string>
+    <string name="schedule_system_memory_cleanup">Auto-organize memory</string>
+    <string name="schedule_system_memory_cleanup_desc">Deduplicate, merge similar entries, and keep long-term memory concise</string>
+    <string name="schedule_system_memory_cleanup_instruction">Organize all long-term memories: list all memories first, delete duplicate entries, merge similar or related entries, and tighten wording to keep them concise and clear. Preserve all key facts and explicit user preferences without inventing or losing important information. Briefly summarize the changes when done.</string>
 
     <!-- Overlay permission -->
     <string name="overlay_permission_title">Overlay Permission</string>

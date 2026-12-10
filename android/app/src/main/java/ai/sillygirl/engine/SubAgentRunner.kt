@@ -45,6 +45,7 @@ class SubAgentRunner(
     private val shellRunner: suspend (command: String, timeoutMs: Long) -> String,
     /** Supplies enabled global memories for the sub-agent's system prompt. */
     private val memoryProvider: (suspend () -> List<GlobalMemoryEntity>)? = null,
+    private val memoryActionRunner: (suspend (Map<String, Any?>) -> Pair<Boolean, String>)? = null,
     private val sendRemoteImRunner: (suspend (message: String, channel: String?) -> String)? = null,
     private val notifyUserRunner: (suspend (title: String, message: String, highPriority: Boolean) -> String)? = null,
     private val webRemoteRunner: (suspend (action: String) -> Pair<Boolean, String>)? = null,
@@ -284,6 +285,9 @@ class SubAgentRunner(
                     "Remembered for this run: ${recorded.first} = ${recorded.second}"
                 }
             }
+
+            "memory" -> memoryActionRunner?.invoke(action)?.second
+                ?: "Long-term memory management is not configured."
 
             "delegate" -> delegate(action, depth, childRunner)
 
