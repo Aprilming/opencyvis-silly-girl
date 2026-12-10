@@ -26,12 +26,11 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import ai.sillygirl.R
 import ai.sillygirl.soul.SoulBodyLimitCheck
+import ai.sillygirl.soul.SoulEntry
 import ai.sillygirl.soul.SoulFile
 import ai.sillygirl.soul.SoulIcon
 import ai.sillygirl.soul.SoulMDParser
 import ai.sillygirl.soul.SoulMetadata
-import ai.sillygirl.soul.SoulPreset
-import ai.sillygirl.soul.SoulPresets
 import ai.sillygirl.soul.SoulStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -40,6 +39,8 @@ import kotlinx.coroutines.withContext
 class SoulSettingsActivity : BaseActivity() {
 
     private lateinit var btnSave: TextView
+    private lateinit var btnAddSoul: View
+    private lateinit var btnDeleteSoul: View
     private lateinit var btnRestoreDefault: View
     private lateinit var btnIconPicker: View
     private lateinit var textPreviewEmoji: TextView
@@ -56,8 +57,10 @@ class SoulSettingsActivity : BaseActivity() {
     private lateinit var editBody: EditText
     private lateinit var textBodyError: TextView
     private lateinit var containerSoulPresets: LinearLayout
-    private val presetPills = mutableListOf<Pair<SoulPreset, TextView>>()
+    private val soulPills = mutableListOf<Pair<SoulEntry, TextView>>()
 
+    private var souls: List<SoulEntry> = emptyList()
+    private var selectedSoulId: String? = null
     private var preservedEmoji: String = ""
     private var currentIcon: String = ""
     private var currentLang: String = "auto"
@@ -106,6 +109,8 @@ class SoulSettingsActivity : BaseActivity() {
         setContentView(R.layout.activity_soul_settings)
 
         btnSave = findViewById(R.id.btn_save)
+        btnAddSoul = findViewById(R.id.btn_add_soul)
+        btnDeleteSoul = findViewById(R.id.btn_delete_soul)
         btnRestoreDefault = findViewById(R.id.btn_restore_default)
         btnIconPicker = findViewById(R.id.btn_icon_picker)
         textPreviewEmoji = findViewById(R.id.text_preview_emoji)
@@ -126,7 +131,6 @@ class SoulSettingsActivity : BaseActivity() {
         editBody = findViewById(R.id.edit_body)
         textBodyError = findViewById(R.id.text_body_error)
         containerSoulPresets = findViewById(R.id.container_soul_presets)
-        setupPresetPills()
 
         findViewById<View>(R.id.btn_back).setOnClickListener { attemptBack() }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -136,7 +140,9 @@ class SoulSettingsActivity : BaseActivity() {
         })
 
         btnSave.setOnClickListener { save() }
-        btnRestoreDefault.setOnClickListener { confirmRestoreDefault() }
+        btnAddSoul.setOnClickListener { startNewSoul() }
+        btnDeleteSoul.setOnClickListener { confirmDeleteCurrent() }
+        btnRestoreDefault.setOnClickListener { confirmRestoreBuiltIns() }
         btnIconPicker.setOnClickListener { showIconMenu() }
 
         val watcher = object : TextWatcher {
@@ -167,14 +173,65 @@ class SoulSettingsActivity : BaseActivity() {
 
     private fun loadSoul() {
         lifecycleScope.launch {
-            val parsed = withContext(Dispatchers.IO) {
+            val (list, activeId) = withContext(Dispatchers.IO) {
                 SoulStore.ensureExists(this@SoulSettingsActivity)
-                SoulStore.load(this@SoulSettingsActivity)
-                    ?: SoulMDParser.parse(SoulStore.defaultContent())
+                SoulStore.listSouls(this@SoulSettingsActivity) to
+                    SoulStore.activeSoulId(this@SoulSettingsActivity)
             }
-            applyFileToUi(parsed, asBaseline = true)
+            souls = list
+            val active = list.firstOrNull { it.id == activeId } ?: list.firstOrNull()
+            selectedSoulId = active?.id
+            rebuildSoulPills()
+            val fileToShow = active?.file ?: SoulMDParser.parse(SoulStore.defaultContent())
+            applyFileToUi(fileToShow, asBaseline = true)
             loaded = true
+            updateDeleteVisibility()
             updateDirtyAndValidation()
+        }
+    }
+
+    private fun startNewSoul() {
+        confirmIfDirty {
+            selectedSoulId = null
+            suppressWatchers = true
+            preservedEmoji = ""
+            currentIcon = ""
+            currentLang = "auto"
+            editName.setText("")
+            editStyle.setText("")
+            editBody.setText("")
+            baseline = null
+            renderLangPills()
+            suppressWatchers = false
+            renderIcon()
+            renderPreviewText()
+            renderPresetPills()
+            updateDeleteVisibility()
+            updateDirtyAndValidation()
+            editName.requestFocus()
+        }
+    }
+
+    private fun switchToSoul(entry: SoulEntry) {
+        if (entry.id == selectedSoulId) return
+        confirmIfDirty {
+            lifecycleScope.launch {
+                val selected = withContext(Dispatchers.IO) {
+                    SoulStore.selectSoul(this@SoulSettingsActivity, entry.id) ?: entry
+                }
+                selectedSoulId = selected.id
+                applyFileToUi(selected.file, asBaseline = true)
+                updateDeleteVisibility()
+                updateDirtyAndValidation()
+            }
+        }
+    }
+
+    private fun updateDeleteVisibility() {
+        btnDeleteSoul.visibility = if (selectedSoulId != null && souls.size > 1) {
+            View.VISIBLE
+        } else {
+            View.GONE
         }
     }
 
@@ -230,8 +287,16 @@ class SoulSettingsActivity : BaseActivity() {
         )
     }
 
-    private fun isDirty(): Boolean =
-        loaded && baseline != null && currentSoulFile() != baseline
+    private fun isDirty(): Boolean {
+        if (!loaded) return false
+        if (selectedSoulId == null) {
+            return editName.text.toString().isNotBlank() ||
+                editStyle.text.toString().isNotBlank() ||
+                editBody.text.toString().isNotBlank() ||
+                currentIcon.isNotEmpty()
+        }
+        return baseline != null && currentSoulFile() != baseline
+    }
 
     private fun renderLangPills() {
         val activeLang = when (currentLang.lowercase()) {
@@ -250,21 +315,20 @@ class SoulSettingsActivity : BaseActivity() {
         }
     }
 
-    private fun setupPresetPills() {
+    private fun rebuildSoulPills() {
         containerSoulPresets.removeAllViews()
-        presetPills.clear()
+        soulPills.clear()
         val density = resources.displayMetrics.density
         val heightPx = (36 * density).toInt()
         val padH = (14 * density).toInt()
         val marginEnd = (8 * density).toInt()
-        val presets = SoulPresets.all()
-        presets.forEachIndexed { index, preset ->
+        souls.forEachIndexed { index, entry ->
             val pill = TextView(this).apply {
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     heightPx,
                 ).apply {
-                    if (index < presets.lastIndex) this.marginEnd = marginEnd
+                    if (index < souls.lastIndex) this.marginEnd = marginEnd
                 }
                 setPadding(padH, 0, padH, 0)
                 gravity = android.view.Gravity.CENTER
@@ -272,27 +336,27 @@ class SoulSettingsActivity : BaseActivity() {
                 typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
                 isClickable = true
                 isFocusable = true
-                val emoji = preset.file.metadata.icon.ifEmpty { SoulMetadata.DISPLAY_EMOJI }
-                text = "$emoji ${preset.label}"
-                setOnClickListener {
-                    applyFileToUi(preset.file, asBaseline = false)
+                val rawIcon = entry.file.metadata.icon
+                val emoji = if (rawIcon.isEmpty() || SoulIcon.isDataUri(rawIcon)) {
+                    SoulMetadata.DISPLAY_EMOJI
+                } else {
+                    rawIcon
                 }
+                val label = entry.file.metadata.name.ifBlank { entry.id }
+                text = "$emoji $label"
+                setOnClickListener { switchToSoul(entry) }
             }
             containerSoulPresets.addView(pill)
-            presetPills.add(preset to pill)
+            soulPills.add(entry to pill)
         }
         renderPresetPills()
     }
 
     private fun renderPresetPills() {
-        val cur = currentSoulFile()
         val activeColor = ContextCompat.getColor(this, R.color.settings_accent)
         val normalColor = ContextCompat.getColor(this, R.color.settings_summary)
-        presetPills.forEach { (preset, view) ->
-            val target = preset.file
-            val selected = cur.metadata.name == target.metadata.name &&
-                cur.metadata.style == target.metadata.style &&
-                cur.body.trim() == target.body.trim()
+        soulPills.forEach { (entry, view) ->
+            val selected = entry.id == selectedSoulId
             view.setBackgroundResource(
                 if (selected) R.drawable.bg_ai_pill_selected else R.drawable.bg_ai_pill_unselected
             )
@@ -387,7 +451,11 @@ class SoulSettingsActivity : BaseActivity() {
                 }
             }
         }
-        val canSave = loaded && isDirty() && !check.isOverLimit
+        val canSave = loaded && !check.isOverLimit && if (selectedSoulId == null) {
+            editName.text.toString().trim().isNotEmpty()
+        } else {
+            isDirty()
+        }
         btnSave.isEnabled = canSave
         btnSave.alpha = if (canSave) 1.0f else 0.35f
     }
@@ -451,13 +519,65 @@ class SoulSettingsActivity : BaseActivity() {
             .show()
     }
 
-    private fun confirmRestoreDefault() {
+    private fun confirmDeleteCurrent() {
+        val id = selectedSoulId ?: return
+        val name = editName.text.toString().trim().ifBlank { id }
         AlertDialog.Builder(this)
-            .setTitle(R.string.soul_restore_confirm_title)
-            .setMessage(R.string.soul_restore_confirm_body)
-            .setPositiveButton(R.string.soul_restore_default) { _, _ ->
-                val defaultFile = SoulMDParser.parse(SoulStore.defaultContent())
-                applyFileToUi(defaultFile, asBaseline = false)
+            .setTitle(R.string.soul_delete_confirm_title)
+            .setMessage(getString(R.string.soul_delete_confirm_body, name))
+            .setPositiveButton(R.string.soul_delete) { _, _ ->
+                lifecycleScope.launch {
+                    val (deleted, list, activeId) = withContext(Dispatchers.IO) {
+                        val ok = SoulStore.deleteSoul(this@SoulSettingsActivity, id)
+                        Triple(
+                            ok,
+                            SoulStore.listSouls(this@SoulSettingsActivity),
+                            SoulStore.activeSoulId(this@SoulSettingsActivity),
+                        )
+                    }
+                    if (deleted) {
+                        souls = list
+                        val active = list.firstOrNull { it.id == activeId } ?: list.firstOrNull()
+                        selectedSoulId = active?.id
+                        rebuildSoulPills()
+                        if (active != null) {
+                            applyFileToUi(active.file, asBaseline = true)
+                        }
+                        updateDeleteVisibility()
+                        updateDirtyAndValidation()
+                        Toast.makeText(this@SoulSettingsActivity, R.string.soul_deleted, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun confirmRestoreBuiltIns() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.soul_restore_builtins_title)
+            .setMessage(R.string.soul_restore_builtins_body)
+            .setPositiveButton(R.string.soul_restore_builtins) { _, _ ->
+                lifecycleScope.launch {
+                    val (list, activeId) = withContext(Dispatchers.IO) {
+                        val restored = SoulStore.restoreBuiltInSouls(this@SoulSettingsActivity)
+                        restored to SoulStore.activeSoulId(this@SoulSettingsActivity)
+                    }
+                    souls = list
+                    val active = list.firstOrNull { it.id == activeId } ?: list.firstOrNull()
+                    selectedSoulId = active?.id
+                    rebuildSoulPills()
+                    if (active != null) {
+                        applyFileToUi(active.file, asBaseline = true)
+                    }
+                    updateDeleteVisibility()
+                    updateDirtyAndValidation()
+                    Toast.makeText(
+                        this@SoulSettingsActivity,
+                        R.string.soul_restored_builtins,
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
@@ -467,12 +587,22 @@ class SoulSettingsActivity : BaseActivity() {
         val file = currentSoulFile()
         lifecycleScope.launch {
             try {
-                withContext(Dispatchers.IO) {
-                    SoulStore.save(this@SoulSettingsActivity, file)
+                val (saved, list) = withContext(Dispatchers.IO) {
+                    val entry = SoulStore.saveSoul(
+                        this@SoulSettingsActivity,
+                        selectedSoulId,
+                        file,
+                        activate = true,
+                    )
+                    entry to SoulStore.listSouls(this@SoulSettingsActivity)
                 }
-                baseline = file
+                souls = list
+                selectedSoulId = saved.id
+                baseline = saved.file
+                rebuildSoulPills()
+                updateDeleteVisibility()
+                updateDirtyAndValidation()
                 Toast.makeText(this@SoulSettingsActivity, R.string.soul_saved, Toast.LENGTH_SHORT).show()
-                finish()
             } catch (t: Throwable) {
                 AlertDialog.Builder(this@SoulSettingsActivity)
                     .setTitle(R.string.soul_save_error_title)
@@ -483,16 +613,20 @@ class SoulSettingsActivity : BaseActivity() {
         }
     }
 
-    private fun attemptBack() {
+    private fun confirmIfDirty(onProceed: () -> Unit) {
         if (!isDirty()) {
-            finish()
+            onProceed()
             return
         }
         AlertDialog.Builder(this)
             .setTitle(R.string.soul_discard_confirm_title)
             .setMessage(R.string.soul_discard_confirm_body)
-            .setPositiveButton(R.string.soul_discard_confirm) { _, _ -> finish() }
+            .setPositiveButton(R.string.soul_discard_confirm) { _, _ -> onProceed() }
             .setNegativeButton(R.string.soul_discard_cancel, null)
             .show()
+    }
+
+    private fun attemptBack() {
+        confirmIfDirty { finish() }
     }
 }

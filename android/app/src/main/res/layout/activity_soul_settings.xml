@@ -154,17 +154,39 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Built-in Presets Section -->
-            <TextView
+            <!-- Soul List Section -->
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
                 android:layout_marginBottom="8dp"
-                android:fontFamily="sans-serif-medium"
-                android:paddingHorizontal="4dp"
-                android:text="@string/soul_section_presets"
-                android:textColor="@color/settings_summary"
-                android:textSize="13sp" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="4dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="@string/soul_section_list"
+                    android:textColor="@color/settings_summary"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/btn_add_soul"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="sans-serif-medium"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="4dp"
+                    android:text="@string/soul_add_new"
+                    android:textColor="@color/settings_accent"
+                    android:textSize="13sp" />
+            </LinearLayout>
 
             <HorizontalScrollView
                 android:layout_width="match_parent"
@@ -408,9 +430,9 @@
                 android:textColor="@color/settings_section"
                 android:textSize="12sp" />
 
-            <!-- Restore Default -->
+            <!-- Delete Current Soul -->
             <TextView
-                android:id="@+id/btn_restore_default"
+                android:id="@+id/btn_delete_soul"
                 android:layout_width="match_parent"
                 android:layout_height="50dp"
                 android:layout_marginTop="24dp"
@@ -419,8 +441,24 @@
                 android:focusable="true"
                 android:fontFamily="sans-serif-medium"
                 android:gravity="center"
-                android:text="@string/soul_restore_default"
+                android:text="@string/soul_delete"
                 android:textColor="@color/color_danger"
+                android:textSize="15sp"
+                android:visibility="gone" />
+
+            <!-- Restore Built-in Souls -->
+            <TextView
+                android:id="@+id/btn_restore_default"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_settings_card"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center"
+                android:text="@string/soul_restore_builtins"
+                android:textColor="@color/settings_accent"
                 android:textSize="15sp" />
 
         </LinearLayout>

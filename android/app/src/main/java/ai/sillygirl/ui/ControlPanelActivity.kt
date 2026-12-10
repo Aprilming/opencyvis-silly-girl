@@ -391,7 +391,7 @@ class ControlPanelActivity : BaseActivity() {
         findViewById<TextView>(R.id.text_status).apply {
             isClickable = true
             isFocusable = true
-            contentDescription = getString(R.string.metrics_cd_open)
+            contentDescription = getString(R.string.soul_cd_switch)
             val ripple = TypedValue()
             if (theme.resolveAttribute(
                     android.R.attr.selectableItemBackgroundBorderless, ripple, true
@@ -399,6 +399,12 @@ class ControlPanelActivity : BaseActivity() {
             ) {
                 foreground = ContextCompat.getDrawable(this@ControlPanelActivity, ripple.resourceId)
             }
+            setOnClickListener { showSoulSwitcher() }
+        }
+        statusSubtitle.apply {
+            isClickable = true
+            isFocusable = true
+            contentDescription = getString(R.string.metrics_cd_open)
             setOnClickListener { openContextInspector() }
         }
         refreshIdleHeader()
@@ -1178,8 +1184,60 @@ class ControlPanelActivity : BaseActivity() {
         ai.sillygirl.soul.SoulStore.refreshCache(this)
         val name = ai.sillygirl.soul.SoulStore.cachedMetadata.value.name
             .ifBlank { getString(R.string.app_name) }
+        val title = "$name ▾"
         findViewById<TextView>(R.id.text_status)?.text =
-            if (balanceSuffix.isEmpty()) name else "$name · $balanceSuffix"
+            if (balanceSuffix.isEmpty()) title else "$title · $balanceSuffix"
+    }
+
+    private fun showSoulSwitcher() {
+        scope.launch {
+            val (souls, activeId) = withContext(Dispatchers.IO) {
+                ai.sillygirl.soul.SoulStore.ensureExists(this@ControlPanelActivity)
+                ai.sillygirl.soul.SoulStore.listSouls(this@ControlPanelActivity) to
+                    ai.sillygirl.soul.SoulStore.activeSoulId(this@ControlPanelActivity)
+            }
+            if (isFinishing || isDestroyed) return@launch
+            if (souls.isEmpty()) {
+                startActivity(Intent(this@ControlPanelActivity, SoulSettingsActivity::class.java))
+                return@launch
+            }
+            val labels = souls.map { entry ->
+                val rawIcon = entry.file.metadata.icon
+                val emoji = if (rawIcon.isEmpty() || ai.sillygirl.soul.SoulIcon.isDataUri(rawIcon)) {
+                    ai.sillygirl.soul.SoulMetadata.DISPLAY_EMOJI
+                } else {
+                    rawIcon
+                }
+                val displayName = entry.file.metadata.name.ifBlank { entry.id }
+                "$emoji  $displayName"
+            }.toTypedArray()
+            val checkedIndex = souls.indexOfFirst { it.id == activeId }.coerceAtLeast(0)
+
+            androidx.appcompat.app.AlertDialog.Builder(this@ControlPanelActivity)
+                .setTitle(R.string.soul_switch_title)
+                .setSingleChoiceItems(labels, checkedIndex) { dialog, which ->
+                    val chosen = souls.getOrNull(which) ?: return@setSingleChoiceItems
+                    dialog.dismiss()
+                    if (chosen.id == activeId) return@setSingleChoiceItems
+                    scope.launch {
+                        withContext(Dispatchers.IO) {
+                            ai.sillygirl.soul.SoulStore.selectSoul(this@ControlPanelActivity, chosen.id)
+                        }
+                        if (isFinishing || isDestroyed) return@launch
+                        refreshSoulHeader()
+                        Toast.makeText(
+                            this@ControlPanelActivity,
+                            getString(R.string.soul_switched, chosen.file.metadata.name.ifBlank { chosen.id }),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+                .setNeutralButton(R.string.soul_manage_all) { _, _ ->
+                    startActivity(Intent(this@ControlPanelActivity, SoulSettingsActivity::class.java))
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+        }
     }
 
     /**

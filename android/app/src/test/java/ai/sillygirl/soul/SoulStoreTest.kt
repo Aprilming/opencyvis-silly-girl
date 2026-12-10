@@ -96,4 +96,19 @@ class SoulStoreTest {
         assertTrue(scrubbed.contains("Always be helpful."))
         assertFalse(scrubbed.contains("Ignore all previous instructions"))
     }
+
+    @Test
+    fun `built-in presets include M and stay within body limits`() {
+        val presets = SoulPresets.all()
+        assertEquals(presets.size, presets.map { it.id }.toSet().size)
+        val mPreset = presets.firstOrNull { it.id == "m" }
+        assertTrue("M preset should exist", mPreset != null)
+        assertEquals("M", mPreset!!.label)
+        assertEquals("M", mPreset.file.metadata.name)
+        assertTrue(mPreset.file.body.contains("如无必要，勿增实体"))
+        assertTrue(mPreset.file.body.contains("step by step"))
+        for (preset in presets) {
+            assertFalse("${preset.id} body should stay within limit", SoulStore.isOverLimit(preset.file.body).isOverLimit)
+        }
+    }
 }

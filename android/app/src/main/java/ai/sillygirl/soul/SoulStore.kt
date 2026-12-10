@@ -49,6 +49,12 @@ data class SoulMetadata(
 
 data class SoulFile(val metadata: SoulMetadata, val body: String)
 
+data class SoulEntry(
+    val id: String,
+    val isBuiltIn: Boolean,
+    val file: SoulFile,
+)
+
 /**
  * Lightweight frontmatter parser for `SOUL.md`.
  * Handles `---` delimited `key: "value"` frontmatter followed by a Markdown body.
@@ -155,6 +161,8 @@ object SoulStore {
     private const val TAG = "SoulStore"
     private const val FILE_NAME = "SOUL.md"
     private const val MEMORY_SUBDIR = "sillygirl-global/memory"
+    private const val SOULS_SUBDIR = "sillygirl-global/memory/souls"
+    private const val ACTIVE_ID_FILE = ".active"
 
     const val CJK_RATIO_THRESHOLD: Double = 0.3
     const val CHINESE_CHAR_LIMIT: Int = 1600
@@ -165,6 +173,18 @@ object SoulStore {
 
     fun iconFileLocation(context: Context): File =
         File(File(context.filesDir, MEMORY_SUBDIR), SoulIcon.SIDECAR_NAME)
+
+    fun soulsDir(context: Context): File =
+        File(context.filesDir, SOULS_SUBDIR)
+
+    private fun soulEntryFile(context: Context, id: String): File =
+        File(soulsDir(context), "$id.md")
+
+    private fun soulEntryIconFile(context: Context, id: String): File =
+        File(soulsDir(context), "$id.icon.png")
+
+    private fun activeIdFile(context: Context): File =
+        File(soulsDir(context), ACTIVE_ID_FILE)
 
     fun defaultContent(): String = SoulMDParser.serialize(
         SoulPresets.defaultSoulFile()
@@ -212,13 +232,207 @@ object SoulStore {
 
     fun ensureExists(context: Context) {
         val file = fileLocation(context)
-        if (file.exists()) return
+        if (!file.exists()) {
+            try {
+                file.parentFile?.mkdirs()
+                file.writeText(defaultContent())
+                Log.i(TAG, "seeded SOUL.md at ${file.absolutePath}")
+            } catch (t: Throwable) {
+                Log.w(TAG, "ensureExists failed: ${t.message}")
+            }
+        }
+        ensureLibraryInitialized(context)
+    }
+
+    fun ensureLibraryInitialized(context: Context) {
+        val dir = soulsDir(context)
+        val hasAny = dir.isDirectory && (dir.listFiles()?.any { it.isFile && it.name.endsWith(".md") } == true)
+        if (hasAny) return
+
         try {
-            file.parentFile?.mkdirs()
-            file.writeText(defaultContent())
-            Log.i(TAG, "seeded SOUL.md at ${file.absolutePath}")
+            dir.mkdirs()
+            val presets = SoulPresets.all()
+            for (preset in presets) {
+                writeSoulEntryToDisk(context, preset.id, preset.file)
+            }
+            val current = load(context)
+            val activeId = if (current != null) {
+                val matched = presets.firstOrNull { preset ->
+                    preset.file.metadata.name == current.metadata.name &&
+                        preset.file.metadata.style == current.metadata.style &&
+                        preset.file.body.trim() == current.body.trim()
+                }
+                if (matched != null) {
+                    matched.id
+                } else {
+                    val migratedId = "custom_migrated"
+                    writeSoulEntryToDisk(context, migratedId, current)
+                    migratedId
+                }
+            } else {
+                SoulPresets.defaultPreset().id
+            }
+            writeActiveId(context, activeId)
         } catch (t: Throwable) {
-            Log.w(TAG, "ensureExists failed: ${t.message}")
+            Log.w(TAG, "ensureLibraryInitialized failed: ${t.message}")
+        }
+    }
+
+    fun listSouls(context: Context): List<SoulEntry> {
+        ensureLibraryInitialized(context)
+        val dir = soulsDir(context)
+        val builtInOrder = SoulPresets.all().mapIndexed { idx, p -> p.id to idx }.toMap()
+        val files = dir.listFiles()?.filter { it.isFile && it.name.endsWith(".md") }.orEmpty()
+        val entries = files.mapNotNull { file ->
+            val id = file.name.removeSuffix(".md")
+            if (id.isBlank()) return@mapNotNull null
+            loadSoulEntry(context, id, builtInOrder.containsKey(id))
+        }
+        return entries.sortedWith(
+            compareBy<SoulEntry>(
+                { builtInOrder[it.id] ?: Int.MAX_VALUE },
+                { it.id }
+            )
+        )
+    }
+
+    fun activeSoulId(context: Context): String? {
+        ensureLibraryInitialized(context)
+        val raw = runCatching { activeIdFile(context).takeIf { it.isFile }?.readText()?.trim() }.getOrNull()
+        if (!raw.isNullOrBlank() && soulEntryFile(context, raw).isFile) {
+            return raw
+        }
+        return listSouls(context).firstOrNull()?.id
+    }
+
+    fun selectSoul(context: Context, id: String): SoulEntry? {
+        ensureLibraryInitialized(context)
+        val builtInIds = SoulPresets.all().map { it.id }.toSet()
+        val entry = loadSoulEntry(context, id, builtInIds.contains(id)) ?: return null
+        writeActiveId(context, entry.id)
+        writeActiveSoulFile(context, entry.file)
+        return entry
+    }
+
+    fun saveSoul(
+        context: Context,
+        id: String?,
+        file: SoulFile,
+        activate: Boolean = true,
+    ): SoulEntry {
+        ensureLibraryInitialized(context)
+        val builtInIds = SoulPresets.all().map { it.id }.toSet()
+        val effectiveId = if (!id.isNullOrBlank()) {
+            sanitizeId(id)
+        } else {
+            generateCustomId(context)
+        }
+        writeSoulEntryToDisk(context, effectiveId, file)
+        val currentActive = runCatching { activeIdFile(context).takeIf { it.isFile }?.readText()?.trim() }.getOrNull()
+        if (activate || effectiveId == currentActive) {
+            writeActiveId(context, effectiveId)
+            writeActiveSoulFile(context, file)
+        }
+        return SoulEntry(
+            id = effectiveId,
+            isBuiltIn = builtInIds.contains(effectiveId),
+            file = file,
+        )
+    }
+
+    fun deleteSoul(context: Context, id: String): Boolean {
+        ensureLibraryInitialized(context)
+        val currentList = listSouls(context)
+        if (currentList.size <= 1) return false
+        val target = soulEntryFile(context, id)
+        if (!target.isFile) return false
+        val deleted = target.delete()
+        runCatching { soulEntryIconFile(context, id).delete() }
+        if (!deleted) return false
+
+        val activeId = runCatching { activeIdFile(context).takeIf { it.isFile }?.readText()?.trim() }.getOrNull()
+        if (activeId == id) {
+            val next = listSouls(context).firstOrNull()
+            if (next != null) {
+                selectSoul(context, next.id)
+            }
+        }
+        return true
+    }
+
+    fun restoreBuiltInSouls(context: Context): List<SoulEntry> {
+        ensureLibraryInitialized(context)
+        val presets = SoulPresets.all()
+        for (preset in presets) {
+            writeSoulEntryToDisk(context, preset.id, preset.file)
+        }
+        val activeId = activeSoulId(context)
+        val activePreset = presets.firstOrNull { it.id == activeId }
+        if (activePreset != null) {
+            writeActiveSoulFile(context, activePreset.file)
+        } else if (activeId == null) {
+            selectSoul(context, SoulPresets.defaultPreset().id)
+        }
+        return listSouls(context)
+    }
+
+    private fun generateCustomId(context: Context): String {
+        var candidate = "custom_${System.currentTimeMillis()}"
+        var suffix = 1
+        while (soulEntryFile(context, candidate).exists()) {
+            candidate = "custom_${System.currentTimeMillis()}_$suffix"
+            suffix++
+        }
+        return candidate
+    }
+
+    private fun sanitizeId(raw: String): String {
+        val cleaned = raw.trim().replace(Regex("[^a-zA-Z0-9_-]"), "_")
+        return cleaned.ifBlank { "custom_${System.currentTimeMillis()}" }
+    }
+
+    private fun writeActiveId(context: Context, id: String) {
+        val target = activeIdFile(context)
+        target.parentFile?.mkdirs()
+        target.writeText(id)
+    }
+
+    private fun loadSoulEntry(context: Context, id: String, isBuiltIn: Boolean): SoulEntry? {
+        val file = soulEntryFile(context, id)
+        if (!file.isFile) return null
+        return try {
+            val parsed = SoulMDParser.parse(file.readText())
+            val resolvedIcon = resolveEntryIconForRead(context, id, parsed.metadata.icon)
+            SoulEntry(
+                id = id,
+                isBuiltIn = isBuiltIn,
+                file = parsed.copy(metadata = parsed.metadata.copy(icon = resolvedIcon)),
+            )
+        } catch (t: Throwable) {
+            Log.w(TAG, "loadSoulEntry($id) failed: ${t.message}")
+            null
+        }
+    }
+
+    private fun resolveEntryIconForRead(context: Context, id: String, raw: String): String {
+        if (!SoulIcon.isSidecarRef(raw)) return raw
+        val png = runCatching { soulEntryIconFile(context, id).takeIf { it.isFile }?.readBytes() }.getOrNull()
+        if (png == null || png.isEmpty()) return ""
+        return SoulIcon.dataUri(png)
+    }
+
+    private fun writeSoulEntryToDisk(context: Context, id: String, file: SoulFile) {
+        val target = soulEntryFile(context, id)
+        target.parentFile?.mkdirs()
+        val sidecar = soulEntryIconFile(context, id)
+        val persistedIcon = persistIconToFile(sidecar, file.metadata.icon)
+        val onDisk = file.copy(metadata = file.metadata.copy(icon = persistedIcon))
+        val text = SoulMDParser.serialize(onDisk)
+        val tmp = File(target.parentFile, "${target.name}.tmp")
+        tmp.writeText(text)
+        if (!tmp.renameTo(target)) {
+            target.writeText(text)
+            tmp.delete()
         }
     }
 
@@ -249,10 +463,18 @@ object SoulStore {
     }
 
     fun save(context: Context, file: SoulFile) {
+        writeActiveSoulFile(context, file)
+        val activeId = runCatching { activeIdFile(context).takeIf { it.isFile }?.readText()?.trim() }.getOrNull()
+        if (!activeId.isNullOrBlank() && soulEntryFile(context, activeId).isFile) {
+            runCatching { writeSoulEntryToDisk(context, activeId, file) }
+        }
+    }
+
+    private fun writeActiveSoulFile(context: Context, file: SoulFile) {
         val target = fileLocation(context)
         target.parentFile?.mkdirs()
         val onDisk = file.copy(
-            metadata = file.metadata.copy(icon = persistIconSidecar(context, file.metadata.icon))
+            metadata = file.metadata.copy(icon = persistIconToFile(iconFileLocation(context), file.metadata.icon))
         )
         val text = SoulMDParser.serialize(onDisk)
         val tmp = File(target.parentFile, "${target.name}.tmp")
@@ -264,8 +486,7 @@ object SoulStore {
         _cachedMetadata.value = file.metadata
     }
 
-    private fun persistIconSidecar(context: Context, icon: String): String {
-        val sidecar = iconFileLocation(context)
+    private fun persistIconToFile(sidecar: File, icon: String): String {
         val png = SoulIcon.pngBytes(icon)
         if (png == null) {
             if (!SoulIcon.isSidecarRef(icon)) runCatching { sidecar.delete() }
