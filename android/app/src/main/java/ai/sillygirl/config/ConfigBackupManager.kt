@@ -5,8 +5,11 @@ import android.content.SharedPreferences
 import androidx.appcompat.app.AppCompatDelegate
 import ai.sillygirl.AppIconManager
 import ai.sillygirl.db.AppDatabase
+import ai.sillygirl.db.BundledSkills
 import ai.sillygirl.db.GlobalMemoryEntity
 import ai.sillygirl.db.RoutineEntity
+import ai.sillygirl.db.SkillEntity
+import ai.sillygirl.db.SkillRepository
 import ai.sillygirl.soul.SoulIcon
 import ai.sillygirl.soul.SoulStore
 import ai.sillygirl.update.AppUpdateManager
@@ -38,8 +41,9 @@ import javax.crypto.spec.SecretKeySpec
  * - All configuration SharedPreferences (main settings, AI profiles, sub-agents,
  *   IM channels, Web Remote & FRP, notification forwarding, security/blacklist,
  *   appearance/icon, ACP servers, browser settings, sandbox mirrors/DNS/mounts)
- * - File-backed configs (MCP servers, browser bookmarks, active SOUL.md & Soul library)
- * - Room DB user configs (Global Memories & Routines/Schedules)
+ * - File-backed configs (MCP servers, browser bookmarks, active SOUL.md & Soul library,
+ *   user-installed skills and their scripts/assets)
+ * - Room DB user configs (Global Memories, Routines/Schedules & user Skills metadata)
  *
  * Device-bound wireless ADB pairing keys (`adb_key`, `adb_connection`,
  * `setup_progress`) are intentionally excluded because ADB pairing is tied
@@ -80,6 +84,10 @@ object ConfigBackupManager {
     private const val FILE_SOUL_MD = "sillygirl-global/memory/SOUL.md"
     private const val FILE_SOUL_ICON = "sillygirl-global/memory/${SoulIcon.SIDECAR_NAME}"
     private const val DIR_SOUL_LIBRARY = "sillygirl-global/memory/souls"
+    private const val DIR_SKILLS = "sillygirl-global/skills"
+    private const val MAX_SKILL_FILE_BYTES = 4 * 1024 * 1024
+    private const val MAX_SKILL_TOTAL_BYTES = 32 * 1024 * 1024
+    private const val MAX_SKILL_FILES = 200
 
     data class BackupSummary(
         val formatVersion: Int,
@@ -95,6 +103,7 @@ object ConfigBackupManager {
         val memoriesCount: Int,
         val routinesCount: Int,
         val bookmarksCount: Int,
+        val skillsCount: Int = 0,
     )
 
     /**
@@ -154,7 +163,8 @@ object ConfigBackupManager {
         }
         root.put("files", filesObj)
 
-        // 3. Room DB (Memories & Routines)
+        // 3. Room DB (Memories & Routines) + User Skills (files + DB metadata)
+        var dbSkillsById: Map<String, SkillEntity> = emptyMap()
         if (includeDatabase) {
             try {
                 val db = AppDatabase.getInstance(appContext)
@@ -171,10 +181,15 @@ object ConfigBackupManager {
                     routinesArr.put(serializeRoutine(r))
                 }
                 root.put("routines", routinesArr)
+
+                dbSkillsById = db.skillDao().getAll().associateBy { it.id }
             } catch (_: Exception) {
                 // Keep export resilient even if DB is unavailable in isolated unit tests.
             }
         }
+
+        val skillsArr = exportUserSkills(appContext, dbSkillsById)
+        root.put("skills", skillsArr)
 
         root.toString(2)
     }
@@ -372,6 +387,7 @@ object ConfigBackupManager {
         val soulLibCount = filesObj.optJSONObject("soul_library")?.length() ?: 0
         val memoriesCount = root.optJSONArray("memories")?.length() ?: 0
         val routinesCount = root.optJSONArray("routines")?.length() ?: 0
+        val skillsCount = root.optJSONArray("skills")?.length() ?: 0
 
         BackupSummary(
             formatVersion = version,
@@ -387,6 +403,7 @@ object ConfigBackupManager {
             memoriesCount = memoriesCount,
             routinesCount = routinesCount,
             bookmarksCount = bookmarksCount,
+            skillsCount = skillsCount,
         )
     }
 
@@ -456,10 +473,9 @@ object ConfigBackupManager {
                 }
             }
 
-            // 3. Restore Room DB (Memories & Routines)
-            if (includeDatabase) {
-                val db = AppDatabase.getInstance(appContext)
-
+            // 3. Restore Room DB (Memories & Routines) and User Skills (files + DB metadata)
+            val db = if (includeDatabase) AppDatabase.getInstance(appContext) else null
+            if (db != null) {
                 val memoriesArr = root.optJSONArray("memories")
                 if (memoriesArr != null) {
                     val dao = db.globalMemoryDao()
@@ -496,6 +512,11 @@ object ConfigBackupManager {
                         }
                     }
                 }
+            }
+
+            val skillsArr = root.optJSONArray("skills")
+            if (skillsArr != null) {
+                restoreUserSkills(appContext, skillsArr, db)
             }
 
             // 4. Sync immediate runtime effects (theme, launcher icon)
@@ -687,6 +708,199 @@ object ConfigBackupManager {
         file.writeText(content, Charsets.UTF_8)
     }
 
+    private fun exportUserSkills(
+        appContext: Context,
+        dbSkillsById: Map<String, SkillEntity>,
+    ): JSONArray {
+        val skillsArr = JSONArray()
+        val skillsRoot = File(appContext.filesDir, DIR_SKILLS)
+        if (!skillsRoot.isDirectory) return skillsArr
+
+        val now = System.currentTimeMillis()
+        skillsRoot.listFiles()
+            ?.filter { it.isDirectory && isSafeFileName(it.name) }
+            ?.sortedBy { it.name }
+            ?.forEach { folder ->
+                val id = folder.name
+                if (BundledSkills.isBundledId(id)) return@forEach
+                val dbSkill = dbSkillsById[id]
+                if (dbSkill?.source == SkillEntity.SOURCE_BUNDLED) return@forEach
+
+                val filesObj = collectSkillFiles(folder)
+                if (filesObj.length() == 0) return@forEach
+
+                val entity = dbSkill ?: run {
+                    val mdFile = File(folder, "SKILL.md")
+                    val parsed = readTextFileIfPresent(mdFile)?.let {
+                        runCatching { SkillRepository.parseSkillMd(it) }.getOrNull()
+                    }
+                    val updatedAt = mdFile.lastModified().takeIf { it > 0L }
+                        ?: folder.lastModified().takeIf { it > 0L }
+                        ?: now
+                    SkillEntity(
+                        id = id,
+                        name = parsed?.name ?: id,
+                        description = parsed?.description ?: "",
+                        version = parsed?.version ?: "1.0.0",
+                        source = SkillEntity.SOURCE_USER,
+                        sourceUrl = null,
+                        enabled = true,
+                        useCount = 0,
+                        lastUsedAt = null,
+                        createdAt = updatedAt,
+                        updatedAt = updatedAt,
+                    )
+                }
+                skillsArr.put(serializeSkill(entity, filesObj))
+            }
+        return skillsArr
+    }
+
+    private fun collectSkillFiles(skillDir: File): JSONObject {
+        val out = JSONObject()
+        val canonicalRoot = runCatching { skillDir.canonicalPath }.getOrNull() ?: return out
+        val canonicalPrefix = canonicalRoot + File.separator
+        val encoder = Base64.getEncoder()
+        var totalBytes = 0
+        var fileCount = 0
+
+        fun walk(dir: File, relativePrefix: String) {
+            val children = dir.listFiles()?.sortedBy { it.name } ?: return
+            for (child in children) {
+                val relPath = if (relativePrefix.isEmpty()) child.name else "$relativePrefix/${child.name}"
+                if (!isSafeRelativePath(relPath)) continue
+                val canonicalChild = runCatching { child.canonicalPath }.getOrNull() ?: continue
+                if (!canonicalChild.startsWith(canonicalPrefix)) continue
+                if (child.isDirectory) {
+                    walk(child, relPath)
+                } else if (child.isFile) {
+                    if (fileCount >= MAX_SKILL_FILES) return
+                    val size = child.length()
+                    if (size > MAX_SKILL_FILE_BYTES) continue
+                    val bytes = runCatching { child.readBytes() }.getOrNull() ?: continue
+                    if (bytes.size > MAX_SKILL_FILE_BYTES) continue
+                    if (totalBytes + bytes.size > MAX_SKILL_TOTAL_BYTES) continue
+                    totalBytes += bytes.size
+                    fileCount++
+                    out.put(relPath, encoder.encodeToString(bytes))
+                }
+            }
+        }
+
+        walk(skillDir, "")
+        return out
+    }
+
+    private fun restoreUserSkills(
+        appContext: Context,
+        skillsArr: JSONArray,
+        db: AppDatabase?,
+    ) {
+        val skillsRoot = File(appContext.filesDir, DIR_SKILLS).apply { mkdirs() }
+        val canonicalSkillsRoot = runCatching { skillsRoot.canonicalFile }.getOrNull() ?: return
+        val decoder = Base64.getDecoder()
+        val skillDao = db?.skillDao()
+
+        for (i in 0 until skillsArr.length()) {
+            val item = skillsArr.optJSONObject(i) ?: continue
+            val id = item.optString("id", "").trim()
+            if (!isSafeFileName(id) || BundledSkills.isBundledId(id)) continue
+            val source = item.optString("source", SkillEntity.SOURCE_USER)
+            if (source == SkillEntity.SOURCE_BUNDLED) continue
+
+            val filesObj = item.optJSONObject("files") ?: continue
+            val decodedFiles = linkedMapOf<String, ByteArray>()
+            var totalBytes = 0
+            var valid = true
+            val keys = filesObj.keys()
+            while (keys.hasNext()) {
+                val rawPath = keys.next()
+                val relPath = rawPath.replace('\\', '/')
+                if (!isSafeRelativePath(relPath)) continue
+                if (decodedFiles.size >= MAX_SKILL_FILES) {
+                    valid = false
+                    break
+                }
+                val encoded = filesObj.optString(rawPath, "")
+                val bytes = runCatching { decoder.decode(encoded) }.getOrNull() ?: continue
+                if (bytes.size > MAX_SKILL_FILE_BYTES) {
+                    valid = false
+                    break
+                }
+                totalBytes += bytes.size
+                if (totalBytes > MAX_SKILL_TOTAL_BYTES) {
+                    valid = false
+                    break
+                }
+                decodedFiles[relPath] = bytes
+            }
+            if (!valid || decodedFiles.isEmpty()) continue
+
+            val skillDir = File(skillsRoot, id)
+            val canonicalSkillDir = runCatching { skillDir.canonicalFile }.getOrNull() ?: continue
+            if (canonicalSkillDir.parentFile != canonicalSkillsRoot) continue
+
+            if (skillDir.exists()) {
+                skillDir.deleteRecursively()
+            }
+            if (!skillDir.mkdirs()) continue
+            val canonicalPrefix = skillDir.canonicalPath + File.separator
+            var writtenAny = false
+            for ((relPath, bytes) in decodedFiles) {
+                val target = File(skillDir, relPath)
+                val canonicalTarget = runCatching { target.canonicalPath }.getOrNull() ?: continue
+                if (!canonicalTarget.startsWith(canonicalPrefix)) continue
+                target.parentFile?.mkdirs()
+                target.writeBytes(bytes)
+                writtenAny = true
+            }
+            if (!writtenAny) continue
+
+            if (skillDao != null) {
+                val entity = deserializeSkill(item, id)
+                skillDao.upsert(entity)
+            }
+        }
+    }
+
+    private fun serializeSkill(s: SkillEntity, filesObj: JSONObject): JSONObject = JSONObject().apply {
+        put("id", s.id)
+        put("name", s.name)
+        put("description", s.description)
+        put("version", s.version)
+        put("source", s.source)
+        put("sourceUrl", s.sourceUrl ?: JSONObject.NULL)
+        put("enabled", s.enabled)
+        put("useCount", s.useCount)
+        put("lastUsedAt", s.lastUsedAt ?: JSONObject.NULL)
+        put("createdAt", s.createdAt)
+        put("updatedAt", s.updatedAt)
+        put("files", filesObj)
+    }
+
+    private fun deserializeSkill(obj: JSONObject, id: String): SkillEntity {
+        val now = System.currentTimeMillis()
+        val rawSource = obj.optString("source", SkillEntity.SOURCE_USER)
+        val safeSource = if (rawSource == SkillEntity.SOURCE_BUNDLED) {
+            SkillEntity.SOURCE_USER
+        } else {
+            rawSource.ifBlank { SkillEntity.SOURCE_USER }
+        }
+        return SkillEntity(
+            id = id,
+            name = obj.optString("name", "").trim().ifBlank { id },
+            description = obj.optString("description", ""),
+            version = obj.optString("version", "1.0.0").ifBlank { "1.0.0" },
+            source = safeSource,
+            sourceUrl = obj.optNullableString("sourceUrl"),
+            enabled = obj.optBoolean("enabled", true),
+            useCount = obj.optInt("useCount", 0),
+            lastUsedAt = obj.optNullableLong("lastUsedAt"),
+            createdAt = obj.optLong("createdAt", now),
+            updatedAt = obj.optLong("updatedAt", now),
+        )
+    }
+
     internal fun isSafeFileName(name: String): Boolean =
         name.isNotBlank() &&
             !name.contains('/') &&
@@ -694,6 +908,14 @@ object ConfigBackupManager {
             name != "." &&
             name != ".." &&
             !name.contains("..")
+
+    internal fun isSafeRelativePath(path: String): Boolean {
+        if (path.isBlank()) return false
+        val normalized = path.replace('\\', '/')
+        if (normalized.startsWith("/") || normalized.endsWith("/")) return false
+        val parts = normalized.split('/')
+        return parts.none { it.isBlank() || it == "." || it == ".." }
+    }
 
     private fun countJsonArrayInPref(
         prefsObj: JSONObject,

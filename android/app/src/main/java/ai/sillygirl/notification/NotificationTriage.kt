@@ -122,6 +122,9 @@ object NotificationTriage {
         if (manager.get("qq") != null && config.qqAllowedOpenId.isNotBlank()) {
             targets.add("qq" to config.qqAllowedOpenId)
         }
+        if (manager.get("dingtalk") != null && config.dingtalkAllowedStaffId.isNotBlank()) {
+            targets.add("dingtalk" to config.dingtalkAllowedStaffId)
+        }
         return targets
     }
 
@@ -169,7 +172,7 @@ object NotificationTriage {
             appendLine()
             appendLine("How to notify the user:")
             appendLine("1. Check your installed Skills first (use load_skill for any matching notification, webhook, email, or social skill, or load_skill(\"user-notify\") for channel guidance).")
-            appendLine("2. If Remote IM (Feishu / Telegram / QQ) is paired, you can push directly via send_remote_im(remote_im_message=..., remote_im_channel=...).")
+            appendLine("2. If Remote IM (Feishu / Telegram / QQ / DingTalk) is paired, you can push directly via send_remote_im(remote_im_message=..., remote_im_channel=...).")
             appendLine("3. If requested by the user's rule or if Remote IM is unavailable, use social tools on the device (open_app / list_apps / type_text for WeChat, QQ, Feishu, DingTalk, Telegram, SMS, etc., or browser_use for web tools) or shell scripts/webhooks.")
             appendLine("4. You can also post a local Android heads-up alert via notify_user(notify_title=..., notify_message=..., notify_priority=\"high\").")
             appendLine("5. Once the user has been notified, call finish with a brief confirmation.")
@@ -299,7 +302,7 @@ object NotificationTriage {
 
     /**
      * Sends [message] to paired and active Remote IM channels. An explicit
-     * [channelFilter] (e.g. "feishu", "telegram", "qq", or "all") wins;
+     * [channelFilter] (e.g. "feishu", "telegram", "qq", "dingtalk", or "all") wins;
      * otherwise the current conversation's channel is used. Returns a
      * human-readable status string suitable for tool output.
      */

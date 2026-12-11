@@ -27,11 +27,16 @@ class AcpModuleTest {
             instructions = "Be concise",
             autoApprove = false,
             allowMainAgent = true,
+            allowSelfSignedCert = true,
             enabled = true,
         )
         val restored = AcpServerConfig.fromJson(cfg.toJson())
         assertEquals(cfg, restored)
+        assertTrue(restored.allowSelfSignedCert)
         assertEquals("acp.example.com", restored.displayHost())
+
+        val legacyJson = cfg.toJson().apply { remove("allow_self_signed_cert") }
+        assertFalse(AcpServerConfig.fromJson(legacyJson).allowSelfSignedCert)
 
         val delegation = restored.toDelegationDefinition(sortOrder = 2)
         assertTrue(AcpServerConfig.isAcpDelegationId(delegation.id))
@@ -169,5 +174,23 @@ class AcpModuleTest {
                 IllegalStateException("ACP connection closed: closed (1006)")
             )
         )
+    }
+
+    @Test
+    fun `AcpClient selects distinct OkHttpClient when allowSelfSignedCert is enabled`() {
+        val strictServer = AcpServerConfig(
+            id = "s-strict",
+            name = "Strict",
+            url = "wss://acp.example.com/acp",
+            allowSelfSignedCert = false,
+        )
+        val selfSignedServer = strictServer.copy(allowSelfSignedCert = true)
+
+        val strictClient = AcpClient.httpClientFor(strictServer)
+        val selfSignedClient = AcpClient.httpClientFor(selfSignedServer)
+
+        assertTrue(strictClient === AcpClient.defaultHttpClient())
+        assertFalse(strictClient === selfSignedClient)
+        assertTrue(selfSignedClient === AcpClient.httpClientFor(selfSignedServer))
     }
 }

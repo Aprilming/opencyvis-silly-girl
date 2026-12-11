@@ -83,6 +83,9 @@ class QqWsClient(
     private var heartbeatIntervalMs: Long = 45_000L
 
     @Volatile
+    private var awaitingHeartbeatAck = false
+
+    @Volatile
     private var backoffIndex = 0
 
     /** Incremented per connection so late callbacks from old sockets are ignored. */
@@ -90,7 +93,11 @@ class QqWsClient(
     private var connectionGeneration = 0
 
     private val recentMessageIds: MutableSet<String> = Collections.newSetFromMap(
-        LinkedHashMap<String, Boolean>(DEDUP_CAPACITY, 0.75f, true)
+        object : LinkedHashMap<String, Boolean>(DEDUP_CAPACITY, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Boolean>?): Boolean {
+                return size > DEDUP_CAPACITY
+            }
+        }
     )
 
     private fun newListener(generation: Int) = object : WebSocketListener() {
@@ -184,17 +191,26 @@ class QqWsClient(
 
         when (val op = json.optInt("op", -1)) {
             QqProtocol.OP_HELLO -> handleHello(json)
-            QqProtocol.OP_HEARTBEAT_ACK -> Log.v(TAG, "Heartbeat ACK")
+            QqProtocol.OP_HEARTBEAT_ACK -> {
+                awaitingHeartbeatAck = false
+                Log.v(TAG, "Heartbeat ACK")
+            }
             QqProtocol.OP_DISPATCH -> handleDispatch(json)
             QqProtocol.OP_RECONNECT -> {
                 Log.i(TAG, "Server requested reconnect")
+                _connected.value = false
+                stopHeartbeat()
+                backoffIndex = 0
                 webSocket?.cancel()
                 scheduleReconnect()
             }
             QqProtocol.OP_INVALID_SESSION -> {
                 Log.w(TAG, "Invalid session, re-identifying")
+                _connected.value = false
+                stopHeartbeat()
                 sessionId = null
                 lastSeq = null
+                backoffIndex = 0
                 webSocket?.cancel()
                 scheduleReconnect()
             }
@@ -263,16 +279,35 @@ class QqWsClient(
 
     private fun startHeartbeat() {
         stopHeartbeat()
+        awaitingHeartbeatAck = false
         heartbeatJob = scope.launch {
             while (isActive && running) {
                 delay(heartbeatIntervalMs)
                 if (!running) break
-                webSocket?.send(QqProtocol.buildHeartbeat(lastSeq).toString())
+                if (awaitingHeartbeatAck) {
+                    Log.w(TAG, "Heartbeat ACK timeout — zombie QQ connection, reconnecting")
+                    _connected.value = false
+                    awaitingHeartbeatAck = false
+                    webSocket?.cancel()
+                    scheduleReconnect()
+                    break
+                }
+                awaitingHeartbeatAck = true
+                val sent = webSocket?.send(QqProtocol.buildHeartbeat(lastSeq).toString()) == true
+                if (!sent) {
+                    Log.w(TAG, "Failed to send heartbeat — reconnecting")
+                    _connected.value = false
+                    awaitingHeartbeatAck = false
+                    webSocket?.cancel()
+                    scheduleReconnect()
+                    break
+                }
             }
         }
     }
 
     private fun stopHeartbeat() {
+        awaitingHeartbeatAck = false
         heartbeatJob?.cancel()
         heartbeatJob = null
     }

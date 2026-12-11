@@ -42,14 +42,29 @@ internal object QqProtocol {
     /** QQ recommends keeping text under 2000 Unicode characters. */
     const val MAX_TEXT_LENGTH = 2000
 
+    private const val TRUNCATION_SUFFIX = "\n...(内容过长已截断)"
+
     /**
-     * Passive replies allowed per inbound message for a C2C chat.
-     * QQ currently documents 4-5; use the conservative value.
+     * Passive replies allowed per inbound message for C2C / Group chats.
+     * QQ Bot API v2 allows up to 5 passive replies per msg_id within 5 minutes.
      */
-    const val MAX_PASSIVE_REPLIES = 4
+    const val MAX_PASSIVE_REPLIES = 5
+
+    /**
+     * Safety margin before QQ's 5-minute (300s) passive-reply msg_id expiry.
+     */
+    const val PASSIVE_REPLY_TTL_MS = 4 * 60 * 1000L + 45_000L
 
     /** Group chat IDs are encoded as "group:<group_openid>" inside ImChannel. */
     const val GROUP_PREFIX = "group:"
+
+    private val URL_WITH_SCHEME_REGEX =
+        Regex("""(https?)://([^\s\u4e00-\u9fa5<>"'）)】》]+)""", RegexOption.IGNORE_CASE)
+
+    private val BARE_DOMAIN_REGEX = Regex(
+        """(?<![\w@·])([a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*)\.(com|cn|net|org|io|dev|app|ai|cc|me|co|xyz|top|gov|edu|info|tv|gg)(?![a-zA-Z0-9-])""",
+        RegexOption.IGNORE_CASE
+    )
 
     fun buildIdentify(
         accessToken: String,
@@ -94,8 +109,63 @@ internal object QqProtocol {
         put("d", seq ?: JSONObject.NULL)
     }
 
-    fun truncateText(text: String): String =
-        if (text.length <= MAX_TEXT_LENGTH) text else text.substring(0, MAX_TEXT_LENGTH)
+    fun truncateText(text: String, maxLen: Int = MAX_TEXT_LENGTH): String {
+        if (text.length <= maxLen) return text
+        if (maxLen <= TRUNCATION_SUFFIX.length) return text.substring(0, maxLen)
+        return text.substring(0, maxLen - TRUNCATION_SUFFIX.length) + TRUNCATION_SUFFIX
+    }
+
+    /**
+     * Split long text into at most [maxChunks] chunks of at most [maxLen] chars,
+     * preferring line breaks. If the remaining tail still exceeds [maxLen], it
+     * is truncated with an explicit suffix so the user knows content was cut.
+     */
+    fun splitText(
+        text: String,
+        maxLen: Int = MAX_TEXT_LENGTH,
+        maxChunks: Int = 2
+    ): List<String> {
+        if (text.length <= maxLen) return listOf(text)
+        val chunkLimit = maxChunks.coerceAtLeast(1)
+        if (chunkLimit == 1) return listOf(truncateText(text, maxLen))
+
+        val result = mutableListOf<String>()
+        var remaining = text
+        while (remaining.length > maxLen && result.size < chunkLimit - 1) {
+            val window = remaining.substring(0, maxLen)
+            val breakAt = window.lastIndexOf('\n').takeIf { it >= maxLen / 2 }
+                ?: window.lastIndexOf(' ').takeIf { it >= maxLen / 2 }
+                ?: maxLen
+            result.add(remaining.substring(0, breakAt).trimEnd())
+            remaining = remaining.substring(breakAt).trimStart('\n', ' ')
+        }
+        if (remaining.isNotEmpty()) {
+            result.add(truncateText(remaining, maxLen))
+        }
+        return result
+    }
+
+    /**
+     * Neutralize URLs and bare domains so QQ Bot's strict URL filter allows the
+     * message through while keeping links human-readable. Only used as a retry
+     * fallback when QQ rejects the original text for containing URLs.
+     */
+    fun sanitizeUrlsForQq(text: String): String {
+        val step1 = URL_WITH_SCHEME_REGEX.replace(text) { match ->
+            val scheme = match.groupValues[1]
+            val rest = match.groupValues[2]
+            val slashIdx = rest.indexOf('/')
+            val sanitizedRest = if (slashIdx >= 0) {
+                rest.substring(0, slashIdx).replace('.', '·') + rest.substring(slashIdx)
+            } else {
+                rest.replace('.', '·')
+            }
+            "$scheme[:]//$sanitizedRest"
+        }
+        return BARE_DOMAIN_REGEX.replace(step1) { match ->
+            "${match.groupValues[1].replace('.', '·')}·${match.groupValues[2]}"
+        }
+    }
 
     /** Body for POST .../messages with msg_type=0 (plain text). */
     fun textMessageBody(text: String, messageId: String?, msgSeq: Int): JSONObject =
@@ -108,11 +178,12 @@ internal object QqProtocol {
             }
         }
 
-    /** Body for POST .../files with msg_type=1 (image). */
+    /** Body for POST .../files with file_type=1 (image) and srv_send_msg=false. */
     fun imageUploadBody(imageBytes: ByteArray, fileName: String = "screenshot.jpg"): JSONObject =
         JSONObject().apply {
             put("file_type", 1)
             put("file_name", fileName)
+            put("srv_send_msg", false)
             put("file_data", Base64.getEncoder().encodeToString(imageBytes))
         }
 

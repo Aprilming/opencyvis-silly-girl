@@ -21,6 +21,7 @@ data class AcpServerConfig(
     val instructions: String = "",
     val autoApprove: Boolean = true,
     val allowMainAgent: Boolean = true,
+    val allowSelfSignedCert: Boolean = false,
     val enabled: Boolean = true,
 ) {
     fun clamped(): AcpServerConfig = copy(
@@ -54,6 +55,7 @@ data class AcpServerConfig(
         put("instructions", instructions)
         put("auto_approve", autoApprove)
         put("allow_main_agent", allowMainAgent)
+        put("allow_self_signed_cert", allowSelfSignedCert)
         put("enabled", enabled)
     }
 
@@ -74,6 +76,7 @@ data class AcpServerConfig(
             instructions = json.optString("instructions", ""),
             autoApprove = json.optBoolean("auto_approve", true),
             allowMainAgent = json.optBoolean("allow_main_agent", true),
+            allowSelfSignedCert = json.optBoolean("allow_self_signed_cert", false),
             enabled = json.optBoolean("enabled", true),
         )
     }

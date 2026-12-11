@@ -143,7 +143,7 @@ class AgentEngine(
      * for engines created outside the service (tests, debug helpers).
      */
     private val permissionModeProvider: () -> PermissionMode = { PermissionMode.AUTONOMOUS },
-    /** Sends a message via paired Remote IM channels (Feishu / Telegram / QQ). */
+    /** Sends a message via paired Remote IM channels (Feishu / Telegram / QQ / DingTalk). */
     private val onSendRemoteIm: (suspend (message: String, channel: String?) -> String)? = null,
     /** Posts a local Android system notification for the user. */
     private val onNotifyUser: (suspend (title: String, message: String, highPriority: Boolean) -> String)? = null,

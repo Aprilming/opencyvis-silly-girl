@@ -42,10 +42,14 @@ import ai.sillygirl.engine.DebugLogBuffer
 import ai.sillygirl.engine.context.ContextCompressionStore
 import ai.sillygirl.notification.NotificationLogStore
 import ai.sillygirl.notification.NotificationMonitorService
+import ai.sillygirl.remoteim.ImChannel
 import ai.sillygirl.remoteim.ImPairingManager
 import ai.sillygirl.remoteim.RemoteImControlService
+import ai.sillygirl.remoteim.dingtalk.DingTalkChannel
+import ai.sillygirl.remoteim.feishu.FeishuChannel
 import ai.sillygirl.remoteim.feishu.FeishuRegistrationApi
 import ai.sillygirl.remoteim.qq.QqChannel
+import ai.sillygirl.remoteim.telegram.TelegramChannel
 import ai.sillygirl.ui.AboutActivity
 import ai.sillygirl.ui.AiProfilesActivity
 import ai.sillygirl.ui.MemoryActivity
@@ -156,7 +160,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         setupQrScanPreference()
         setupManualConfigToggle()
         setupPairingPreferences()
-        setupQqServicePreferences()
+        setupImChannelServicePreferences()
         setupUnpairPreferences()
         setupWebRemotePreferences()
         setupVirtualDisplayPreferences()
@@ -177,7 +181,8 @@ class SettingsFragment : PreferenceFragmentCompat() {
         refreshPairStatus("telegram")
         refreshPairStatus("feishu")
         refreshPairStatus("qq")
-        refreshQqServiceStatus()
+        refreshPairStatus("dingtalk")
+        refreshAllImServiceStatuses()
 
         // Poll pairing status so UI updates when pairing happens via IM
         scope.launch {
@@ -186,7 +191,8 @@ class SettingsFragment : PreferenceFragmentCompat() {
                 refreshPairStatus("telegram")
                 refreshPairStatus("feishu")
                 refreshPairStatus("qq")
-                refreshQqServiceStatus()
+                refreshPairStatus("dingtalk")
+                refreshAllImServiceStatuses()
                 refreshWebRemoteSummary()
             }
         }
@@ -242,9 +248,9 @@ class SettingsFragment : PreferenceFragmentCompat() {
         val simpleProvider = EditTextPreference.SimpleSummaryProvider.getInstance()
 
         // Plain text fields — show value as summary
-        for (key in listOf("feishu_app_id", "qq_app_id",
+        for (key in listOf("feishu_app_id", "qq_app_id", "dingtalk_client_id",
                            "telegram_allowed_chat_id", "feishu_allowed_open_id",
-                           "qq_allowed_open_id")) {
+                           "qq_allowed_open_id", "dingtalk_allowed_staff_id")) {
             findPreference<EditTextPreference>(key)?.summaryProvider = simpleProvider
         }
 
@@ -256,7 +262,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
             else "${v.take(4)}••••${v.takeLast(4)}"
         }
         for (key in listOf("telegram_bot_token", "feishu_app_secret",
-                           "qq_app_secret")) {
+                           "qq_app_secret", "dingtalk_client_secret")) {
             findPreference<EditTextPreference>(key)?.summaryProvider = maskProvider
         }
     }
@@ -902,9 +908,19 @@ class SettingsFragment : PreferenceFragmentCompat() {
                 true
             }
 
-        // QQ credentials are read when the remote-IM service starts, so restart
+        findPreference<Preference>("dingtalk_generate_code")?.onPreferenceClickListener =
+            Preference.OnPreferenceClickListener {
+                generateAndShowCode("dingtalk")
+                true
+            }
+
+        // Channel credentials are read when the remote-IM service starts, so restart
         // it when they change (same behaviour as the Feishu manual config flow).
-        for (key in listOf("qq_app_id", "qq_app_secret", "qq_sandbox")) {
+        for (key in listOf(
+            "telegram_bot_token",
+            "qq_app_id", "qq_app_secret", "qq_sandbox",
+            "dingtalk_client_id", "dingtalk_client_secret"
+        )) {
             findPreference<Preference>(key)?.onPreferenceChangeListener =
                 Preference.OnPreferenceChangeListener { _, _ ->
                     RemoteImControlService.restart(requireContext())
@@ -918,6 +934,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         val channelName = when (channelId) {
             "telegram" -> "Telegram"
             "qq" -> "QQ"
+            "dingtalk" -> getString(R.string.pref_dingtalk_title)
             else -> "Feishu"
         }
 
@@ -973,6 +990,15 @@ class SettingsFragment : PreferenceFragmentCompat() {
                     .show()
                 true
             }
+
+        findPreference<Preference>("dingtalk_unpair")?.onPreferenceClickListener =
+            Preference.OnPreferenceClickListener {
+                pairingManager.unpair("dingtalk")
+                refreshPairStatus("dingtalk")
+                Toast.makeText(requireContext(), R.string.im_unpair_success, Toast.LENGTH_SHORT)
+                    .show()
+                true
+            }
     }
 
     // --- Pairing: Status display ---
@@ -987,6 +1013,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
                 "telegram" -> config.telegramAllowedChatId
                 "feishu" -> config.feishuAllowedOpenId
                 "qq" -> config.qqAllowedOpenId
+                "dingtalk" -> config.dingtalkAllowedStaffId
                 else -> ""
             }
             statusPref.summary = getString(R.string.im_paired_with, id)
@@ -1001,76 +1028,212 @@ class SettingsFragment : PreferenceFragmentCompat() {
         }
     }
 
-    // --- QQ service restart ---
+    // --- Unified IM channel service management (Telegram / Feishu / QQ / DingTalk) ---
 
-    private fun setupQqServicePreferences() {
-        findPreference<Preference>("qq_restart_service")?.onPreferenceClickListener =
-            Preference.OnPreferenceClickListener {
-                restartQqService()
-                true
-            }
+    private val imChannelIds = listOf("telegram", "feishu", "qq", "dingtalk")
+
+    private fun setupImChannelServicePreferences() {
+        for (channelId in imChannelIds) {
+            findPreference<Preference>("${channelId}_toggle_service")?.onPreferenceClickListener =
+                Preference.OnPreferenceClickListener {
+                    toggleImChannelService(channelId)
+                    true
+                }
+            findPreference<Preference>("${channelId}_restart_service")?.onPreferenceClickListener =
+                Preference.OnPreferenceClickListener {
+                    startOrRestartImChannel(channelId, isRestart = true)
+                    true
+                }
+        }
     }
 
-    private fun restartQqService() {
+    private fun isImChannelConfigured(channelId: String): Boolean = when (channelId) {
+        "telegram" -> config.telegramBotToken.isNotBlank()
+        "feishu" -> config.feishuAppId.isNotBlank() && config.feishuAppSecret.isNotBlank()
+        "qq" -> config.qqAppId.isNotBlank() && config.qqAppSecret.isNotBlank()
+        "dingtalk" -> config.dingtalkClientId.isNotBlank() && config.dingtalkClientSecret.isNotBlank()
+        else -> false
+    }
+
+    private fun createImChannel(channelId: String): ImChannel = when (channelId) {
+        "telegram" -> TelegramChannel(config)
+        "feishu" -> FeishuChannel(config)
+        "qq" -> QqChannel(config)
+        "dingtalk" -> DingTalkChannel(config)
+        else -> throw IllegalArgumentException("Unknown IM channel: $channelId")
+    }
+
+    private fun imChannelDisplayName(channelId: String): String = when (channelId) {
+        "telegram" -> getString(R.string.pref_telegram_title)
+        "feishu" -> getString(R.string.pref_feishu_title)
+        "qq" -> getString(R.string.pref_qq_title)
+        "dingtalk" -> getString(R.string.pref_dingtalk_title)
+        else -> channelId
+    }
+
+    private fun toggleImChannelService(channelId: String) {
+        val manager = App.imChannelManager
+        val isRunning = manager?.get(channelId) != null
+        if (isRunning) {
+            stopImChannel(channelId)
+        } else {
+            startOrRestartImChannel(channelId, isRestart = false)
+        }
+    }
+
+    private fun stopImChannel(channelId: String) {
         val ctx = context ?: return
-        if (config.qqAppId.isBlank() || config.qqAppSecret.isBlank()) {
-            Toast.makeText(ctx, R.string.qq_service_restart_not_configured, Toast.LENGTH_SHORT)
-                .show()
+        val name = imChannelDisplayName(channelId)
+        config.setImChannelEnabled(channelId, false)
+        val manager = App.imChannelManager
+        if (manager == null) {
+            refreshImChannelServiceStatus(channelId)
             return
         }
+        scope.launch {
+            withContext(Dispatchers.IO) {
+                manager.stopChannel(channelId)
+            }
+            val current = context ?: return@launch
+            Toast.makeText(
+                current,
+                getString(R.string.im_service_stopped_toast, name),
+                Toast.LENGTH_SHORT
+            ).show()
+            refreshImChannelServiceStatus(channelId)
+        }
+    }
+
+    private fun startOrRestartImChannel(channelId: String, isRestart: Boolean) {
+        val ctx = context ?: return
+        val name = imChannelDisplayName(channelId)
+        if (!isImChannelConfigured(channelId)) {
+            Toast.makeText(
+                ctx,
+                getString(R.string.im_service_not_configured_toast, name),
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
+        config.setImChannelEnabled(channelId, true)
         if (!config.imRemoteEnabled) {
             config.imRemoteEnabled = true
             findPreference<SwitchPreferenceCompat>("im_remote_enabled")?.isChecked = true
         }
 
-        Toast.makeText(ctx, R.string.qq_service_restarting, Toast.LENGTH_SHORT).show()
+        val toastRes = if (isRestart) R.string.im_service_restarting else R.string.im_service_starting
+        Toast.makeText(ctx, getString(toastRes, name), Toast.LENGTH_SHORT).show()
+
         val manager = App.imChannelManager
         if (manager == null) {
-            // The remote-IM service is not running; starting it registers QQ
-            // and the other configured channels from the current settings.
             RemoteImControlService.start(ctx)
             return
         }
 
         scope.launch {
             val ok = withContext(Dispatchers.IO) {
-                manager.restartChannel("qq") { QqChannel(config) }
+                manager.restartChannel(channelId) { createImChannel(channelId) }
             }
             val current = context ?: return@launch
             if (!ok) {
-                Toast.makeText(current, R.string.qq_service_restart_failed, Toast.LENGTH_SHORT)
-                    .show()
+                Toast.makeText(
+                    current,
+                    getString(R.string.im_service_start_failed, name),
+                    Toast.LENGTH_SHORT
+                ).show()
             }
-            refreshQqServiceStatus()
+            refreshImChannelServiceStatus(channelId)
         }
     }
 
-    // --- QQ gateway status ---
-
-    /**
-     * Shows whether the QQ bot is actually online. QQ's own client reports the
-     * bot as offline until the WebSocket gateway sends READY, so surface the
-     * channel's live state here instead of leaving users to guess.
-     */
-    private fun refreshQqServiceStatus() {
-        val statusPref = findPreference<Preference>("qq_service_status") ?: return
-        val manager = App.imChannelManager
-        val summary = when {
-            config.qqAppId.isBlank() || config.qqAppSecret.isBlank() ->
-                getString(R.string.qq_service_status_not_configured)
-
-            !config.imRemoteEnabled ->
-                getString(R.string.qq_service_status_remote_im_off)
-
-            manager?.get("qq") == null ->
-                getString(R.string.qq_service_status_stopped)
-
-            manager?.isConnected("qq") == true ->
-                getString(R.string.qq_service_status_connected)
-
-            else -> getString(R.string.qq_service_status_disconnected)
+    private fun refreshAllImServiceStatuses() {
+        for (channelId in imChannelIds) {
+            refreshImChannelServiceStatus(channelId)
         }
-        if (statusPref.summary != summary) statusPref.summary = summary
+    }
+
+    private fun dotLabel(text: String, colorRes: Int): CharSequence {
+        val ctx = context ?: return text
+        val color = ContextCompat.getColor(ctx, colorRes)
+        return android.text.SpannableString("● $text").apply {
+            setSpan(
+                android.text.style.ForegroundColorSpan(color),
+                0,
+                1,
+                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+        }
+    }
+
+    private fun refreshImChannelServiceStatus(channelId: String) {
+        if (!isAdded) return
+        val configured = isImChannelConfigured(channelId)
+        val manager = App.imChannelManager
+        val isRunning = manager?.get(channelId) != null
+        val isConnected = manager?.isConnected(channelId) == true
+
+        val (detailText, statusColorRes) = when {
+            !configured -> {
+                val txt = when (channelId) {
+                    "qq" -> getString(R.string.qq_service_status_not_configured)
+                    "dingtalk" -> getString(R.string.dingtalk_service_status_not_configured)
+                    else -> getString(R.string.im_service_status_not_configured)
+                }
+                txt to R.color.settings_summary
+            }
+            !config.imRemoteEnabled ->
+                getString(R.string.im_service_status_remote_im_off) to R.color.home_tint_red
+            !isRunning ->
+                getString(R.string.im_service_status_stopped) to R.color.home_tint_red
+            isConnected -> {
+                val txt = when (channelId) {
+                    "qq" -> getString(R.string.qq_service_status_connected)
+                    "dingtalk" -> getString(R.string.dingtalk_service_status_connected)
+                    else -> getString(R.string.im_service_status_connected)
+                }
+                txt to R.color.home_tint_green
+            }
+            else -> {
+                val txt = when (channelId) {
+                    "qq" -> getString(R.string.qq_service_status_disconnected)
+                    "dingtalk" -> getString(R.string.dingtalk_service_status_disconnected)
+                    else -> getString(R.string.im_service_status_disconnected)
+                }
+                txt to R.color.home_tint_red
+            }
+        }
+
+        findPreference<Preference>("${channelId}_service_status")?.let { pref ->
+            val styled = dotLabel(detailText, statusColorRes)
+            if (pref.summary?.toString() != styled.toString()) pref.summary = styled
+        }
+
+        findPreference<Preference>("${channelId}_toggle_service")?.let { togglePref ->
+            val rawTitle = getString(
+                if (isRunning) R.string.pref_im_service_stop_title
+                else R.string.pref_im_service_start_title
+            )
+            val dotColor = if (isRunning) R.color.home_tint_red else R.color.home_tint_green
+            val styledTitle = dotLabel(rawTitle, dotColor)
+            val newSummary = getString(
+                if (isRunning) R.string.pref_im_service_stop_summary
+                else R.string.pref_im_service_start_summary
+            )
+            if (togglePref.title?.toString() != styledTitle.toString()) togglePref.title = styledTitle
+            if (togglePref.summary != newSummary) togglePref.summary = newSummary
+        }
+
+        // Also show a concise live status badge on the channel row in Remote IM Control
+        findPreference<Preference>("subscreen_$channelId")?.let { rowPref ->
+            val (badgeText, badgeColor) = when {
+                !configured -> getString(R.string.im_channel_badge_not_configured) to R.color.settings_summary
+                !config.imRemoteEnabled || !isRunning -> getString(R.string.im_channel_badge_stopped) to R.color.home_tint_red
+                isConnected -> getString(R.string.im_channel_badge_connected) to R.color.home_tint_green
+                else -> getString(R.string.im_channel_badge_disconnected) to R.color.home_tint_red
+            }
+            val styledBadge = dotLabel(badgeText, badgeColor)
+            if (rowPref.summary?.toString() != styledBadge.toString()) rowPref.summary = styledBadge
+        }
     }
 
     // --- Backend status and revoke ---
@@ -2244,6 +2407,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
             summary.memoriesCount,
             summary.routinesCount,
             summary.bookmarksCount,
+            summary.skillsCount,
         )
 
         AlertDialog.Builder(ctx)
@@ -2285,8 +2449,11 @@ class SettingsFragment : PreferenceFragmentCompat() {
     // --- About & Update ---
 
     private fun setupVersionInfo() {
+        val versionSummary = "v${AppUpdateManager.currentVersionName(requireContext())}"
+        findPreference<Preference>("subscreen_about")?.summary = versionSummary
+
         val aboutPref = findPreference<Preference>("about_app")
-        aboutPref?.summary = "v${AppUpdateManager.currentVersionName(requireContext())}"
+        aboutPref?.summary = versionSummary
         aboutPref?.onPreferenceClickListener = Preference.OnPreferenceClickListener {
             startActivity(Intent(requireContext(), AboutActivity::class.java))
             true
@@ -2311,12 +2478,17 @@ class SettingsFragment : PreferenceFragmentCompat() {
         refreshPairStatus("telegram")
         refreshPairStatus("feishu")
         refreshPairStatus("qq")
-        refreshQqServiceStatus()
+        refreshPairStatus("dingtalk")
+        refreshAllImServiceStatuses()
         refreshProfileSummary()
     }
 
     override fun onResume() {
         super.onResume()
+        val barTitle = preferenceScreen?.title?.takeIf { it.isNotBlank() }
+            ?: getString(R.string.action_settings)
+        (activity as? androidx.appcompat.app.AppCompatActivity)?.supportActionBar?.title = barTitle
+        findPreference<SwitchPreferenceCompat>("im_remote_enabled")?.isChecked = config.imRemoteEnabled
         refreshProfileSummary()
         refreshSoulSummary()
         refreshBackendStatus()
@@ -2326,7 +2498,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         refreshMountSummary()
         refreshNotificationListenerSummary()
         refreshAccessibilityStatus()
-        refreshQqServiceStatus()
+        refreshAllImServiceStatuses()
         refreshDebugLogsSummary()
         refreshAcpSummary()
         refreshBatteryOptimizationStatus()
@@ -2397,22 +2569,24 @@ class SettingsFragment : PreferenceFragmentCompat() {
     }
 
     private fun setupAcpPreference() {
-        findPreference<Preference>("manage_acp_servers")?.onPreferenceClickListener =
-            Preference.OnPreferenceClickListener {
-                startActivity(Intent(requireContext(), AcpSettingsActivity::class.java))
-                true
-            }
+        val listener = Preference.OnPreferenceClickListener {
+            startActivity(Intent(requireContext(), AcpSettingsActivity::class.java))
+            true
+        }
+        findPreference<Preference>("manage_acp_servers_ai")?.onPreferenceClickListener = listener
+        findPreference<Preference>("manage_acp_servers")?.onPreferenceClickListener = listener
         refreshAcpSummary()
     }
 
     private fun refreshAcpSummary() {
-        val pref = findPreference<Preference>("manage_acp_servers") ?: return
         val servers = AcpServerRepository(requireContext()).load()
-        pref.summary = if (servers.isEmpty()) {
+        val summary = if (servers.isEmpty()) {
             getString(R.string.acp_pref_summary_empty)
         } else {
             getString(R.string.acp_pref_summary_count, servers.size)
         }
+        findPreference<Preference>("manage_acp_servers_ai")?.summary = summary
+        findPreference<Preference>("manage_acp_servers")?.summary = summary
     }
 
     private fun setupDebugLogsPreference() {

@@ -17,6 +17,9 @@ object ConfigDeepLink {
         val qqAppId: String? = null,
         val qqAppSecret: String? = null,
         val qqAllowedOpenId: String? = null,
+        val dingtalkClientId: String? = null,
+        val dingtalkClientSecret: String? = null,
+        val dingtalkAllowedStaffId: String? = null,
         val profile: String? = null
     )
 
@@ -49,6 +52,9 @@ object ConfigDeepLink {
         val qqAppId = params["qq_app_id"]?.trim()?.ifEmpty { null }
         val qqAppSecret = params["qq_app_secret"]?.trim()?.ifEmpty { null }
         val qqAllowedOpenId = params["qq_open_id"]?.trim()?.ifEmpty { null }
+        val dingtalkClientId = params["dingtalk_client_id"]?.trim()?.ifEmpty { null }
+        val dingtalkClientSecret = params["dingtalk_client_secret"]?.trim()?.ifEmpty { null }
+        val dingtalkAllowedStaffId = params["dingtalk_staff_id"]?.trim()?.ifEmpty { null }
         val profile = params["profile"]?.trim()?.ifEmpty { null }
 
         return Result.success(
@@ -67,6 +73,9 @@ object ConfigDeepLink {
                 qqAppId = qqAppId,
                 qqAppSecret = qqAppSecret,
                 qqAllowedOpenId = qqAllowedOpenId,
+                dingtalkClientId = dingtalkClientId,
+                dingtalkClientSecret = dingtalkClientSecret,
+                dingtalkAllowedStaffId = dingtalkAllowedStaffId,
                 profile = profile
             )
         )

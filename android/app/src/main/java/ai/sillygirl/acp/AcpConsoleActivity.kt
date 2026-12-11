@@ -142,7 +142,8 @@ class AcpConsoleActivity : BaseActivity() {
         }
         if (currentServer == null || currentServer?.id != active.id ||
             currentServer?.url != active.url || currentServer?.token != active.token ||
-            currentServer?.cwd != active.cwd
+            currentServer?.cwd != active.cwd ||
+            currentServer?.allowSelfSignedCert != active.allowSelfSignedCert
         ) {
             attachOrConnect(active)
         } else {

@@ -163,6 +163,9 @@ class SettingsActivity : BaseActivity(),
         imported.qqAppId?.let { config.qqAppId = it }
         imported.qqAppSecret?.let { config.qqAppSecret = it }
         imported.qqAllowedOpenId?.let { config.qqAllowedOpenId = it }
+        imported.dingtalkClientId?.let { config.dingtalkClientId = it }
+        imported.dingtalkClientSecret?.let { config.dingtalkClientSecret = it }
+        imported.dingtalkAllowedStaffId?.let { config.dingtalkAllowedStaffId = it }
 
         val profileRepo = ProfileRepository(config, this)
         val profileName = imported.profile

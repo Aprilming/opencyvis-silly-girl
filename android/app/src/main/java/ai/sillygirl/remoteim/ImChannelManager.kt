@@ -44,6 +44,25 @@ class ImChannelManager {
     }
 
     /**
+     * Stop and unregister a single channel without affecting other channels.
+     *
+     * @return true if a running channel was found and stopped.
+     */
+    suspend fun stopChannel(channelId: String): Boolean {
+        val existing = mutex.withLock {
+            channels.remove(channelId)
+        } ?: return false
+        return try {
+            existing.stop()
+            Log.i(TAG, "Stopped channel: $channelId")
+            true
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to stop $channelId", e)
+            true
+        }
+    }
+
+    /**
      * Stop a single channel and replace it with a freshly created one, so it
      * re-reads config and reconnects without cycling the whole foreground
      * service (and the other IM channels with it).

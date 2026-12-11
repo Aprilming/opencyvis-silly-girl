@@ -202,6 +202,10 @@ class ImSessionRouter(
                 val allowed = config.qqAllowedOpenId
                 allowed.isNotEmpty() && senderId == allowed
             }
+            "dingtalk" -> {
+                val allowed = config.dingtalkAllowedStaffId
+                allowed.isNotEmpty() && senderId == allowed
+            }
             else -> false
         }
     }

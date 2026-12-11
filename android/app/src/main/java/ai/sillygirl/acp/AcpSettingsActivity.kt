@@ -162,6 +162,10 @@ class AcpSettingsActivity : BaseActivity() {
             text = getString(R.string.acp_field_allow_main_agent)
             isChecked = existing?.allowMainAgent ?: true
         }
+        val allowSelfSignedCheck = CheckBox(this).apply {
+            text = getString(R.string.acp_field_allow_self_signed)
+            isChecked = existing?.allowSelfSignedCert ?: false
+        }
 
         container.addView(nameInput)
         container.addView(descInput)
@@ -171,6 +175,7 @@ class AcpSettingsActivity : BaseActivity() {
         container.addView(instructionsInput)
         container.addView(autoApproveCheck)
         container.addView(allowMainAgentCheck)
+        container.addView(allowSelfSignedCheck)
 
         val scroll = ScrollView(this).apply { addView(container) }
         val dialog = AlertDialog.Builder(this)
@@ -197,7 +202,7 @@ class AcpSettingsActivity : BaseActivity() {
                 toast(getString(R.string.sub_agents_acp_testing))
                 lifecycleScope.launch {
                     val result = withContext(Dispatchers.IO) {
-                        AcpClient().testConnection(url, token)
+                        AcpClient().testConnection(url, token, allowSelfSignedCheck.isChecked)
                     }
                     testBtn.isEnabled = true
                     toast(result.message)
@@ -230,6 +235,7 @@ class AcpSettingsActivity : BaseActivity() {
                         instructions = instructionsInput.text.toString().trim(),
                         autoApprove = autoApproveCheck.isChecked,
                         allowMainAgent = allowMainAgentCheck.isChecked,
+                        allowSelfSignedCert = allowSelfSignedCheck.isChecked,
                     )
                 )
                 dialog.dismiss()
@@ -294,7 +300,15 @@ private class AcpServerAdapter(
             } else {
                 ctx.getString(R.string.acp_meta_manual_approve)
             }
-            metaText.text = "${server.displayHost()} · $approveLabel"
+            metaText.text = buildString {
+                append(server.displayHost())
+                append(" · ")
+                append(approveLabel)
+                if (server.allowSelfSignedCert) {
+                    append(" · ")
+                    append(ctx.getString(R.string.acp_meta_self_signed))
+                }
+            }
             itemView.setOnClickListener { onClick(server) }
             itemView.setOnLongClickListener {
                 onLongClick(server)

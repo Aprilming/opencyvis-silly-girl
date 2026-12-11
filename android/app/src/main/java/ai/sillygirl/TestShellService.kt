@@ -411,6 +411,7 @@ class TestShellService : Binder() {
                     mgr.replaceWithFake("telegram")
                     mgr.replaceWithFake("feishu")
                     mgr.replaceWithFake("qq")
+                    mgr.replaceWithFake("dingtalk")
                     pw.println("OK: fake mode enabled")
                 }
             }

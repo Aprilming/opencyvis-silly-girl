@@ -117,6 +117,12 @@ class ImAgentBridgeTest {
             every { stringProvider.notifyTaskComplete("done") } returns "task complete"
 
             bridge.onStepResult(step(1, "opened settings"))
+            // Before QQ_FIRST_PROGRESS_DELAY_MS, no progress text goes out yet.
+            advanceTimeBy(5_000)
+            runCurrent()
+            coVerify(exactly = 0) { manager.sendText("qq", "chat-1", "opened settings", false) }
+
+            // After the initial delay, the first progress update is delivered.
             advanceUntilIdle()
             coVerify(exactly = 1) { manager.sendText("qq", "chat-1", "opened settings", false) }
 
@@ -133,6 +139,61 @@ class ImAgentBridgeTest {
             coVerify(exactly = 1) {
                 manager.sendPhoto("qq", "chat-1", frame, "task complete", true)
             }
+        }
+
+    @Test
+    fun `qq quick task skips pending progress when task completes`() =
+        runTest(dispatcher.scheduler) {
+            bridge.bindActiveSession("qq", "chat-1")
+            every { stringProvider.notifyTaskComplete("ok") } returns "done ok"
+
+            bridge.onStepResult(step(1, "clicking button"))
+            advanceTimeBy(2_000)
+            runCurrent()
+
+            // Task finishes quickly before the first progress delay expires
+            bridge.onStateChanged(AgentState.Paused)
+            bridge.onStateChanged(AgentState.Idle("ok"))
+            advanceUntilIdle()
+
+            coVerify(exactly = 0) { manager.sendText("qq", "chat-1", "clicking button", false) }
+            coVerify(exactly = 1) { manager.sendText("qq", "chat-1", "done ok", true) }
+        }
+
+    @Test
+    fun `qq caps progress updates per window to preserve passive reply budget`() =
+        runTest(dispatcher.scheduler) {
+            bridge.bindActiveSession("qq", "chat-1")
+
+            bridge.onStepResult(step(1, "step 1"))
+            advanceUntilIdle()
+            coVerify(exactly = 1) { manager.sendText("qq", "chat-1", "step 1", false) }
+
+            bridge.onStepResult(step(2, "step 2"))
+            advanceUntilIdle()
+            coVerify(exactly = 1) { manager.sendText("qq", "chat-1", "step 2", false) }
+
+            // 3rd progress update in the same window is suppressed to save budget
+            bridge.onStepResult(step(3, "step 3"))
+            advanceUntilIdle()
+            coVerify(exactly = 0) { manager.sendText("qq", "chat-1", "step 3", false) }
+        }
+
+    @Test
+    fun `qq priority photo failure falls back to forced completion text`() =
+        runTest(dispatcher.scheduler) {
+            bridge.bindActiveSession("qq", "chat-1")
+            every { stringProvider.notifyTaskComplete("done") } returns "task complete"
+            io.mockk.coEvery {
+                manager.sendPhoto("qq", "chat-1", any(), "task complete", true)
+            } throws java.io.IOException("upload failed")
+
+            bridge.onStepScreenshot(byteArrayOf(1, 2, 3))
+            bridge.onStateChanged(AgentState.Paused)
+            bridge.onStateChanged(AgentState.Idle("done"))
+            advanceUntilIdle()
+
+            coVerify(exactly = 1) { manager.sendText("qq", "chat-1", "task complete", true) }
         }
 
     @Test

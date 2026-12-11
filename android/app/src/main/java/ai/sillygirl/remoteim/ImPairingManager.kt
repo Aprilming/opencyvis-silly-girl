@@ -13,7 +13,7 @@ enum class PairingResult {
 }
 
 /**
- * Manages 6-digit pairing codes for IM channels (Telegram, Feishu, QQ).
+ * Manages 6-digit pairing codes for IM channels (Telegram, Feishu, QQ, DingTalk).
  *
  * - Codes are stored in-memory only (not persisted).
  * - Each code expires after [CODE_TTL_MS] (10 minutes).
@@ -31,6 +31,7 @@ class ImPairingManager(
         const val CHANNEL_TELEGRAM = "telegram"
         const val CHANNEL_FEISHU = "feishu"
         const val CHANNEL_QQ = "qq"
+        const val CHANNEL_DINGTALK = "dingtalk"
         private const val CODE_LENGTH = 6
         private const val CODE_TTL_MS = 10 * 60 * 1000L       // 10 minutes
         const val MAX_FAILED_ATTEMPTS = 5
@@ -135,6 +136,7 @@ class ImPairingManager(
             CHANNEL_TELEGRAM -> configRepository.telegramAllowedChatId.isNotEmpty()
             CHANNEL_FEISHU -> configRepository.feishuAllowedOpenId.isNotEmpty()
             CHANNEL_QQ -> configRepository.qqAllowedOpenId.isNotEmpty()
+            CHANNEL_DINGTALK -> configRepository.dingtalkAllowedStaffId.isNotEmpty()
             else -> false
         }
     }
@@ -147,6 +149,7 @@ class ImPairingManager(
             CHANNEL_TELEGRAM -> configRepository.telegramAllowedChatId = ""
             CHANNEL_FEISHU -> configRepository.feishuAllowedOpenId = ""
             CHANNEL_QQ -> configRepository.qqAllowedOpenId = ""
+            CHANNEL_DINGTALK -> configRepository.dingtalkAllowedStaffId = ""
         }
     }
 
@@ -184,6 +187,7 @@ class ImPairingManager(
             CHANNEL_TELEGRAM -> configRepository.telegramAllowedChatId = senderId
             CHANNEL_FEISHU -> configRepository.feishuAllowedOpenId = senderId
             CHANNEL_QQ -> configRepository.qqAllowedOpenId = senderId
+            CHANNEL_DINGTALK -> configRepository.dingtalkAllowedStaffId = senderId
         }
     }
 }

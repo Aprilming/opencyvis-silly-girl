@@ -89,6 +89,7 @@ class TelegramChannel(
                     }
 
                     val updates = api?.getUpdates(30) ?: emptyList()
+                    isConnected.value = true
                     backoffIndex = 0 // Success, reset backoff
 
                     for (update in updates) {
@@ -104,6 +105,7 @@ class TelegramChannel(
                         )
                     }
                 } catch (e: Exception) {
+                    isConnected.value = false
                     Log.w(TAG, "Poll error, backoff ${BACKOFF[backoffIndex]}ms", e)
                     delay(BACKOFF[backoffIndex])
                     if (backoffIndex < BACKOFF.size - 1) backoffIndex++

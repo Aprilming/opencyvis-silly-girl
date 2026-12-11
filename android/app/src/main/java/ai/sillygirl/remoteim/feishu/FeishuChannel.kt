@@ -4,8 +4,12 @@ import android.util.Log
 import ai.sillygirl.config.ConfigRepository
 import ai.sillygirl.remoteim.ImChannel
 import ai.sillygirl.remoteim.ImInboundMessage
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 
 class FeishuChannel(
     private val config: ConfigRepository
@@ -18,8 +22,10 @@ class FeishuChannel(
     override val channelId = "feishu"
     override val isConnected = MutableStateFlow(false)
 
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var api: FeishuOpenApi? = null
     private var wsClient: FeishuWsClient? = null
+    private var connectionMirrorJob: Job? = null
     private var messageHandler: (suspend (ImInboundMessage) -> Unit)? = null
 
     override suspend fun start() {
@@ -32,7 +38,7 @@ class FeishuChannel(
 
         api = FeishuOpenApi(appId, appSecret)
 
-        wsClient = FeishuWsClient(
+        val ws = FeishuWsClient(
             appId = appId,
             appSecret = appSecret,
             onMessage = { chatId, senderId, text, chatType ->
@@ -47,8 +53,12 @@ class FeishuChannel(
                 )
             }
         )
-        wsClient?.connect()
-        isConnected.value = true
+        wsClient = ws
+        connectionMirrorJob?.cancel()
+        connectionMirrorJob = scope.launch {
+            ws.connected.collect { isConnected.value = it }
+        }
+        ws.connect()
 
         catchUpMissedMessages()
     }
@@ -56,6 +66,8 @@ class FeishuChannel(
     override suspend fun stop() {
         wsClient?.disconnect()
         wsClient = null
+        connectionMirrorJob?.cancel()
+        connectionMirrorJob = null
         api = null
         isConnected.value = false
     }

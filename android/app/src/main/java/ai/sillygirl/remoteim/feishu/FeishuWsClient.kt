@@ -6,6 +6,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import okhttp3.MediaType.Companion.toMediaType
@@ -43,6 +45,9 @@ class FeishuWsClient(
         .writeTimeout(30, TimeUnit.SECONDS)
         .build()
 
+    private val _connected = MutableStateFlow(false)
+    val connected: StateFlow<Boolean> = _connected
+
     private var webSocket: WebSocket? = null
     private var heartbeatJob: Job? = null
     private var reconnectJob: Job? = null
@@ -60,6 +65,7 @@ class FeishuWsClient(
         reconnectJob?.cancel()
         webSocket?.close(1000, "disconnect")
         webSocket = null
+        _connected.value = false
     }
 
     private suspend fun doConnect() {
@@ -76,6 +82,7 @@ class FeishuWsClient(
         webSocket = client.newWebSocket(req, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 Log.i(TAG, "WebSocket connected")
+                _connected.value = true
                 startHeartbeat()
             }
 
@@ -89,12 +96,14 @@ class FeishuWsClient(
 
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
                 Log.i(TAG, "WebSocket closed: $code")
+                _connected.value = false
                 heartbeatJob?.cancel()
                 if (code != 1000) scheduleReconnect()
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 Log.e(TAG, "WebSocket failure: ${t.message}")
+                _connected.value = false
                 heartbeatJob?.cancel()
                 scheduleReconnect()
             }

@@ -57,19 +57,53 @@ class QqProtocolTest {
     }
 
     @Test
-    fun `text is truncated to QQ limit`() {
+    fun `text is truncated to QQ limit with marker`() {
         val longText = "a".repeat(QqProtocol.MAX_TEXT_LENGTH + 100)
         val body = QqProtocol.textMessageBody(longText, null, 0)
-        assert(body.getString("content").length == QqProtocol.MAX_TEXT_LENGTH)
+        val content = body.getString("content")
+        assert(content.length == QqProtocol.MAX_TEXT_LENGTH)
+        assert(content.endsWith("(内容过长已截断)"))
     }
 
     @Test
-    fun `image upload body base64-encodes the bytes`() {
+    fun `splitText splits at line boundaries within chunk limit`() {
+        val lineA = "a".repeat(1200)
+        val lineB = "b".repeat(1200)
+        val chunks = QqProtocol.splitText("$lineA\n$lineB", maxLen = 2000, maxChunks = 2)
+        assert(chunks.size == 2)
+        assert(chunks[0] == lineA)
+        assert(chunks[1] == lineB)
+    }
+
+    @Test
+    fun `splitText truncates tail when exceeding maxChunks`() {
+        val huge = "x".repeat(5000)
+        val chunks = QqProtocol.splitText(huge, maxLen = 2000, maxChunks = 2)
+        assert(chunks.size == 2)
+        assert(chunks[0].length == 2000)
+        assert(chunks[1].length == 2000)
+        assert(chunks[1].endsWith("(内容过长已截断)"))
+    }
+
+    @Test
+    fun `sanitizeUrlsForQq neutralizes schemes and bare domains`() {
+        val raw = "请查看 https://github.com/foo/bar 或访问 example.org 获取详情"
+        val sanitized = QqProtocol.sanitizeUrlsForQq(raw)
+        assert(!sanitized.contains("https://"))
+        assert(!sanitized.contains("github.com"))
+        assert(!sanitized.contains("example.org"))
+        assert(sanitized.contains("https[:]//github·com/foo/bar"))
+        assert(sanitized.contains("example·org"))
+    }
+
+    @Test
+    fun `image upload body base64-encodes the bytes and sets srv_send_msg false`() {
         val bytes = byteArrayOf(1, 2, 3, 4, 5)
         val body = QqProtocol.imageUploadBody(bytes)
 
         assert(body.getInt("file_type") == 1)
         assert(body.getString("file_name") == "screenshot.jpg")
+        assert(!body.getBoolean("srv_send_msg"))
         assert(Base64.getDecoder().decode(body.getString("file_data")).contentEquals(bytes))
     }
 

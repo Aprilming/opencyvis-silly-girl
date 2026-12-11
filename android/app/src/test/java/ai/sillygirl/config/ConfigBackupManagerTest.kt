@@ -2,7 +2,9 @@ package ai.sillygirl.config
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import ai.sillygirl.db.BundledSkills
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -64,10 +66,34 @@ class ConfigBackupManagerTest {
         soulLibFile.parentFile?.mkdirs()
         soulLibFile.writeText("# Coder\nConcise engineer")
 
+        // Populate a user skill (with nested script + binary asset) and a bundled skill
+        val skillsRoot = File(context.filesDir, "sillygirl-global/skills")
+        skillsRoot.deleteRecursively()
+        val userSkillDir = File(skillsRoot, "my-custom-skill")
+        File(userSkillDir, "scripts").mkdirs()
+        File(userSkillDir, "assets").mkdirs()
+        val userSkillMd = """
+            ---
+            name: My Custom Skill
+            version: 2.3.0
+            description: Custom workflow helper
+            ---
+            # Instructions
+            Run scripts/helper.py
+        """.trimIndent()
+        File(userSkillDir, "SKILL.md").writeText(userSkillMd)
+        File(userSkillDir, "scripts/helper.py").writeText("print('hello skill')\n")
+        val binaryAsset = byteArrayOf(0x00, 0x01, 0x7F, 0x80.toByte(), 0xFF.toByte())
+        File(userSkillDir, "assets/icon.bin").writeBytes(binaryAsset)
+
+        val bundledSkillDir = File(skillsRoot, BundledSkills.BROWSER_USE_ID)
+        bundledSkillDir.mkdirs()
+        File(bundledSkillDir, "SKILL.md").writeText("---\nname: Bundled\n---\nBuilt-in")
+
         // Export
         val backupJson = ConfigBackupManager.exportToJson(context, includeDatabase = false)
 
-        // Inspect summary
+        // Inspect summary (bundled skill must be excluded)
         val summary = ConfigBackupManager.inspectBackup(backupJson).getOrThrow()
         assertEquals(ConfigBackupManager.BACKUP_VERSION, summary.formatVersion)
         assertEquals(2, summary.aiProfilesCount)
@@ -76,6 +102,8 @@ class ConfigBackupManagerTest {
         assertEquals(1, summary.bookmarksCount)
         assertTrue(summary.hasSoul)
         assertEquals(1, summary.soulLibraryFilesCount)
+        assertEquals(1, summary.skillsCount)
+        assertFalse(backupJson.contains(""""id": "${BundledSkills.BROWSER_USE_ID}""""))
 
         // Wipe local state to simulate a fresh device
         for (name in ConfigBackupManager.BACKUP_PREFS_NAMES) {
@@ -85,6 +113,7 @@ class ConfigBackupManagerTest {
         bookmarksFile.delete()
         soulFile.delete()
         soulLibFile.delete()
+        skillsRoot.deleteRecursively()
 
         // Import
         val importResult = ConfigBackupManager.importFromJson(
@@ -117,6 +146,12 @@ class ConfigBackupManagerTest {
         assertTrue(bookmarksFile.readText().contains("91kfc.vip"))
         assertEquals("# Silly Girl\nFriendly assistant", soulFile.readText())
         assertEquals("# Coder\nConcise engineer", soulLibFile.readText())
+
+        // Verify restored user skill files (text, nested script, binary asset)
+        assertEquals(userSkillMd, File(userSkillDir, "SKILL.md").readText())
+        assertEquals("print('hello skill')\n", File(userSkillDir, "scripts/helper.py").readText())
+        assertArrayEquals(binaryAsset, File(userSkillDir, "assets/icon.bin").readBytes())
+        assertFalse(File(skillsRoot, BundledSkills.BROWSER_USE_ID).exists())
     }
 
     @Test
@@ -136,6 +171,20 @@ class ConfigBackupManagerTest {
         assertFalse(ConfigBackupManager.isSafeFileName("sub/file.md"))
         assertFalse(ConfigBackupManager.isSafeFileName(".."))
         assertFalse(ConfigBackupManager.isSafeFileName(""))
+    }
+
+    @Test
+    fun isSafeRelativePath_blocksTraversal() {
+        assertTrue(ConfigBackupManager.isSafeRelativePath("SKILL.md"))
+        assertTrue(ConfigBackupManager.isSafeRelativePath("scripts/helper.py"))
+        assertTrue(ConfigBackupManager.isSafeRelativePath("a/b/c.bin"))
+        assertFalse(ConfigBackupManager.isSafeRelativePath(""))
+        assertFalse(ConfigBackupManager.isSafeRelativePath("/etc/passwd"))
+        assertFalse(ConfigBackupManager.isSafeRelativePath("../evil.sh"))
+        assertFalse(ConfigBackupManager.isSafeRelativePath("scripts/../evil.sh"))
+        assertFalse(ConfigBackupManager.isSafeRelativePath("scripts//helper.py"))
+        assertFalse(ConfigBackupManager.isSafeRelativePath("scripts/"))
+        assertFalse(ConfigBackupManager.isSafeRelativePath("./SKILL.md"))
     }
 
     @Test

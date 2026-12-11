@@ -1,5 +1,6 @@
 package ai.sillygirl.acp
 
+import android.annotation.SuppressLint
 import android.util.Log
 import ai.sillygirl.engine.DebugLogBuffer
 import ai.sillygirl.engine.SubAgentResult
@@ -27,9 +28,15 @@ import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import org.json.JSONObject
 import java.net.URI
+import java.security.SecureRandom
+import java.security.cert.X509Certificate
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLSocketFactory
+import javax.net.ssl.TrustManager
+import javax.net.ssl.X509TrustManager
 
 sealed class AcpEvent {
     data class Connected(val agentLabel: String, val sessionId: String) : AcpEvent()
@@ -56,7 +63,7 @@ enum class AcpConnectionState {
  */
 class AcpInteractiveSession(
     private val server: AcpServerConfig,
-    private val httpClient: OkHttpClient = AcpClient.defaultHttpClient(),
+    private val httpClient: OkHttpClient = AcpClient.httpClientFor(server),
 ) {
     companion object {
         private const val TAG = "AcpInteractiveSession"
@@ -360,7 +367,7 @@ class AcpInteractiveSession(
  * Stateless helper for one-shot connection tests and main-agent task delegation.
  */
 class AcpClient(
-    private val httpClient: OkHttpClient = defaultHttpClient(),
+    private val httpClient: OkHttpClient? = null,
 ) {
     companion object {
         private const val TAG = "AcpClient"
@@ -377,6 +384,34 @@ class AcpClient(
                 .build()
         }
 
+        private val trustAllManager: X509TrustManager by lazy {
+            @SuppressLint("CustomX509TrustManager")
+            object : X509TrustManager {
+                @SuppressLint("TrustAllX509TrustManager")
+                override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) = Unit
+
+                @SuppressLint("TrustAllX509TrustManager")
+                override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) = Unit
+
+                override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
+            }
+        }
+
+        private val insecureSslSocketFactory: SSLSocketFactory by lazy {
+            val sslContext = SSLContext.getInstance("TLS")
+            sslContext.init(null, arrayOf<TrustManager>(trustAllManager), SecureRandom())
+            sslContext.socketFactory
+        }
+
+        private val insecureHttpClient: OkHttpClient by lazy {
+            applySelfSignedTrust(sharedHttpClient.newBuilder()).build()
+        }
+
+        private fun applySelfSignedTrust(builder: OkHttpClient.Builder): OkHttpClient.Builder =
+            builder
+                .sslSocketFactory(insecureSslSocketFactory, trustAllManager)
+                .hostnameVerifier { _, _ -> true }
+
         private val serverMutexes = ConcurrentHashMap<String, Mutex>()
 
         internal fun mutexFor(wsUrl: String): Mutex =
@@ -388,6 +423,9 @@ class AcpClient(
         }
 
         fun defaultHttpClient(): OkHttpClient = sharedHttpClient
+
+        fun httpClientFor(server: AcpServerConfig): OkHttpClient =
+            if (server.allowSelfSignedCert) insecureHttpClient else sharedHttpClient
 
         /**
          * Derives the bridge `/health` HTTP(S) URL from an ACP `ws://` or `wss://` URL.
@@ -425,10 +463,15 @@ class AcpClient(
          */
         suspend fun checkOnline(server: AcpServerConfig, probeClient: OkHttpClient): Boolean =
             withContext(Dispatchers.IO) {
+                val effectiveClient = if (server.allowSelfSignedCert) {
+                    applySelfSignedTrust(probeClient.newBuilder()).build()
+                } else {
+                    probeClient
+                }
                 val healthUrl = healthCheckUrl(server.url) ?: return@withContext false
                 try {
                     val healthReq = Request.Builder().url(healthUrl).get().build()
-                    val healthCode = probeClient.newCall(healthReq).execute().use { it.code }
+                    val healthCode = effectiveClient.newCall(healthReq).execute().use { it.code }
                     if (healthCode in 200..299) return@withContext true
                     if (healthCode != 404 && healthCode != 405) return@withContext false
                 } catch (_: Exception) {
@@ -442,7 +485,7 @@ class AcpClient(
                     if (token.isNotEmpty()) {
                         reqBuilder.header("Authorization", "Bearer $token")
                     }
-                    probeClient.newCall(reqBuilder.build()).execute().use { resp ->
+                    effectiveClient.newCall(reqBuilder.build()).execute().use { resp ->
                         isEndpointProbeOnlineCode(resp.code)
                     }
                 } catch (_: Exception) {
@@ -466,14 +509,23 @@ class AcpClient(
         val message: String,
     )
 
-    suspend fun testConnection(url: String, token: String): ConnectionTestResult {
+    suspend fun testConnection(
+        url: String,
+        token: String,
+        allowSelfSignedCert: Boolean = false,
+    ): ConnectionTestResult {
         val cleanUrl = url.trim()
         if (!cleanUrl.startsWith("ws://") && !cleanUrl.startsWith("wss://")) {
             return ConnectionTestResult(false, "URL must start with ws:// or wss://")
         }
         return mutexFor(cleanUrl).withLock {
-            val probeConfig = AcpServerConfig(name = "probe", url = cleanUrl, token = token.trim())
-            val session = AcpInteractiveSession(probeConfig, httpClient)
+            val probeConfig = AcpServerConfig(
+                name = "probe",
+                url = cleanUrl,
+                token = token.trim(),
+                allowSelfSignedCert = allowSelfSignedCert,
+            )
+            val session = AcpInteractiveSession(probeConfig, httpClient ?: httpClientFor(probeConfig))
             try {
                 val label = withTimeout(CONNECT_TIMEOUT_MS) { session.connect() }
                 ConnectionTestResult(true, "Connected: $label")
@@ -495,7 +547,7 @@ class AcpClient(
             for (attempt in 1..maxAttempts) {
                 val startedAt = System.currentTimeMillis()
                 // Delegated runs from the main agent run headlessly, so autoApprove follows server setting
-                val session = AcpInteractiveSession(server, httpClient)
+                val session = AcpInteractiveSession(server, httpClient ?: httpClientFor(server))
                 val output = StringBuilder()
                 var toolCalls = 0
 

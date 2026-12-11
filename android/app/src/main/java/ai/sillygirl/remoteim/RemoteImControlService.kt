@@ -17,6 +17,7 @@ import ai.sillygirl.config.ConfigRepository
 import ai.sillygirl.db.ChatHistoryRepository
 import ai.sillygirl.db.SkillRepository
 import ai.sillygirl.engine.SlashCommands
+import ai.sillygirl.remoteim.dingtalk.DingTalkChannel
 import ai.sillygirl.remoteim.feishu.FeishuChannel
 import ai.sillygirl.remoteim.qq.QqChannel
 import ai.sillygirl.remoteim.telegram.TelegramChannel
@@ -109,14 +110,23 @@ class RemoteImControlService : Service() {
 
         // Register channels
         scope.launch {
-            if (config.telegramBotToken.isNotBlank()) {
+            if (config.telegramBotToken.isNotBlank() && config.isImChannelEnabled("telegram")) {
                 channelManager.register(TelegramChannel(config))
             }
-            if (config.feishuAppId.isNotBlank() && config.feishuAppSecret.isNotBlank()) {
+            if (config.feishuAppId.isNotBlank() && config.feishuAppSecret.isNotBlank() &&
+                config.isImChannelEnabled("feishu")
+            ) {
                 channelManager.register(FeishuChannel(config))
             }
-            if (config.qqAppId.isNotBlank() && config.qqAppSecret.isNotBlank()) {
+            if (config.qqAppId.isNotBlank() && config.qqAppSecret.isNotBlank() &&
+                config.isImChannelEnabled("qq")
+            ) {
                 channelManager.register(QqChannel(config))
+            }
+            if (config.dingtalkClientId.isNotBlank() && config.dingtalkClientSecret.isNotBlank() &&
+                config.isImChannelEnabled("dingtalk")
+            ) {
+                channelManager.register(DingTalkChannel(config))
             }
             channelManager.startAll()
         }

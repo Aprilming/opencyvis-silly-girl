@@ -2,8 +2,8 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
-    <!-- AI Model -->
-    <PreferenceCategory app:title="@string/pref_category_ai_model">
+    <!-- ==================== 1. AI & Agent ==================== -->
+    <PreferenceCategory app:title="@string/pref_group_ai">
 
         <Preference
             android:icon="@drawable/ic_settings_person"
@@ -12,85 +12,6 @@
             android:title="@string/ai_profiles_title"
             android:summary="@string/pref_profile_summary_none" />
 
-    </PreferenceCategory>
-
-    <!-- Appearance -->
-    <PreferenceCategory app:title="@string/pref_category_appearance">
-
-        <ListPreference
-            android:icon="@drawable/ic_settings_bulb"
-            android:key="theme_mode"
-            android:title="@string/pref_theme_mode_title"
-            android:summary="%s"
-            android:entries="@array/theme_mode_entries"
-            android:entryValues="@array/theme_mode_values"
-            android:defaultValue="system" />
-
-        <ListPreference
-            android:icon="@drawable/ic_settings_font_size"
-            android:key="font_size"
-            android:title="@string/pref_font_size_title"
-            android:summary="%s"
-            android:entries="@array/font_size_entries"
-            android:entryValues="@array/font_size_values"
-            android:defaultValue="system" />
-
-        <ListPreference
-            android:icon="@drawable/ic_settings_tune"
-            android:key="display_scale"
-            android:title="@string/pref_display_scale_title"
-            android:summary="%s"
-            android:entries="@array/display_scale_entries"
-            android:entryValues="@array/display_scale_values"
-            android:defaultValue="system" />
-
-        <Preference
-            android:icon="@drawable/ic_settings_image"
-            style="@style/Preference.SillyGirl.Nav"
-            android:key="app_icon"
-            android:title="@string/pref_app_icon_title"
-            android:summary="@string/pref_app_icon_title" />
-
-        <EditTextPreference
-            android:icon="@drawable/ic_settings_chat"
-            android:key="home_recent_conversations_count"
-            android:title="@string/pref_home_recent_count_title"
-            android:summary="@string/pref_home_recent_count_summary"
-            android:dialogMessage="@string/pref_home_recent_count_dialog_message"
-            android:inputType="number"
-            android:defaultValue="6" />
-
-    </PreferenceCategory>
-
-    <!-- Startup & Background -->
-    <PreferenceCategory app:title="@string/pref_category_startup">
-
-        <SwitchPreferenceCompat
-            android:icon="@drawable/ic_settings_tune"
-            android:key="auto_start_on_boot"
-            android:title="@string/pref_auto_start_on_boot_title"
-            android:summary="@string/pref_auto_start_on_boot_summary"
-            android:defaultValue="false" />
-
-        <Preference
-            android:icon="@drawable/ic_settings_shield"
-            style="@style/Preference.SillyGirl.Nav"
-            android:key="oem_auto_start_settings"
-            android:title="@string/pref_oem_auto_start_title"
-            android:summary="@string/pref_oem_auto_start_summary" />
-
-        <Preference
-            android:icon="@drawable/ic_settings_bulb"
-            style="@style/Preference.SillyGirl.Nav"
-            android:key="battery_optimization_settings"
-            android:title="@string/pref_battery_optimization_title"
-            android:summary="@string/pref_battery_optimization_restricted" />
-
-    </PreferenceCategory>
-
-    <!-- Soul -->
-    <PreferenceCategory app:title="@string/pref_category_soul">
-
         <Preference
             android:icon="@drawable/ic_settings_sparkles"
             style="@style/Preference.SillyGirl.Nav"
@@ -98,302 +19,705 @@
             android:title="@string/pref_soul_title"
             android:summary="@string/pref_soul_summary" />
 
-    </PreferenceCategory>
-
-    <!-- Context compression -->
-    <PreferenceCategory app:title="@string/pref_category_context">
-
-        <SwitchPreferenceCompat
-            android:icon="@drawable/ic_settings_sparkles"
-            android:key="context_compression_enabled"
-            android:title="@string/pref_context_compression_title"
-            android:summary="@string/pref_context_compression_summary"
-            android:defaultValue="true" />
-
-        <Preference
-            android:icon="@drawable/ic_settings_bulb"
-            style="@style/Preference.SillyGirl.Nav"
-            android:key="view_context_compression"
-            android:title="@string/pref_context_view_title"
-            android:summary="@string/pref_context_view_summary" />
-
-    </PreferenceCategory>
-
-    <!-- Sub agents -->
-    <PreferenceCategory app:title="@string/pref_category_sub_agents">
-
-        <Preference
-            android:icon="@drawable/ic_settings_person"
-            style="@style/Preference.SillyGirl.Nav"
-            android:key="manage_sub_agents"
-            android:title="@string/pref_manage_sub_agents"
-            android:summary="@string/pref_manage_sub_agents_summary" />
-
-        <EditTextPreference
-            android:icon="@drawable/ic_settings_tune"
-            android:key="sub_agent_max_depth"
-            android:title="@string/pref_sub_agent_depth_title"
-            android:summary="@string/pref_sub_agent_depth_summary"
-            android:inputType="number"
-            android:defaultValue="1" />
-
-        <EditTextPreference
-            android:icon="@drawable/ic_settings_tune"
-            android:key="sub_agent_max_parallel"
-            android:title="@string/pref_sub_agent_parallel_title"
-            android:summary="@string/pref_sub_agent_parallel_summary"
-            android:inputType="number"
-            android:defaultValue="3" />
-
-        <EditTextPreference
-            android:icon="@drawable/ic_settings_tune"
-            android:key="max_tool_calls_per_turn"
-            android:title="@string/pref_tool_calls_title"
-            android:summary="@string/pref_tool_calls_summary"
-            android:inputType="number"
-            android:defaultValue="10" />
-
-    </PreferenceCategory>
-
-    <!-- Memory -->
-    <PreferenceCategory app:title="@string/pref_category_memory">
-
-        <SwitchPreferenceCompat
-            android:icon="@drawable/ic_home_memory"
-            android:key="auto_memory_enabled"
-            android:title="@string/pref_auto_memory_title"
-            android:summary="@string/pref_auto_memory_summary"
-            android:defaultValue="true" />
-
-        <Preference
-            android:icon="@drawable/ic_home_memory"
-            style="@style/Preference.SillyGirl.Nav"
-            android:key="manage_memory"
-            android:title="@string/btn_manage_memory"
-            android:summary="@string/pref_manage_memory_summary" />
-
-    </PreferenceCategory>
-
-    <!-- Built-in Browser -->
-    <PreferenceCategory app:title="@string/pref_category_browser">
-
-        <SwitchPreferenceCompat
-            android:icon="@drawable/ic_globe"
-            android:key="builtin_browser_enabled"
-            android:title="@string/pref_builtin_browser_title"
-            android:summary="@string/pref_builtin_browser_summary"
-            android:defaultValue="true" />
-
-        <Preference
-            android:icon="@drawable/ic_settings_tune"
-            style="@style/Preference.SillyGirl.Nav"
-            android:key="browser_settings_nav"
-            android:title="@string/browser_settings_title"
-            android:summary="@string/pref_browser_settings_summary" />
-
-    </PreferenceCategory>
-
-    <!-- Remote Control -->
-    <!-- Virtual Display -->
-    <PreferenceCategory app:title="@string/pref_category_virtual_display">
-
         <PreferenceScreen
-            android:icon="@drawable/ic_settings_tune"
-            android:key="subscreen_vd_size"
-            android:title="@string/pref_vd_size_title"
-            android:summary="@string/pref_vd_size_summary">
-
-            <ListPreference
-                android:icon="@drawable/ic_settings_tune"
-                android:key="vd_resolution"
-                android:title="@string/pref_vd_resolution_title"
-                android:summary="%s"
-                android:entries="@array/vd_resolution_entries"
-                android:entryValues="@array/vd_resolution_values"
-                android:defaultValue="device" />
-
-            <EditTextPreference
-                android:icon="@drawable/ic_settings_tune"
-                android:key="vd_custom_width"
-                android:title="@string/pref_vd_custom_width_title"
-                android:summary="@string/pref_vd_custom_width_summary"
-                android:inputType="number"
-                android:defaultValue="1080" />
-
-            <EditTextPreference
-                android:icon="@drawable/ic_settings_tune"
-                android:key="vd_custom_height"
-                android:title="@string/pref_vd_custom_height_title"
-                android:summary="@string/pref_vd_custom_height_summary"
-                android:inputType="number"
-                android:defaultValue="1920" />
-
-            <Preference
-                android:icon="@drawable/ic_settings_bulb"
-                android:key="vd_size_note"
-                android:title="@string/pref_vd_size_note_title"
-                android:summary="@string/pref_vd_size_note_summary"
-                android:selectable="false" />
-
-        </PreferenceScreen>
-
-        <Preference
-            android:icon="@drawable/ic_settings_send"
-            style="@style/Preference.SillyGirl.Nav"
-            android:key="vd_default_app"
-            android:title="@string/pref_vd_default_app_title"
-            android:summary="@string/pref_vd_default_app_none" />
-
-        <Preference
             android:icon="@drawable/ic_settings_bulb"
-            style="@style/Preference.SillyGirl.Nav"
-            android:key="accessibility_service_status"
-            android:title="@string/pref_accessibility_status_title"
-            android:summary="@string/pref_accessibility_status_disabled" />
+            android:key="subscreen_agent_capabilities"
+            android:title="@string/pref_subscreen_agent_title"
+            android:summary="@string/pref_subscreen_agent_summary">
 
-        <SwitchPreferenceCompat
-            android:icon="@drawable/ic_settings_sparkles"
-            android:key="som_annotations_enabled"
-            android:title="@string/pref_som_annotations_title"
-            android:summary="@string/pref_som_annotations_summary"
-            android:defaultValue="true" />
-
-        <PreferenceScreen
-            android:icon="@drawable/ic_settings_link"
-            android:key="subscreen_web_remote"
-            android:title="@string/pref_web_remote_title"
-            android:summary="@string/pref_web_remote_summary">
-
-            <SwitchPreferenceCompat
-                android:icon="@drawable/ic_settings_chat"
-                android:key="web_remote_enabled"
-                android:title="@string/pref_web_remote_enabled_title"
-                android:summary="@string/pref_web_remote_enabled_summary"
-                android:defaultValue="false" />
-
-            <Preference
-                android:icon="@drawable/ic_settings_shield"
-                android:key="web_remote_security_note"
-                android:title="@string/pref_web_remote_security_title"
-                android:summary="@string/pref_web_remote_security_summary"
-                android:selectable="false" />
-
-            <EditTextPreference
-                android:icon="@drawable/ic_settings_tune"
-                android:key="web_remote_port"
-                android:title="@string/pref_web_remote_port_title"
-                android:summary="@string/pref_web_remote_port_summary"
-                android:inputType="number"
-                android:defaultValue="6080" />
-
-            <PreferenceScreen
-                android:icon="@drawable/ic_settings_link"
-                android:key="subscreen_web_remote_frp"
-                android:title="@string/pref_web_remote_frp_title"
-                android:summary="@string/pref_web_remote_frp_summary">
+            <!-- Context compression -->
+            <PreferenceCategory app:title="@string/pref_category_context">
 
                 <SwitchPreferenceCompat
-                    android:icon="@drawable/ic_settings_chat"
-                    android:key="web_remote_frp_enabled"
-                    android:title="@string/pref_web_remote_frp_enabled_title"
-                    android:summary="@string/pref_web_remote_frp_enabled_summary"
-                    android:defaultValue="false" />
-
-                <EditTextPreference
-                    android:icon="@drawable/ic_settings_link"
-                    android:key="web_remote_frp_server_addr"
-                    android:title="@string/pref_web_remote_frp_server_addr_title"
-                    android:summary="@string/pref_web_remote_frp_server_addr_summary" />
-
-                <EditTextPreference
-                    android:icon="@drawable/ic_settings_tune"
-                    android:key="web_remote_frp_server_port"
-                    android:title="@string/pref_web_remote_frp_server_port_title"
-                    android:summary="@string/pref_web_remote_frp_server_port_summary"
-                    android:inputType="number"
-                    android:defaultValue="7000" />
-
-                <EditTextPreference
-                    android:icon="@drawable/ic_settings_key"
-                    android:key="web_remote_frp_token"
-                    android:title="@string/pref_web_remote_frp_token_title"
-                    android:summary="@string/pref_web_remote_frp_token_summary" />
-
-                <EditTextPreference
-                    android:icon="@drawable/ic_settings_tune"
-                    android:key="web_remote_frp_remote_port"
-                    android:title="@string/pref_web_remote_frp_remote_port_title"
-                    android:summary="@string/pref_web_remote_frp_remote_port_summary"
-                    android:inputType="number"
-                    android:defaultValue="16080" />
-
-                <EditTextPreference
-                    android:icon="@drawable/ic_settings_tune"
-                    android:key="web_remote_frp_proxy_name"
-                    android:title="@string/pref_web_remote_frp_proxy_name_title"
-                    android:summary="@string/pref_web_remote_frp_proxy_name_summary"
-                    android:defaultValue="sillygirl-web" />
-
-                <SwitchPreferenceCompat
-                    android:icon="@drawable/ic_settings_shield"
-                    android:key="web_remote_frp_tls_enabled"
-                    android:title="@string/pref_web_remote_frp_tls_title"
-                    android:summary="@string/pref_web_remote_frp_tls_summary"
-                    android:defaultValue="false" />
+                    android:icon="@drawable/ic_settings_sparkles"
+                    android:key="context_compression_enabled"
+                    android:title="@string/pref_context_compression_title"
+                    android:summary="@string/pref_context_compression_summary"
+                    android:defaultValue="true" />
 
                 <Preference
                     android:icon="@drawable/ic_settings_bulb"
-                    android:key="web_remote_frp_status"
-                    android:title="@string/pref_web_remote_frp_status_title"
-                    android:summary="@string/web_remote_frp_status_disabled"
-                    android:selectable="false" />
+                    style="@style/Preference.SillyGirl.Nav"
+                    android:key="view_context_compression"
+                    android:title="@string/pref_context_view_title"
+                    android:summary="@string/pref_context_view_summary" />
+
+            </PreferenceCategory>
+
+            <!-- Memory -->
+            <PreferenceCategory app:title="@string/pref_category_memory">
+
+                <SwitchPreferenceCompat
+                    android:icon="@drawable/ic_home_memory"
+                    android:key="auto_memory_enabled"
+                    android:title="@string/pref_auto_memory_title"
+                    android:summary="@string/pref_auto_memory_summary"
+                    android:defaultValue="true" />
 
                 <Preference
-                    android:icon="@drawable/ic_settings_link"
+                    android:icon="@drawable/ic_home_memory"
                     style="@style/Preference.SillyGirl.Nav"
-                    android:key="web_remote_frp_test"
-                    android:title="@string/pref_web_remote_frp_test_title"
-                    android:summary="@string/pref_web_remote_frp_test_summary" />
+                    android:key="manage_memory"
+                    android:title="@string/btn_manage_memory"
+                    android:summary="@string/pref_manage_memory_summary" />
 
-            </PreferenceScreen>
+            </PreferenceCategory>
 
-            <Preference
-                android:icon="@drawable/ic_settings_link"
-                android:key="web_remote_url"
-                android:title="@string/pref_web_remote_url_title"
-                android:selectable="true"
-                android:summary="@string/pref_web_remote_url_not_running" />
+            <!-- Sub agents -->
+            <PreferenceCategory app:title="@string/pref_category_sub_agents">
 
-            <Preference
-                android:icon="@drawable/ic_settings_qr"
-                style="@style/Preference.SillyGirl.Nav"
-                android:key="web_remote_copy"
-                android:title="@string/pref_web_remote_copy_title"
-                android:summary="@string/pref_web_remote_copy_summary" />
+                <Preference
+                    android:icon="@drawable/ic_settings_person"
+                    style="@style/Preference.SillyGirl.Nav"
+                    android:key="manage_sub_agents"
+                    android:title="@string/pref_manage_sub_agents"
+                    android:summary="@string/pref_manage_sub_agents_summary" />
 
-            <Preference
-                android:icon="@drawable/ic_settings_qr"
-                style="@style/Preference.SillyGirl.Nav"
-                android:key="web_remote_qr"
-                android:title="@string/pref_web_remote_qr_title"
-                android:summary="@string/pref_web_remote_qr_summary" />
+                <EditTextPreference
+                    android:icon="@drawable/ic_settings_tune"
+                    android:key="sub_agent_max_depth"
+                    android:title="@string/pref_sub_agent_depth_title"
+                    android:summary="@string/pref_sub_agent_depth_summary"
+                    android:inputType="number"
+                    android:defaultValue="1" />
 
-            <Preference
-                android:icon="@drawable/ic_settings_shield"
-                style="@style/Preference.SillyGirl.Nav"
-                android:key="web_remote_reset_token"
-                android:title="@string/pref_web_remote_reset_token_title"
-                android:summary="@string/pref_web_remote_reset_token_summary" />
+                <EditTextPreference
+                    android:icon="@drawable/ic_settings_tune"
+                    android:key="sub_agent_max_parallel"
+                    android:title="@string/pref_sub_agent_parallel_title"
+                    android:summary="@string/pref_sub_agent_parallel_summary"
+                    android:inputType="number"
+                    android:defaultValue="3" />
+
+                <EditTextPreference
+                    android:icon="@drawable/ic_settings_tune"
+                    android:key="max_tool_calls_per_turn"
+                    android:title="@string/pref_tool_calls_title"
+                    android:summary="@string/pref_tool_calls_summary"
+                    android:inputType="number"
+                    android:defaultValue="10" />
+
+            </PreferenceCategory>
+
+            <!-- Linux sandbox & Skills -->
+            <PreferenceCategory app:title="@string/pref_category_sandbox">
+
+                <Preference
+                    android:icon="@drawable/ic_settings_code"
+                    style="@style/Preference.SillyGirl.Nav"
+                    android:key="sandbox_settings"
+                    android:title="@string/pref_sandbox_title"
+                    android:summary="@string/pref_sandbox_summary" />
+
+                <Preference
+                    android:icon="@drawable/ic_settings_bulb"
+                    style="@style/Preference.SillyGirl.Nav"
+                    android:key="manage_skills"
+                    android:title="@string/btn_manage_skills"
+                    android:summary="@string/pref_manage_skills_summary" />
+
+            </PreferenceCategory>
+
+            <!-- Built-in Browser -->
+            <PreferenceCategory app:title="@string/pref_category_browser">
+
+                <SwitchPreferenceCompat
+                    android:icon="@drawable/ic_globe"
+                    android:key="builtin_browser_enabled"
+                    android:title="@string/pref_builtin_browser_title"
+                    android:summary="@string/pref_builtin_browser_summary"
+                    android:defaultValue="true" />
+
+                <Preference
+                    android:icon="@drawable/ic_settings_tune"
+                    style="@style/Preference.SillyGirl.Nav"
+                    android:key="browser_settings_nav"
+                    android:title="@string/browser_settings_title"
+                    android:summary="@string/pref_browser_settings_summary" />
+
+            </PreferenceCategory>
 
         </PreferenceScreen>
 
+        <Preference
+            android:icon="@drawable/ic_settings_code"
+            style="@style/Preference.SillyGirl.Nav"
+            android:key="manage_acp_servers_ai"
+            android:title="@string/acp_settings_title"
+            android:summary="@string/acp_pref_summary_empty" />
+
     </PreferenceCategory>
 
-    <!-- Notification Listener & Forwarding -->
-    <PreferenceCategory app:title="@string/pref_category_notification_forwarding">
+    <!-- ==================== 2. Remote & Automation ==================== -->
+    <PreferenceCategory app:title="@string/pref_group_remote">
 
+        <!-- Remote IM Control -->
         <PreferenceScreen
             android:icon="@drawable/ic_settings_chat"
+            android:key="subscreen_remote_im"
+            android:title="@string/pref_subscreen_remote_im_title"
+            android:summary="@string/pref_subscreen_remote_im_summary">
+
+            <PreferenceCategory app:title="@string/pref_category_im_general">
+
+                <SwitchPreferenceCompat
+                    android:icon="@drawable/ic_settings_chat"
+                    android:key="im_remote_enabled"
+                    android:title="@string/pref_im_enabled_title"
+                    android:summary="@string/pref_im_enabled_summary"
+                    android:defaultValue="false" />
+
+                <SwitchPreferenceCompat
+                    android:icon="@drawable/ic_settings_image"
+                    android:key="im_send_step_screenshots"
+                    android:title="@string/pref_im_step_screenshots_title"
+                    android:summary="@string/pref_im_step_screenshots_summary"
+                    android:defaultValue="false" />
+
+                <SwitchPreferenceCompat
+                    android:icon="@drawable/ic_settings_sparkles"
+                    android:key="im_annotate_step_screenshots"
+                    android:title="@string/pref_im_step_marks_title"
+                    android:summary="@string/pref_im_step_marks_summary"
+                    android:defaultValue="false"
+                    android:dependency="im_send_step_screenshots" />
+
+                <EditTextPreference
+                    android:icon="@drawable/ic_settings_chat"
+                    android:key="im_progress_interval_seconds"
+                    android:title="@string/pref_im_progress_interval_title"
+                    android:summary="@string/pref_im_progress_interval_summary"
+                    android:inputType="number"
+                    android:defaultValue="15" />
+
+                <ListPreference
+                    android:icon="@drawable/ic_settings_chat"
+                    android:key="im_session_mode"
+                    android:title="@string/pref_im_session_mode_title"
+                    android:summary="%s"
+                    android:entries="@array/im_session_mode_entries"
+                    android:entryValues="@array/im_session_mode_values"
+                    android:defaultValue="continue" />
+
+                <PreferenceScreen
+                    android:icon="@drawable/ic_settings_tune"
+                    android:key="subscreen_im_agent"
+                    android:title="@string/pref_im_agent_title"
+                    android:summary="@string/pref_im_agent_summary">
+
+                    <ListPreference
+                        android:icon="@drawable/ic_settings_bulb"
+                        android:key="im_reasoning_effort"
+                        android:title="@string/pref_im_reasoning_title"
+                        android:summary="%s"
+                        android:entries="@array/im_reasoning_effort_entries"
+                        android:entryValues="@array/im_reasoning_effort_values"
+                        android:defaultValue="inherit" />
+
+                    <ListPreference
+                        android:icon="@drawable/ic_settings_shield"
+                        android:key="im_permission_mode"
+                        android:title="@string/pref_im_permission_title"
+                        android:summary="%s"
+                        android:entries="@array/im_permission_mode_entries"
+                        android:entryValues="@array/im_permission_mode_values"
+                        android:defaultValue="inherit" />
+
+                    <Preference
+                        android:icon="@drawable/ic_settings_info"
+                        android:key="im_agent_help"
+                        android:title="@string/pref_im_agent_help_title"
+                        android:summary="@string/pref_im_agent_help_summary"
+                        android:selectable="false" />
+
+                </PreferenceScreen>
+
+            </PreferenceCategory>
+
+            <PreferenceCategory app:title="@string/pref_category_im_channels">
+
+                <PreferenceScreen
+                    android:icon="@drawable/ic_settings_send"
+                    android:key="subscreen_telegram"
+                    android:title="@string/pref_telegram_title"
+                    android:summary="@string/pref_telegram_summary">
+
+                    <EditTextPreference
+                        android:icon="@drawable/ic_settings_key"
+                        android:key="telegram_bot_token"
+                        android:title="@string/pref_telegram_bot_token_title"
+                        android:summary="@string/pref_masked_summary"
+                        android:inputType="textPassword"
+                        android:defaultValue="" />
+
+                    <Preference
+                        android:icon="@drawable/ic_settings_info"
+                        android:key="telegram_service_status"
+                        android:title="@string/pref_im_service_status_title"
+                        android:selectable="false"
+                        android:summary="@string/im_service_status_stopped" />
+
+                    <Preference
+                        android:icon="@drawable/ic_settings_tune"
+                        style="@style/Preference.SillyGirl.Nav"
+                        android:key="telegram_toggle_service"
+                        android:title="@string/pref_im_service_start_title"
+                        android:summary="@string/pref_im_service_start_summary" />
+
+                    <Preference
+                        android:icon="@drawable/ic_settings_tune"
+                        style="@style/Preference.SillyGirl.Nav"
+                        android:key="telegram_restart_service"
+                        android:title="@string/pref_im_service_restart_title"
+                        android:summary="@string/pref_im_service_restart_summary" />
+
+                    <Preference
+                        android:icon="@drawable/ic_settings_link"
+                        android:key="telegram_pair_status"
+                        android:title="@string/pref_pair_status_title"
+                        android:selectable="false"
+                        android:summary="@string/im_not_paired" />
+
+                    <Preference
+                        android:icon="@drawable/ic_settings_qr"
+                        style="@style/Preference.SillyGirl.Nav"
+                        android:key="telegram_generate_code"
+                        android:title="@string/im_generate_code"
+                        android:summary="@string/pref_generate_code_summary" />
+
+                    <Preference
+                        android:icon="@drawable/ic_settings_link"
+                        style="@style/Preference.SillyGirl.Nav"
+                        android:key="telegram_unpair"
+                        android:title="@string/im_unpair"
+                        android:summary="@string/pref_unpair_summary" />
+
+                </PreferenceScreen>
+
+                <PreferenceScreen
+                    android:icon="@drawable/ic_settings_chat"
+                    android:key="subscreen_feishu"
+                    android:title="@string/pref_feishu_title"
+                    android:summary="@string/pref_feishu_summary">
+
+                    <Preference
+                        android:icon="@drawable/ic_settings_qr"
+                        style="@style/Preference.SillyGirl.Nav"
+                        android:key="feishu_qr_scan"
+                        android:title="@string/feishu_qr_scan_title"
+                        android:summary="@string/feishu_qr_scan_summary" />
+
+                    <Preference
+                        android:icon="@drawable/ic_settings_tune"
+                        style="@style/Preference.SillyGirl.Nav"
+                        android:key="feishu_manual_config"
+                        android:title="@string/feishu_manual_config_title"
+                        android:summary="@string/feishu_manual_config_summary" />
+
+                    <EditTextPreference
+                        android:icon="@drawable/ic_settings_key"
+                        android:key="feishu_app_id"
+                        android:title="@string/pref_feishu_app_id_title"
+                        android:summary="@string/pref_not_set"
+                        android:inputType="text"
+                        android:defaultValue=""
+                        app:isPreferenceVisible="false" />
+
+                    <EditTextPreference
+                        android:icon="@drawable/ic_settings_key"
+                        android:key="feishu_app_secret"
+                        android:title="@string/pref_feishu_app_secret_title"
+                        android:summary="@string/pref_masked_summary"
+                        android:inputType="textPassword"
+                        android:defaultValue=""
+                        app:isPreferenceVisible="false" />
+
+                    <Preference
+                        android:icon="@drawable/ic_settings_info"
+                        android:key="feishu_service_status"
+                        android:title="@string/pref_im_service_status_title"
+                        android:selectable="false"
+                        android:summary="@string/im_service_status_stopped" />
+
+                    <Preference
+                        android:icon="@drawable/ic_settings_tune"
+                        style="@style/Preference.SillyGirl.Nav"
+                        android:key="feishu_toggle_service"
+                        android:title="@string/pref_im_service_start_title"
+                        android:summary="@string/pref_im_service_start_summary" />
+
+                    <Preference
+                        android:icon="@drawable/ic_settings_tune"
+                        style="@style/Preference.SillyGirl.Nav"
+                        android:key="feishu_restart_service"
+                        android:title="@string/pref_im_service_restart_title"
+                        android:summary="@string/pref_im_service_restart_summary" />
+
+                    <Preference
+                        android:icon="@drawable/ic_settings_link"
+                        android:key="feishu_pair_status"
+                        android:title="@string/pref_pair_status_title"
+                        android:selectable="false"
+                        android:summary="@string/im_not_paired" />
+
+                    <Preference
+                        android:icon="@drawable/ic_settings_link"
+                        style="@style/Preference.SillyGirl.Nav"
+                        android:key="feishu_unpair"
+                        android:title="@string/im_unpair"
+                        android:summary="@string/pref_unpair_summary" />
+
+                </PreferenceScreen>
+
+                <PreferenceScreen
+                    android:icon="@drawable/ic_settings_chat"
+                    android:key="subscreen_qq"
+                    android:title="@string/pref_qq_title"
+                    android:summary="@string/pref_qq_summary">
+
+                    <EditTextPreference
+                        android:icon="@drawable/ic_settings_key"
+                        android:key="qq_app_id"
+                        android:title="@string/pref_qq_app_id_title"
+                        android:summary="@string/pref_not_set"
+                        android:inputType="text"
+                        android:defaultValue="" />
+
+                    <EditTextPreference
+                        android:icon="@drawable/ic_settings_key"
+                        android:key="qq_app_secret"
+                        android:title="@string/pref_qq_app_secret_title"
+                        android:summary="@string/pref_masked_summary"
+                        android:inputType="textPassword"
+                        android:defaultValue="" />
+
+                    <SwitchPreferenceCompat
+                        android:icon="@drawable/ic_settings_code"
+                        android:key="qq_sandbox"
+                        android:title="@string/pref_qq_sandbox_title"
+                        android:summary="@string/pref_qq_sandbox_summary"
+                        android:defaultValue="false" />
+
+                    <Preference
+                        android:icon="@drawable/ic_settings_info"
+                        android:key="qq_service_status"
+                        android:title="@string/pref_qq_service_status_title"
+                        android:selectable="false"
+                        android:summary="@string/qq_service_status_stopped" />
+
+                    <Preference
+                        android:icon="@drawable/ic_settings_tune"
+                        style="@style/Preference.SillyGirl.Nav"
+                        android:key="qq_toggle_service"
+                        android:title="@string/pref_im_service_start_title"
+                        android:summary="@string/pref_im_service_start_summary" />
+
+                    <Preference
+                        android:icon="@drawable/ic_settings_tune"
+                        style="@style/Preference.SillyGirl.Nav"
+                        android:key="qq_restart_service"
+                        android:title="@string/pref_qq_restart_title"
+                        android:summary="@string/pref_qq_restart_summary" />
+
+                    <Preference
+                        android:icon="@drawable/ic_settings_link"
+                        android:key="qq_pair_status"
+                        android:title="@string/pref_pair_status_title"
+                        android:selectable="false"
+                        android:summary="@string/im_not_paired" />
+
+                    <Preference
+                        android:icon="@drawable/ic_settings_qr"
+                        style="@style/Preference.SillyGirl.Nav"
+                        android:key="qq_generate_code"
+                        android:title="@string/im_generate_code"
+                        android:summary="@string/pref_generate_code_summary" />
+
+                    <Preference
+                        android:icon="@drawable/ic_settings_link"
+                        style="@style/Preference.SillyGirl.Nav"
+                        android:key="qq_unpair"
+                        android:title="@string/im_unpair"
+                        android:summary="@string/pref_unpair_summary" />
+
+                </PreferenceScreen>
+
+                <PreferenceScreen
+                    android:icon="@drawable/ic_settings_chat"
+                    android:key="subscreen_dingtalk"
+                    android:title="@string/pref_dingtalk_title"
+                    android:summary="@string/pref_dingtalk_summary">
+
+                    <EditTextPreference
+                        android:icon="@drawable/ic_settings_key"
+                        android:key="dingtalk_client_id"
+                        android:title="@string/pref_dingtalk_client_id_title"
+                        android:summary="@string/pref_not_set"
+                        android:inputType="text"
+                        android:defaultValue="" />
+
+                    <EditTextPreference
+                        android:icon="@drawable/ic_settings_key"
+                        android:key="dingtalk_client_secret"
+                        android:title="@string/pref_dingtalk_client_secret_title"
+                        android:summary="@string/pref_masked_summary"
+                        android:inputType="textPassword"
+                        android:defaultValue="" />
+
+                    <Preference
+                        android:icon="@drawable/ic_settings_info"
+                        android:key="dingtalk_service_status"
+                        android:title="@string/pref_dingtalk_service_status_title"
+                        android:selectable="false"
+                        android:summary="@string/dingtalk_service_status_stopped" />
+
+                    <Preference
+                        android:icon="@drawable/ic_settings_tune"
+                        style="@style/Preference.SillyGirl.Nav"
+                        android:key="dingtalk_toggle_service"
+                        android:title="@string/pref_im_service_start_title"
+                        android:summary="@string/pref_im_service_start_summary" />
+
+                    <Preference
+                        android:icon="@drawable/ic_settings_tune"
+                        style="@style/Preference.SillyGirl.Nav"
+                        android:key="dingtalk_restart_service"
+                        android:title="@string/pref_dingtalk_restart_title"
+                        android:summary="@string/pref_dingtalk_restart_summary" />
+
+                    <Preference
+                        android:icon="@drawable/ic_settings_link"
+                        android:key="dingtalk_pair_status"
+                        android:title="@string/pref_pair_status_title"
+                        android:selectable="false"
+                        android:summary="@string/im_not_paired" />
+
+                    <Preference
+                        android:icon="@drawable/ic_settings_qr"
+                        style="@style/Preference.SillyGirl.Nav"
+                        android:key="dingtalk_generate_code"
+                        android:title="@string/im_generate_code"
+                        android:summary="@string/pref_generate_code_summary" />
+
+                    <Preference
+                        android:icon="@drawable/ic_settings_link"
+                        style="@style/Preference.SillyGirl.Nav"
+                        android:key="dingtalk_unpair"
+                        android:title="@string/im_unpair"
+                        android:summary="@string/pref_unpair_summary" />
+
+                </PreferenceScreen>
+
+            </PreferenceCategory>
+
+        </PreferenceScreen>
+
+        <!-- Virtual Display & Web Remote -->
+        <PreferenceScreen
+            android:icon="@drawable/ic_settings_link"
+            android:key="subscreen_virtual_display"
+            android:title="@string/pref_subscreen_vd_title"
+            android:summary="@string/pref_subscreen_vd_summary">
+
+            <PreferenceCategory app:title="@string/pref_category_virtual_display">
+
+                <PreferenceScreen
+                    android:icon="@drawable/ic_settings_tune"
+                    android:key="subscreen_vd_size"
+                    android:title="@string/pref_vd_size_title"
+                    android:summary="@string/pref_vd_size_summary">
+
+                    <ListPreference
+                        android:icon="@drawable/ic_settings_tune"
+                        android:key="vd_resolution"
+                        android:title="@string/pref_vd_resolution_title"
+                        android:summary="%s"
+                        android:entries="@array/vd_resolution_entries"
+                        android:entryValues="@array/vd_resolution_values"
+                        android:defaultValue="device" />
+
+                    <EditTextPreference
+                        android:icon="@drawable/ic_settings_tune"
+                        android:key="vd_custom_width"
+                        android:title="@string/pref_vd_custom_width_title"
+                        android:summary="@string/pref_vd_custom_width_summary"
+                        android:inputType="number"
+                        android:defaultValue="1080" />
+
+                    <EditTextPreference
+                        android:icon="@drawable/ic_settings_tune"
+                        android:key="vd_custom_height"
+                        android:title="@string/pref_vd_custom_height_title"
+                        android:summary="@string/pref_vd_custom_height_summary"
+                        android:inputType="number"
+                        android:defaultValue="1920" />
+
+                    <Preference
+                        android:icon="@drawable/ic_settings_bulb"
+                        android:key="vd_size_note"
+                        android:title="@string/pref_vd_size_note_title"
+                        android:summary="@string/pref_vd_size_note_summary"
+                        android:selectable="false" />
+
+                </PreferenceScreen>
+
+                <Preference
+                    android:icon="@drawable/ic_settings_send"
+                    style="@style/Preference.SillyGirl.Nav"
+                    android:key="vd_default_app"
+                    android:title="@string/pref_vd_default_app_title"
+                    android:summary="@string/pref_vd_default_app_none" />
+
+                <Preference
+                    android:icon="@drawable/ic_settings_bulb"
+                    style="@style/Preference.SillyGirl.Nav"
+                    android:key="accessibility_service_status"
+                    android:title="@string/pref_accessibility_status_title"
+                    android:summary="@string/pref_accessibility_status_disabled" />
+
+                <SwitchPreferenceCompat
+                    android:icon="@drawable/ic_settings_sparkles"
+                    android:key="som_annotations_enabled"
+                    android:title="@string/pref_som_annotations_title"
+                    android:summary="@string/pref_som_annotations_summary"
+                    android:defaultValue="true" />
+
+                <PreferenceScreen
+                    android:icon="@drawable/ic_settings_link"
+                    android:key="subscreen_web_remote"
+                    android:title="@string/pref_web_remote_title"
+                    android:summary="@string/pref_web_remote_summary">
+
+                    <SwitchPreferenceCompat
+                        android:icon="@drawable/ic_settings_chat"
+                        android:key="web_remote_enabled"
+                        android:title="@string/pref_web_remote_enabled_title"
+                        android:summary="@string/pref_web_remote_enabled_summary"
+                        android:defaultValue="false" />
+
+                    <Preference
+                        android:icon="@drawable/ic_settings_shield"
+                        android:key="web_remote_security_note"
+                        android:title="@string/pref_web_remote_security_title"
+                        android:summary="@string/pref_web_remote_security_summary"
+                        android:selectable="false" />
+
+                    <EditTextPreference
+                        android:icon="@drawable/ic_settings_tune"
+                        android:key="web_remote_port"
+                        android:title="@string/pref_web_remote_port_title"
+                        android:summary="@string/pref_web_remote_port_summary"
+                        android:inputType="number"
+                        android:defaultValue="6080" />
+
+                    <PreferenceScreen
+                        android:icon="@drawable/ic_settings_link"
+                        android:key="subscreen_web_remote_frp"
+                        android:title="@string/pref_web_remote_frp_title"
+                        android:summary="@string/pref_web_remote_frp_summary">
+
+                        <SwitchPreferenceCompat
+                            android:icon="@drawable/ic_settings_chat"
+                            android:key="web_remote_frp_enabled"
+                            android:title="@string/pref_web_remote_frp_enabled_title"
+                            android:summary="@string/pref_web_remote_frp_enabled_summary"
+                            android:defaultValue="false" />
+
+                        <EditTextPreference
+                            android:icon="@drawable/ic_settings_link"
+                            android:key="web_remote_frp_server_addr"
+                            android:title="@string/pref_web_remote_frp_server_addr_title"
+                            android:summary="@string/pref_web_remote_frp_server_addr_summary" />
+
+                        <EditTextPreference
+                            android:icon="@drawable/ic_settings_tune"
+                            android:key="web_remote_frp_server_port"
+                            android:title="@string/pref_web_remote_frp_server_port_title"
+                            android:summary="@string/pref_web_remote_frp_server_port_summary"
+                            android:inputType="number"
+                            android:defaultValue="7000" />
+
+                        <EditTextPreference
+                            android:icon="@drawable/ic_settings_key"
+                            android:key="web_remote_frp_token"
+                            android:title="@string/pref_web_remote_frp_token_title"
+                            android:summary="@string/pref_web_remote_frp_token_summary" />
+
+                        <EditTextPreference
+                            android:icon="@drawable/ic_settings_tune"
+                            android:key="web_remote_frp_remote_port"
+                            android:title="@string/pref_web_remote_frp_remote_port_title"
+                            android:summary="@string/pref_web_remote_frp_remote_port_summary"
+                            android:inputType="number"
+                            android:defaultValue="16080" />
+
+                        <EditTextPreference
+                            android:icon="@drawable/ic_settings_tune"
+                            android:key="web_remote_frp_proxy_name"
+                            android:title="@string/pref_web_remote_frp_proxy_name_title"
+                            android:summary="@string/pref_web_remote_frp_proxy_name_summary"
+                            android:defaultValue="sillygirl-web" />
+
+                        <SwitchPreferenceCompat
+                            android:icon="@drawable/ic_settings_shield"
+                            android:key="web_remote_frp_tls_enabled"
+                            android:title="@string/pref_web_remote_frp_tls_title"
+                            android:summary="@string/pref_web_remote_frp_tls_summary"
+                            android:defaultValue="false" />
+
+                        <Preference
+                            android:icon="@drawable/ic_settings_bulb"
+                            android:key="web_remote_frp_status"
+                            android:title="@string/pref_web_remote_frp_status_title"
+                            android:summary="@string/web_remote_frp_status_disabled"
+                            android:selectable="false" />
+
+                        <Preference
+                            android:icon="@drawable/ic_settings_link"
+                            style="@style/Preference.SillyGirl.Nav"
+                            android:key="web_remote_frp_test"
+                            android:title="@string/pref_web_remote_frp_test_title"
+                            android:summary="@string/pref_web_remote_frp_test_summary" />
+
+                    </PreferenceScreen>
+
+                    <Preference
+                        android:icon="@drawable/ic_settings_link"
+                        android:key="web_remote_url"
+                        android:title="@string/pref_web_remote_url_title"
+                        android:selectable="true"
+                        android:summary="@string/pref_web_remote_url_not_running" />
+
+                    <Preference
+                        android:icon="@drawable/ic_settings_qr"
+                        style="@style/Preference.SillyGirl.Nav"
+                        android:key="web_remote_copy"
+                        android:title="@string/pref_web_remote_copy_title"
+                        android:summary="@string/pref_web_remote_copy_summary" />
+
+                    <Preference
+                        android:icon="@drawable/ic_settings_qr"
+                        style="@style/Preference.SillyGirl.Nav"
+                        android:key="web_remote_qr"
+                        android:title="@string/pref_web_remote_qr_title"
+                        android:summary="@string/pref_web_remote_qr_summary" />
+
+                    <Preference
+                        android:icon="@drawable/ic_settings_shield"
+                        style="@style/Preference.SillyGirl.Nav"
+                        android:key="web_remote_reset_token"
+                        android:title="@string/pref_web_remote_reset_token_title"
+                        android:summary="@string/pref_web_remote_reset_token_summary" />
+
+                </PreferenceScreen>
+
+            </PreferenceCategory>
+
+        </PreferenceScreen>
+
+        <!-- Notification Listener & Forwarding -->
+        <PreferenceScreen
+            android:icon="@drawable/ic_settings_send"
             android:key="subscreen_notification_listener"
             android:title="@string/pref_notification_listener_title"
             android:summary="@string/pref_notification_listener_summary_off">
@@ -449,441 +773,310 @@
 
         </PreferenceScreen>
 
-    </PreferenceCategory>
-
-    <!-- Remote Control -->
-    <PreferenceCategory app:title="@string/pref_category_remote_control">
-
-        <SwitchPreferenceCompat
-            android:icon="@drawable/ic_settings_chat"
-            android:key="im_remote_enabled"
-            android:title="@string/pref_im_enabled_title"
-            android:summary="@string/pref_im_enabled_summary"
-            android:defaultValue="false" />
-
-        <SwitchPreferenceCompat
-            android:icon="@drawable/ic_settings_image"
-            android:key="im_send_step_screenshots"
-            android:title="@string/pref_im_step_screenshots_title"
-            android:summary="@string/pref_im_step_screenshots_summary"
-            android:defaultValue="false" />
-
-        <SwitchPreferenceCompat
-            android:icon="@drawable/ic_settings_sparkles"
-            android:key="im_annotate_step_screenshots"
-            android:title="@string/pref_im_step_marks_title"
-            android:summary="@string/pref_im_step_marks_summary"
-            android:defaultValue="false"
-            android:dependency="im_send_step_screenshots" />
-
-        <EditTextPreference
-            android:icon="@drawable/ic_settings_chat"
-            android:key="im_progress_interval_seconds"
-            android:title="@string/pref_im_progress_interval_title"
-            android:summary="@string/pref_im_progress_interval_summary"
-            android:inputType="number"
-            android:defaultValue="15" />
-
-        <ListPreference
-            android:icon="@drawable/ic_settings_chat"
-            android:key="im_session_mode"
-            android:title="@string/pref_im_session_mode_title"
-            android:summary="%s"
-            android:entries="@array/im_session_mode_entries"
-            android:entryValues="@array/im_session_mode_values"
-            android:defaultValue="continue" />
-
-        <!-- Reasoning + permission used by tasks started from IM channels -->
-        <PreferenceScreen
-            android:icon="@drawable/ic_settings_tune"
-            android:key="subscreen_im_agent"
-            android:title="@string/pref_im_agent_title"
-            android:summary="@string/pref_im_agent_summary">
-
-            <ListPreference
-                android:icon="@drawable/ic_settings_bulb"
-                android:key="im_reasoning_effort"
-                android:title="@string/pref_im_reasoning_title"
-                android:summary="%s"
-                android:entries="@array/im_reasoning_effort_entries"
-                android:entryValues="@array/im_reasoning_effort_values"
-                android:defaultValue="inherit" />
-
-            <ListPreference
-                android:icon="@drawable/ic_settings_shield"
-                android:key="im_permission_mode"
-                android:title="@string/pref_im_permission_title"
-                android:summary="%s"
-                android:entries="@array/im_permission_mode_entries"
-                android:entryValues="@array/im_permission_mode_values"
-                android:defaultValue="inherit" />
-
-            <Preference
-                android:icon="@drawable/ic_settings_info"
-                android:key="im_agent_help"
-                android:title="@string/pref_im_agent_help_title"
-                android:summary="@string/pref_im_agent_help_summary"
-                android:selectable="false" />
-
-        </PreferenceScreen>
-
-        <PreferenceScreen
-            android:icon="@drawable/ic_settings_send"
-            android:key="subscreen_telegram"
-            android:title="@string/pref_telegram_title"
-            android:summary="@string/pref_telegram_summary">
-
-            <EditTextPreference
-            android:icon="@drawable/ic_settings_key"
-                android:key="telegram_bot_token"
-                android:title="@string/pref_telegram_bot_token_title"
-                android:summary="@string/pref_masked_summary"
-                android:inputType="textPassword"
-                android:defaultValue="" />
-
-            <Preference
-            android:icon="@drawable/ic_settings_link"
-                android:key="telegram_pair_status"
-                android:title="@string/pref_pair_status_title"
-                android:selectable="false"
-                android:summary="@string/im_not_paired" />
-
-            <Preference
-            android:icon="@drawable/ic_settings_qr"
-            style="@style/Preference.SillyGirl.Nav"
-                android:key="telegram_generate_code"
-                android:title="@string/im_generate_code"
-                android:summary="@string/pref_generate_code_summary" />
-
-            <Preference
-            android:icon="@drawable/ic_settings_link"
-            style="@style/Preference.SillyGirl.Nav"
-                android:key="telegram_unpair"
-                android:title="@string/im_unpair"
-                android:summary="@string/pref_unpair_summary" />
-
-        </PreferenceScreen>
-
-        <PreferenceScreen
-            android:icon="@drawable/ic_settings_chat"
-            android:key="subscreen_feishu"
-            android:title="@string/pref_feishu_title"
-            android:summary="@string/pref_feishu_summary">
-
-            <Preference
-            android:icon="@drawable/ic_settings_qr"
-            style="@style/Preference.SillyGirl.Nav"
-                android:key="feishu_qr_scan"
-                android:title="@string/feishu_qr_scan_title"
-                android:summary="@string/feishu_qr_scan_summary" />
-
-            <Preference
-            android:icon="@drawable/ic_settings_tune"
-            style="@style/Preference.SillyGirl.Nav"
-                android:key="feishu_manual_config"
-                android:title="@string/feishu_manual_config_title"
-                android:summary="@string/feishu_manual_config_summary" />
-
-            <EditTextPreference
-            android:icon="@drawable/ic_settings_key"
-                android:key="feishu_app_id"
-                android:title="@string/pref_feishu_app_id_title"
-                android:summary="@string/pref_not_set"
-                android:inputType="text"
-                android:defaultValue=""
-                app:isPreferenceVisible="false" />
-
-            <EditTextPreference
-            android:icon="@drawable/ic_settings_key"
-                android:key="feishu_app_secret"
-                android:title="@string/pref_feishu_app_secret_title"
-                android:summary="@string/pref_masked_summary"
-                android:inputType="textPassword"
-                android:defaultValue=""
-                app:isPreferenceVisible="false" />
-
-            <Preference
-            android:icon="@drawable/ic_settings_link"
-                android:key="feishu_pair_status"
-                android:title="@string/pref_pair_status_title"
-                android:selectable="false"
-                android:summary="@string/im_not_paired" />
-
-            <Preference
-            android:icon="@drawable/ic_settings_link"
-            style="@style/Preference.SillyGirl.Nav"
-                android:key="feishu_unpair"
-                android:title="@string/im_unpair"
-                android:summary="@string/pref_unpair_summary" />
-
-        </PreferenceScreen>
-
-        <PreferenceScreen
-            android:icon="@drawable/ic_settings_chat"
-            android:key="subscreen_qq"
-            android:title="@string/pref_qq_title"
-            android:summary="@string/pref_qq_summary">
-
-            <EditTextPreference
-            android:icon="@drawable/ic_settings_key"
-                android:key="qq_app_id"
-                android:title="@string/pref_qq_app_id_title"
-                android:summary="@string/pref_not_set"
-                android:inputType="text"
-                android:defaultValue="" />
-
-            <EditTextPreference
-            android:icon="@drawable/ic_settings_key"
-                android:key="qq_app_secret"
-                android:title="@string/pref_qq_app_secret_title"
-                android:summary="@string/pref_masked_summary"
-                android:inputType="textPassword"
-                android:defaultValue="" />
-
-            <SwitchPreferenceCompat
-            android:icon="@drawable/ic_settings_code"
-                android:key="qq_sandbox"
-                android:title="@string/pref_qq_sandbox_title"
-                android:summary="@string/pref_qq_sandbox_summary"
-                android:defaultValue="false" />
-
-            <Preference
-            android:icon="@drawable/ic_settings_info"
-                android:key="qq_service_status"
-                android:title="@string/pref_qq_service_status_title"
-                android:selectable="false"
-                android:summary="@string/qq_service_status_stopped" />
-
-            <Preference
-            android:icon="@drawable/ic_settings_tune"
-            style="@style/Preference.SillyGirl.Nav"
-                android:key="qq_restart_service"
-                android:title="@string/pref_qq_restart_title"
-                android:summary="@string/pref_qq_restart_summary" />
-
-            <Preference
-            android:icon="@drawable/ic_settings_link"
-                android:key="qq_pair_status"
-                android:title="@string/pref_pair_status_title"
-                android:selectable="false"
-                android:summary="@string/im_not_paired" />
-
-            <Preference
-            android:icon="@drawable/ic_settings_qr"
-            style="@style/Preference.SillyGirl.Nav"
-                android:key="qq_generate_code"
-                android:title="@string/im_generate_code"
-                android:summary="@string/pref_generate_code_summary" />
-
-            <Preference
-            android:icon="@drawable/ic_settings_link"
-            style="@style/Preference.SillyGirl.Nav"
-                android:key="qq_unpair"
-                android:title="@string/im_unpair"
-                android:summary="@string/pref_unpair_summary" />
-
-        </PreferenceScreen>
-
-    </PreferenceCategory>
-
-    <!-- Security -->
-    <PreferenceCategory app:title="@string/pref_category_security">
-
-        <ListPreference
-            android:icon="@drawable/ic_settings_shield"
-            android:key="permission_mode"
-            android:title="@string/pref_permission_mode_title"
-            android:summary="%s"
-            android:entries="@array/permission_mode_entries"
-            android:entryValues="@array/permission_mode_values"
-            android:defaultValue="ask" />
-
-        <Preference
-            android:icon="@drawable/ic_settings_shield"
-            style="@style/Preference.SillyGirl.Nav"
-            android:key="manage_blacklist"
-            android:title="@string/pref_app_blacklist"
-            android:summary="@string/pref_app_blacklist_summary" />
-
-    </PreferenceCategory>
-
-    <!-- Developer -->
-    <PreferenceCategory app:title="@string/pref_category_developer">
-
-        <SwitchPreferenceCompat
-            android:icon="@drawable/ic_settings_code"
-            android:key="debug_mode"
-            android:title="@string/pref_debug_mode_title"
-            android:summary="@string/pref_debug_mode_summary"
-            android:defaultValue="false" />
-
-        <Preference
-            android:icon="@drawable/ic_settings_code"
-            style="@style/Preference.SillyGirl.Nav"
-            android:key="view_debug_logs"
-            android:title="@string/pref_debug_logs_title"
-            android:summary="@string/pref_debug_logs_summary" />
-
-        <Preference
-            android:icon="@drawable/ic_settings_code"
-            style="@style/Preference.SillyGirl.Nav"
-            android:key="manage_acp_servers"
-            android:title="@string/acp_settings_title"
-            android:summary="@string/acp_pref_summary_empty" />
-
+        <!-- Scheduled Tasks -->
         <Preference
             android:icon="@drawable/ic_settings_calendar"
             style="@style/Preference.SillyGirl.Nav"
             android:key="scheduled_tasks"
             android:title="@string/schedule_title" />
 
+    </PreferenceCategory>
+
+    <!-- ==================== 3. General & Security ==================== -->
+    <PreferenceCategory app:title="@string/pref_group_general">
+
+        <!-- Appearance & Display -->
+        <PreferenceScreen
+            android:icon="@drawable/ic_settings_image"
+            android:key="subscreen_appearance"
+            android:title="@string/pref_subscreen_appearance_title"
+            android:summary="@string/pref_subscreen_appearance_summary">
+
+            <ListPreference
+                android:icon="@drawable/ic_settings_bulb"
+                android:key="theme_mode"
+                android:title="@string/pref_theme_mode_title"
+                android:summary="%s"
+                android:entries="@array/theme_mode_entries"
+                android:entryValues="@array/theme_mode_values"
+                android:defaultValue="system" />
+
+            <ListPreference
+                android:icon="@drawable/ic_settings_font_size"
+                android:key="font_size"
+                android:title="@string/pref_font_size_title"
+                android:summary="%s"
+                android:entries="@array/font_size_entries"
+                android:entryValues="@array/font_size_values"
+                android:defaultValue="system" />
+
+            <ListPreference
+                android:icon="@drawable/ic_settings_tune"
+                android:key="display_scale"
+                android:title="@string/pref_display_scale_title"
+                android:summary="%s"
+                android:entries="@array/display_scale_entries"
+                android:entryValues="@array/display_scale_values"
+                android:defaultValue="system" />
+
+            <Preference
+                android:icon="@drawable/ic_settings_image"
+                style="@style/Preference.SillyGirl.Nav"
+                android:key="app_icon"
+                android:title="@string/pref_app_icon_title"
+                android:summary="@string/pref_app_icon_title" />
+
+            <EditTextPreference
+                android:icon="@drawable/ic_settings_chat"
+                android:key="home_recent_conversations_count"
+                android:title="@string/pref_home_recent_count_title"
+                android:summary="@string/pref_home_recent_count_summary"
+                android:dialogMessage="@string/pref_home_recent_count_dialog_message"
+                android:inputType="number"
+                android:defaultValue="6" />
+
+        </PreferenceScreen>
+
+        <!-- Startup & Background -->
         <PreferenceScreen
             android:icon="@drawable/ic_settings_tune"
-            android:key="subscreen_advanced"
-            android:title="@string/pref_advanced_title"
-            android:summary="@string/pref_advanced_summary">
+            android:key="subscreen_startup"
+            android:title="@string/pref_subscreen_startup_title"
+            android:summary="@string/pref_subscreen_startup_summary">
 
-            <EditTextPreference
-            android:icon="@drawable/ic_settings_link"
-                android:key="telegram_allowed_chat_id"
-                android:title="@string/pref_telegram_chat_id_title"
-                android:summary="@string/pref_not_set"
-                android:inputType="text"
-                android:defaultValue="" />
+            <SwitchPreferenceCompat
+                android:icon="@drawable/ic_settings_tune"
+                android:key="auto_start_on_boot"
+                android:title="@string/pref_auto_start_on_boot_title"
+                android:summary="@string/pref_auto_start_on_boot_summary"
+                android:defaultValue="false" />
 
-            <EditTextPreference
-            android:icon="@drawable/ic_settings_link"
-                android:key="feishu_allowed_open_id"
-                android:title="@string/pref_feishu_open_id_title"
-                android:summary="@string/pref_not_set"
-                android:inputType="text"
-                android:defaultValue="" />
+            <Preference
+                android:icon="@drawable/ic_settings_shield"
+                style="@style/Preference.SillyGirl.Nav"
+                android:key="oem_auto_start_settings"
+                android:title="@string/pref_oem_auto_start_title"
+                android:summary="@string/pref_oem_auto_start_summary" />
 
-            <EditTextPreference
-            android:icon="@drawable/ic_settings_link"
-                android:key="qq_allowed_open_id"
-                android:title="@string/pref_qq_open_id_title"
-                android:summary="@string/pref_not_set"
-                android:inputType="text"
-                android:defaultValue="" />
+            <Preference
+                android:icon="@drawable/ic_settings_bulb"
+                style="@style/Preference.SillyGirl.Nav"
+                android:key="battery_optimization_settings"
+                android:title="@string/pref_battery_optimization_title"
+                android:summary="@string/pref_battery_optimization_restricted" />
+
+        </PreferenceScreen>
+
+        <!-- Security & Backend -->
+        <PreferenceScreen
+            android:icon="@drawable/ic_settings_shield"
+            android:key="subscreen_security"
+            android:title="@string/pref_subscreen_security_title"
+            android:summary="@string/pref_subscreen_security_summary">
+
+            <PreferenceCategory app:title="@string/pref_category_security">
+
+                <ListPreference
+                    android:icon="@drawable/ic_settings_shield"
+                    android:key="permission_mode"
+                    android:title="@string/pref_permission_mode_title"
+                    android:summary="%s"
+                    android:entries="@array/permission_mode_entries"
+                    android:entryValues="@array/permission_mode_values"
+                    android:defaultValue="ask" />
+
+                <Preference
+                    android:icon="@drawable/ic_settings_shield"
+                    style="@style/Preference.SillyGirl.Nav"
+                    android:key="manage_blacklist"
+                    android:title="@string/pref_app_blacklist"
+                    android:summary="@string/pref_app_blacklist_summary" />
+
+            </PreferenceCategory>
+
+            <PreferenceCategory app:title="@string/pref_category_backend">
+
+                <Preference
+                    android:icon="@drawable/ic_settings_link"
+                    style="@style/Preference.SillyGirl.Nav"
+                    android:key="backend_status"
+                    android:title="@string/pref_backend_status_title"
+                    android:selectable="true"
+                    android:summary="@string/pref_backend_status_summary" />
+
+                <Preference
+                    android:icon="@drawable/ic_settings_shield"
+                    style="@style/Preference.SillyGirl.Nav"
+                    android:key="backend_revoke"
+                    android:title="@string/pref_backend_revoke_title"
+                    android:summary="@string/pref_backend_revoke_summary" />
+
+            </PreferenceCategory>
+
+        </PreferenceScreen>
+
+        <!-- Storage & Backup -->
+        <PreferenceScreen
+            android:icon="@drawable/ic_storage_database"
+            android:key="subscreen_storage_backup"
+            android:title="@string/pref_subscreen_storage_title"
+            android:summary="@string/pref_subscreen_storage_summary">
+
+            <PreferenceCategory app:title="@string/pref_category_storage">
+
+                <Preference
+                    android:icon="@drawable/ic_storage_database"
+                    style="@style/Preference.SillyGirl.Nav"
+                    android:key="storage_overview"
+                    android:title="@string/pref_storage_title"
+                    android:summary="@string/pref_storage_summary" />
+
+                <SwitchPreferenceCompat
+                    android:icon="@drawable/ic_settings_image"
+                    android:key="chat_step_screenshots_enabled"
+                    android:title="@string/pref_chat_step_screenshots_title"
+                    android:summary="@string/pref_chat_step_screenshots_summary"
+                    android:defaultValue="true" />
+
+                <Preference
+                    android:icon="@drawable/ic_storage_delete"
+                    android:key="chat_media_clear"
+                    android:title="@string/pref_chat_media_clear_title"
+                    android:summary="@string/pref_chat_media_clear_empty" />
+
+                <Preference
+                    android:icon="@drawable/ic_folder_shared"
+                    style="@style/Preference.SillyGirl.Nav"
+                    android:key="shared_folders"
+                    android:title="@string/pref_storage_shared_title"
+                    android:summary="@string/pref_storage_shared_summary" />
+
+                <Preference
+                    android:icon="@drawable/ic_folder_mount"
+                    style="@style/Preference.SillyGirl.Nav"
+                    android:key="mounted_folders"
+                    android:title="@string/pref_storage_mounts_title"
+                    android:summary="@string/pref_storage_mounts_summary" />
+
+            </PreferenceCategory>
+
+            <PreferenceCategory app:title="@string/pref_category_backup">
+
+                <Preference
+                    android:icon="@drawable/ic_share"
+                    style="@style/Preference.SillyGirl.Nav"
+                    android:key="export_all_config"
+                    android:title="@string/pref_export_config_title"
+                    android:summary="@string/pref_export_config_summary" />
+
+                <Preference
+                    android:icon="@drawable/ic_download"
+                    style="@style/Preference.SillyGirl.Nav"
+                    android:key="import_all_config"
+                    android:title="@string/pref_import_config_title"
+                    android:summary="@string/pref_import_config_summary" />
+
+            </PreferenceCategory>
 
         </PreferenceScreen>
 
     </PreferenceCategory>
 
-    <!-- Storage -->
-    <PreferenceCategory app:title="@string/pref_category_storage">
+    <!-- ==================== 4. System ==================== -->
+    <PreferenceCategory app:title="@string/pref_group_system">
 
-        <Preference
-            android:icon="@drawable/ic_storage_database"
-            style="@style/Preference.SillyGirl.Nav"
-            android:key="storage_overview"
-            android:title="@string/pref_storage_title"
-            android:summary="@string/pref_storage_summary" />
-
-        <SwitchPreferenceCompat
-            android:icon="@drawable/ic_settings_image"
-            android:key="chat_step_screenshots_enabled"
-            android:title="@string/pref_chat_step_screenshots_title"
-            android:summary="@string/pref_chat_step_screenshots_summary"
-            android:defaultValue="true" />
-
-        <Preference
-            android:icon="@drawable/ic_storage_delete"
-            android:key="chat_media_clear"
-            android:title="@string/pref_chat_media_clear_title"
-            android:summary="@string/pref_chat_media_clear_empty" />
-
-        <Preference
-            android:icon="@drawable/ic_folder_shared"
-            style="@style/Preference.SillyGirl.Nav"
-            android:key="shared_folders"
-            android:title="@string/pref_storage_shared_title"
-            android:summary="@string/pref_storage_shared_summary" />
-
-        <Preference
-            android:icon="@drawable/ic_folder_mount"
-            style="@style/Preference.SillyGirl.Nav"
-            android:key="mounted_folders"
-            android:title="@string/pref_storage_mounts_title"
-            android:summary="@string/pref_storage_mounts_summary" />
-
-    </PreferenceCategory>
-
-    <!-- Linux sandbox -->
-    <PreferenceCategory app:title="@string/pref_category_sandbox">
-
-        <Preference
+        <!-- Developer Options -->
+        <PreferenceScreen
             android:icon="@drawable/ic_settings_code"
-            style="@style/Preference.SillyGirl.Nav"
-            android:key="sandbox_settings"
-            android:title="@string/pref_sandbox_title"
-            android:summary="@string/pref_sandbox_summary" />
+            android:key="subscreen_developer"
+            android:title="@string/pref_subscreen_developer_title"
+            android:summary="@string/pref_subscreen_developer_summary">
 
-        <Preference
-            android:icon="@drawable/ic_settings_bulb"
-            style="@style/Preference.SillyGirl.Nav"
-            android:key="manage_skills"
-            android:title="@string/btn_manage_skills"
-            android:summary="@string/pref_manage_skills_summary" />
+            <SwitchPreferenceCompat
+                android:icon="@drawable/ic_settings_code"
+                android:key="debug_mode"
+                android:title="@string/pref_debug_mode_title"
+                android:summary="@string/pref_debug_mode_summary"
+                android:defaultValue="false" />
 
-    </PreferenceCategory>
+            <Preference
+                android:icon="@drawable/ic_settings_code"
+                style="@style/Preference.SillyGirl.Nav"
+                android:key="view_debug_logs"
+                android:title="@string/pref_debug_logs_title"
+                android:summary="@string/pref_debug_logs_summary" />
 
-    <!-- Backend -->
-    <PreferenceCategory app:title="@string/pref_category_backend">
+            <Preference
+                android:icon="@drawable/ic_settings_code"
+                style="@style/Preference.SillyGirl.Nav"
+                android:key="manage_acp_servers"
+                android:title="@string/acp_settings_title"
+                android:summary="@string/acp_pref_summary_empty" />
 
-        <Preference
-            android:icon="@drawable/ic_settings_link"
-            style="@style/Preference.SillyGirl.Nav"
-            android:key="backend_status"
-            android:title="@string/pref_backend_status_title"
-            android:selectable="true"
-            android:summary="@string/pref_backend_status_summary" />
+            <PreferenceScreen
+                android:icon="@drawable/ic_settings_tune"
+                android:key="subscreen_advanced"
+                android:title="@string/pref_advanced_title"
+                android:summary="@string/pref_advanced_summary">
 
-        <Preference
-            android:icon="@drawable/ic_settings_shield"
-            style="@style/Preference.SillyGirl.Nav"
-            android:key="backend_revoke"
-            android:title="@string/pref_backend_revoke_title"
-            android:summary="@string/pref_backend_revoke_summary" />
+                <EditTextPreference
+                    android:icon="@drawable/ic_settings_link"
+                    android:key="telegram_allowed_chat_id"
+                    android:title="@string/pref_telegram_chat_id_title"
+                    android:summary="@string/pref_not_set"
+                    android:inputType="text"
+                    android:defaultValue="" />
 
-    </PreferenceCategory>
+                <EditTextPreference
+                    android:icon="@drawable/ic_settings_link"
+                    android:key="feishu_allowed_open_id"
+                    android:title="@string/pref_feishu_open_id_title"
+                    android:summary="@string/pref_not_set"
+                    android:inputType="text"
+                    android:defaultValue="" />
 
-    <!-- Backup & Migration -->
-    <PreferenceCategory app:title="@string/pref_category_backup">
+                <EditTextPreference
+                    android:icon="@drawable/ic_settings_link"
+                    android:key="qq_allowed_open_id"
+                    android:title="@string/pref_qq_open_id_title"
+                    android:summary="@string/pref_not_set"
+                    android:inputType="text"
+                    android:defaultValue="" />
 
-        <Preference
-            android:icon="@drawable/ic_share"
-            style="@style/Preference.SillyGirl.Nav"
-            android:key="export_all_config"
-            android:title="@string/pref_export_config_title"
-            android:summary="@string/pref_export_config_summary" />
+                <EditTextPreference
+                    android:icon="@drawable/ic_settings_link"
+                    android:key="dingtalk_allowed_staff_id"
+                    android:title="@string/pref_dingtalk_staff_id_title"
+                    android:summary="@string/pref_not_set"
+                    android:inputType="text"
+                    android:defaultValue="" />
 
-        <Preference
-            android:icon="@drawable/ic_download"
-            style="@style/Preference.SillyGirl.Nav"
-            android:key="import_all_config"
-            android:title="@string/pref_import_config_title"
-            android:summary="@string/pref_import_config_summary" />
+            </PreferenceScreen>
 
-    </PreferenceCategory>
+        </PreferenceScreen>
 
-    <!-- About -->
-    <PreferenceCategory app:title="@string/pref_category_about">
-
-        <Preference
+        <!-- About & Updates -->
+        <PreferenceScreen
             android:icon="@drawable/ic_settings_info"
-            style="@style/Preference.SillyGirl.Nav"
-            android:key="about_app"
-            android:title="@string/about_title"
-            android:summary="v1.0" />
+            android:key="subscreen_about"
+            android:title="@string/pref_subscreen_about_title"
+            android:summary="@string/pref_subscreen_about_summary">
 
-        <Preference
-            android:icon="@drawable/ic_download"
-            style="@style/Preference.SillyGirl.Nav"
-            android:key="check_update"
-            android:title="@string/pref_check_update_title"
-            android:summary="@string/pref_check_update_summary" />
+            <Preference
+                android:icon="@drawable/ic_settings_info"
+                style="@style/Preference.SillyGirl.Nav"
+                android:key="about_app"
+                android:title="@string/about_title"
+                android:summary="v1.0" />
+
+            <Preference
+                android:icon="@drawable/ic_download"
+                style="@style/Preference.SillyGirl.Nav"
+                android:key="check_update"
+                android:title="@string/pref_check_update_title"
+                android:summary="@string/pref_check_update_summary" />
+
+        </PreferenceScreen>
 
     </PreferenceCategory>
 

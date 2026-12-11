@@ -43,6 +43,9 @@ class ConfigRepository(context: Context) {
         private const val KEY_QQ_APP_SECRET = "qq_app_secret"
         private const val KEY_QQ_ALLOWED_OPEN_ID = "qq_allowed_open_id"
         private const val KEY_QQ_SANDBOX = "qq_sandbox"
+        private const val KEY_DINGTALK_CLIENT_ID = "dingtalk_client_id"
+        private const val KEY_DINGTALK_CLIENT_SECRET = "dingtalk_client_secret"
+        private const val KEY_DINGTALK_ALLOWED_STAFF_ID = "dingtalk_allowed_staff_id"
         private const val KEY_BLACKLISTED_PACKAGES = "blacklisted_packages"
         private const val KEY_SUB_AGENT_MAX_DEPTH = "sub_agent_max_depth"
         private const val KEY_SUB_AGENT_MAX_PARALLEL = "sub_agent_max_parallel"
@@ -599,6 +602,30 @@ class ConfigRepository(context: Context) {
     var qqSandbox: Boolean
         get() = prefs.getBoolean(KEY_QQ_SANDBOX, false)
         set(value) = prefs.edit().putBoolean(KEY_QQ_SANDBOX, value).apply()
+
+    var dingtalkClientId: String
+        get() = prefs.getString(KEY_DINGTALK_CLIENT_ID, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_DINGTALK_CLIENT_ID, value).apply()
+
+    var dingtalkClientSecret: String
+        get() = prefs.getString(KEY_DINGTALK_CLIENT_SECRET, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_DINGTALK_CLIENT_SECRET, value).apply()
+
+    var dingtalkAllowedStaffId: String
+        get() = prefs.getString(KEY_DINGTALK_ALLOWED_STAFF_ID, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_DINGTALK_ALLOWED_STAFF_ID, value).apply()
+
+    /**
+     * Per-channel runtime toggle (defaults to true so configured channels
+     * auto-start when Remote IM is enabled, while manually stopped channels
+     * stay stopped across service restarts).
+     */
+    fun isImChannelEnabled(channelId: String): Boolean =
+        prefs.getBoolean("im_channel_enabled_$channelId", true)
+
+    fun setImChannelEnabled(channelId: String, enabled: Boolean) {
+        prefs.edit().putBoolean("im_channel_enabled_$channelId", enabled).apply()
+    }
 
     var blacklistedPackages: Set<String>
         get() = prefs.getString(KEY_BLACKLISTED_PACKAGES, "")!!

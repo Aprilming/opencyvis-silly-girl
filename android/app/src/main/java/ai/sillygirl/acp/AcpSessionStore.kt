@@ -30,6 +30,7 @@ object AcpSessionStore {
             current.url == server.url &&
             current.token == server.token &&
             current.cwd == server.cwd &&
+            current.allowSelfSignedCert == server.allowSelfSignedCert &&
             session != null &&
             session?.state?.value != AcpConnectionState.DISCONNECTED
     }

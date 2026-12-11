@@ -23,15 +23,20 @@ class ImAgentBridge(
 ) {
     companion object {
         private const val TAG = "ImAgentBridge"
-        private const val DEBOUNCE_MS = 800L
         private const val TYPING_INTERVAL_MS = 4000L // Telegram typing expires after ~5s
 
         /**
-         * QQ allows only a handful of passive replies per inbound message.
-         * Step screenshots would consume that budget instantly, so this channel
-         * holds the latest frame and sends it together with the completion.
+         * QQ allows only a handful of passive replies per inbound message (5 within 5 min).
+         * Budget-saving mode:
+         * - Short tasks (<12s) skip intermediate progress entirely and only send the final result.
+         * - Longer tasks send at most 2 throttled progress updates (>=30s apart), keeping at least
+         *   3 slots reserved for ask-user / handoff / completion / send_remote_im.
+         * - Step screenshots are held and delivered once with the completion message.
          */
         private const val QQ_CHANNEL_ID = "qq"
+        internal const val QQ_FIRST_PROGRESS_DELAY_MS = 12_000L
+        internal const val QQ_MIN_PROGRESS_INTERVAL_MS = 30_000L
+        internal const val QQ_MAX_PROGRESS_UPDATES_PER_WINDOW = 2
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -43,18 +48,18 @@ class ImAgentBridge(
     private val _state = MutableStateFlow<AgentState?>(null)
     val state: StateFlow<AgentState?> = _state.asStateFlow()
 
-    private var debounceJob: Job? = null
     private var typingJob: Job? = null
     private var previousState: AgentState? = null
-
-    /** Latest thought waiting out the debounce window before it is sent (QQ). */
-    private var debouncedText: String? = null
 
     /** Latest progress pieces waiting for the next throttled update. */
     private var pendingProgressText: String? = null
     private var pendingProgressPhoto: ByteArray? = null
     private var progressFlushJob: Job? = null
     private var lastProgressSentAt = 0L
+
+    /** QQ budget-saving state for the current inbound message window. */
+    private var qqProgressSentInWindow = 0
+    private var qqWindowStartedAt = 0L
 
     /** QQ: newest step frame, delivered once when the task completes. */
     private var lastScreenshot: ByteArray? = null
@@ -149,6 +154,10 @@ class ImAgentBridge(
     }
 
     suspend fun answerAskUser(text: String): Boolean {
+        // User replied on IM, opening a fresh passive-reply window on QQ.
+        qqProgressSentInWindow = 0
+        qqWindowStartedAt = System.currentTimeMillis()
+        lastProgressSentAt = 0L
         return agentService?.let {
             it.submitUserResponse(text)
             true
@@ -162,8 +171,11 @@ class ImAgentBridge(
         pendingProgressPhoto = null
         progressFlushJob?.cancel()
         progressFlushJob = null
-        // A new task should report its first step immediately.
+        // A new task should report its first step immediately on non-QQ channels;
+        // on QQ, budget-saving mode defers the first progress update.
         lastProgressSentAt = 0L
+        qqProgressSentInWindow = 0
+        qqWindowStartedAt = System.currentTimeMillis()
         // "Follow global" is resolved here rather than in AgentService so an
         // IM run never inherits a temporary override left on the home composer.
         val channelId = activeChannelId
@@ -223,12 +235,12 @@ class ImAgentBridge(
             is AgentState.Running -> startTypingIndicator()
             is AgentState.WaitingForUser -> {
                 stopTypingIndicator()
-                flushProgressNow()
+                prepareForPriorityNotice()
                 sendForced(text = stringProvider.notifyAskUser(state.question))
             }
             is AgentState.WaitingForHandoff -> {
                 stopTypingIndicator()
-                flushProgressNow()
+                prepareForPriorityNotice()
                 sendForced(text = stringProvider.notifyHandoff(state.reason))
             }
             is AgentState.Paused -> stopTypingIndicator()
@@ -243,14 +255,14 @@ class ImAgentBridge(
             }
             is AgentState.Error -> {
                 stopTypingIndicator()
-                flushProgressNow()
+                prepareForPriorityNotice()
                 sendForced(text = stringProvider.notifyError(state.message))
             }
         }
     }
 
     private suspend fun finishTask(resultMessage: String?) {
-        flushProgressNow()
+        prepareForPriorityNotice()
         val completionText = stringProvider.notifyTaskComplete(resultMessage)
         val frame = lastScreenshot
         lastScreenshot = null
@@ -292,18 +304,13 @@ class ImAgentBridge(
         val thought = result.thought
         if (thought.isBlank()) return
 
-        if (isQq()) {
-            // debounce: only send the last message within the debounce window
-            debouncedText = thought
-            debounceJob?.cancel()
-            debounceJob = scope.launch {
-                delay(DEBOUNCE_MS)
-                flushDebouncedText()
-            }
-        } else {
-            pendingProgressText = thought
-            scheduleProgressFlush()
+        if (isQq() && qqProgressSentInWindow >= QQ_MAX_PROGRESS_UPDATES_PER_WINDOW) {
+            // Save remaining QQ passive-reply slots for ask-user / completion / error.
+            return
         }
+
+        pendingProgressText = thought
+        scheduleProgressFlush()
     }
 
     internal fun onStepScreenshot(bytes: ByteArray) {
@@ -322,12 +329,29 @@ class ImAgentBridge(
      * Telegram/Feishu updates are coalesced and rate-limited by the user's
      * configured interval (default 15s, minimum 1s): the first update goes out
      * immediately, later ones no faster than that interval.
+     *
+     * QQ uses budget-saving mode: the first update waits [QQ_FIRST_PROGRESS_DELAY_MS]
+     * so quick tasks skip intermediate noise, and subsequent updates are throttled to
+     * at least [QQ_MIN_PROGRESS_INTERVAL_MS] (capped at [QQ_MAX_PROGRESS_UPDATES_PER_WINDOW]).
      */
     private fun scheduleProgressFlush() {
         if (progressFlushJob?.isActive == true) return
-        val intervalMs = progressIntervalMs()
-        val waitMs = (lastProgressSentAt + intervalMs - System.currentTimeMillis())
-            .coerceAtLeast(0L)
+        val now = System.currentTimeMillis()
+        val waitMs = if (isQq()) {
+            if (qqProgressSentInWindow == 0) {
+                if (qqWindowStartedAt > 0L) {
+                    (qqWindowStartedAt + QQ_FIRST_PROGRESS_DELAY_MS - now).coerceAtLeast(0L)
+                } else {
+                    QQ_FIRST_PROGRESS_DELAY_MS
+                }
+            } else {
+                val qqIntervalMs = maxOf(progressIntervalMs(), QQ_MIN_PROGRESS_INTERVAL_MS)
+                (lastProgressSentAt + qqIntervalMs - now).coerceAtLeast(0L)
+            }
+        } else {
+            val intervalMs = progressIntervalMs()
+            (lastProgressSentAt + intervalMs - now).coerceAtLeast(0L)
+        }
         progressFlushJob = scope.launch {
             if (waitMs > 0) delay(waitMs)
             flushProgress()
@@ -346,23 +370,41 @@ class ImAgentBridge(
         if (text == null && photo == null) return
         pendingProgressText = null
         pendingProgressPhoto = null
+        if (isQq()) {
+            if (qqProgressSentInWindow >= QQ_MAX_PROGRESS_UPDATES_PER_WINDOW) return
+            if (text != null) {
+                qqProgressSentInWindow++
+                lastProgressSentAt = System.currentTimeMillis()
+                enqueueText(text)
+            }
+            return
+        }
         lastProgressSentAt = System.currentTimeMillis()
         if (text != null) enqueueText(text)
         if (photo != null) enqueuePhoto(photo, caption = "")
     }
 
-    /** Send any pending progress right away (terminal states must not wait). */
-    private fun flushProgressNow() {
-        flushDebouncedText()
-        flushProgress()
-    }
-
-    private fun flushDebouncedText() {
-        debounceJob?.cancel()
-        debounceJob = null
-        val text = debouncedText ?: return
-        debouncedText = null
-        enqueueText(text)
+    /**
+     * Before sending a priority notice (ask-user / handoff / error / completion):
+     * - On QQ, discard stale unsent progress so we don't waste a passive reply slot
+     *   right before the real result arrives.
+     * - On Telegram/Feishu, flush pending progress immediately.
+     */
+    private fun prepareForPriorityNotice() {
+        if (isQq()) {
+            progressFlushJob?.cancel()
+            progressFlushJob = null
+            pendingProgressText = null
+            pendingProgressPhoto = null
+            outbound.removeAll { item ->
+                when (item) {
+                    is Outbound.Text -> !item.priority
+                    is Outbound.Photo -> !item.priority
+                }
+            }
+        } else {
+            flushProgress()
+        }
     }
 
     private fun enqueueText(text: String, priority: Boolean = false) {
@@ -401,14 +443,11 @@ class ImAgentBridge(
     }
 
     private fun clearOutbound() {
-        debounceJob?.cancel()
-        debounceJob = null
         progressFlushJob?.cancel()
         progressFlushJob = null
         sendJob?.cancel()
         sendJob = null
         outbound.clear()
-        debouncedText = null
         pendingProgressText = null
         pendingProgressPhoto = null
         lastScreenshot = null
@@ -438,7 +477,11 @@ class ImAgentBridge(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.w(TAG, "sendPhoto failed: ${e.message}")
+            Log.w(TAG, "sendPhoto failed (priority=$priority): ${e.message}")
+            if (priority && caption.isNotBlank()) {
+                // Never lose a priority completion message if photo delivery threw.
+                sendForced(caption)
+            }
         }
     }
 
