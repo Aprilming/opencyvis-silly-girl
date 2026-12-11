@@ -1448,6 +1448,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         val remotePortPref = findPreference<EditTextPreference>("web_remote_frp_remote_port")
         val proxyNamePref = findPreference<EditTextPreference>("web_remote_frp_proxy_name")
         val tlsPref = findPreference<SwitchPreferenceCompat>("web_remote_frp_tls_enabled")
+        val wssPref = findPreference<SwitchPreferenceCompat>("web_remote_frp_wss_enabled")
         val testPref = findPreference<Preference>("web_remote_frp_test")
 
         frpEnabledPref?.isChecked = config.webRemoteFrpEnabled
@@ -1542,6 +1543,15 @@ class SettingsFragment : PreferenceFragmentCompat() {
             true
         }
 
+        wssPref?.isChecked = config.webRemoteFrpWssEnabled
+        wssPref?.onPreferenceChangeListener = Preference.OnPreferenceChangeListener { _, newValue ->
+            val enabled = newValue as? Boolean ?: false
+            config.webRemoteFrpWssEnabled = enabled
+            App.agentService?.syncWebRemoteFrp()
+            refreshWebRemoteSummary()
+            true
+        }
+
         testPref?.setOnPreferenceClickListener {
             testWebRemoteFrpConnectivity()
             true
@@ -1556,6 +1566,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         localPort = config.webRemotePort,
         proxyName = config.webRemoteFrpProxyName,
         tlsEnabled = config.webRemoteFrpTlsEnabled,
+        wssEnabled = config.webRemoteFrpWssEnabled,
     )
 
     private fun testWebRemoteFrpConnectivity() {
