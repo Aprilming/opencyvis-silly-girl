@@ -24,7 +24,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -84,6 +84,7 @@ jobs:
             -x lintVitalStandardRelease \
             --build-cache \
             --parallel \
+            --stacktrace \
             -Dorg.gradle.java.home="${JAVA_HOME}" \
             -Dorg.gradle.jvmargs="-Xmx4096m -Dfile.encoding=UTF-8"
 
