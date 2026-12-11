@@ -13,15 +13,21 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ChatMessageEntity::class,
         GlobalMemoryEntity::class,
         RoutineEntity::class,
-        SkillEntity::class
+        SkillEntity::class,
+        OpenVpnProfileEntity::class,
+        ProxyProfileEntity::class,
+        ProxySubscriptionEntity::class
     ],
-    version = 10
+    version = 12
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun chatDao(): ChatDao
     abstract fun globalMemoryDao(): GlobalMemoryDao
     abstract fun routineDao(): RoutineDao
     abstract fun skillDao(): SkillDao
+    abstract fun openVpnProfileDao(): OpenVpnProfileDao
+    abstract fun proxyProfileDao(): ProxyProfileDao
+    abstract fun proxySubscriptionDao(): ProxySubscriptionDao
 
     companion object {
         @Volatile
@@ -173,6 +179,82 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_10_11 = object : Migration(10, 11) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `openvpn_profiles` (
+                        `id` TEXT NOT NULL,
+                        `name` TEXT NOT NULL,
+                        `server` TEXT NOT NULL,
+                        `port` INTEGER NOT NULL,
+                        `proto` TEXT NOT NULL,
+                        `cipher` TEXT NOT NULL,
+                        `dataCiphers` TEXT,
+                        `auth` TEXT NOT NULL,
+                        `username` TEXT,
+                        `password` TEXT,
+                        `caCert` TEXT NOT NULL,
+                        `clientCert` TEXT,
+                        `clientKey` TEXT,
+                        `tlsAuth` TEXT,
+                        `keyDirection` TEXT,
+                        `tlsCrypt` TEXT,
+                        `tlsCryptV2` TEXT,
+                        `customDns` TEXT,
+                        `rawOvpnBackup` TEXT,
+                        `createdAt` INTEGER NOT NULL,
+                        `updatedAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `proxy_profiles` (
+                        `id` TEXT NOT NULL,
+                        `name` TEXT NOT NULL,
+                        `type` TEXT NOT NULL,
+                        `server` TEXT NOT NULL,
+                        `port` INTEGER NOT NULL,
+                        `yamlSnippet` TEXT NOT NULL,
+                        `rawShareUri` TEXT,
+                        `createdAt` INTEGER NOT NULL,
+                        `updatedAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `proxy_subscriptions` (
+                        `id` TEXT NOT NULL,
+                        `name` TEXT NOT NULL,
+                        `url` TEXT,
+                        `rawYaml` TEXT NOT NULL,
+                        `nodeCount` INTEGER NOT NULL,
+                        `groupCount` INTEGER NOT NULL,
+                        `ruleCount` INTEGER NOT NULL,
+                        `primaryGroupName` TEXT,
+                        `uploadBytes` INTEGER,
+                        `downloadBytes` INTEGER,
+                        `totalBytes` INTEGER,
+                        `expireTimestamp` INTEGER,
+                        `lastUpdatedAt` INTEGER NOT NULL,
+                        `createdAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
+        val MIGRATION_11_12 = object : Migration(11, 12) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE openvpn_profiles ADD COLUMN compLzo TEXT")
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase =
             INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -189,7 +271,9 @@ abstract class AppDatabase : RoomDatabase() {
                         MIGRATION_6_7,
                         MIGRATION_7_8,
                         MIGRATION_8_9,
-                        MIGRATION_9_10
+                        MIGRATION_9_10,
+                        MIGRATION_10_11,
+                        MIGRATION_11_12
                     )
                     .addCallback(object : Callback() {
                         override fun onCreate(db: SupportSQLiteDatabase) {

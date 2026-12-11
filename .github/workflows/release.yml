@@ -56,6 +56,31 @@ jobs:
         with:
           cache-overwrite-existing: true
 
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.26'
+          cache: true
+          cache-dependency-path: android/mihomo-bridge/go.mod
+
+      - name: Build mihomo native bridge (libmihomo.so)
+        run: |
+          export ANDROID_NDK_HOME="${ANDROID_HOME}/ndk/27.0.12077973"
+          export TARGET_ABIS="arm64-v8a"
+          chmod +x android/mihomo-bridge/build.sh
+          ./android/mihomo-bridge/build.sh
+          ls -lh android/app/src/main/jniLibs/arm64-v8a/libmihomo.so
+
+      - name: Bundle compressed Geo databases (geoip.metadb, GeoSite.dat, GeoIP.dat, ASN.mmdb)
+        run: |
+          mkdir -p android/app/src/main/assets/mihomo
+          BASE="https://github.com/MetaCubeX/meta-rules-dat/releases/latest/download"
+          curl -fSL --retry 3 --retry-delay 2 "$BASE/geoip.metadb" | gzip -9 > android/app/src/main/assets/mihomo/geoip.metadb.gz
+          curl -fSL --retry 3 --retry-delay 2 "$BASE/geosite.dat" | gzip -9 > android/app/src/main/assets/mihomo/GeoSite.dat.gz
+          curl -fSL --retry 3 --retry-delay 2 "$BASE/geoip.dat" | gzip -9 > android/app/src/main/assets/mihomo/GeoIP.dat.gz
+          curl -fSL --retry 3 --retry-delay 2 "$BASE/GeoLite2-ASN.mmdb" | gzip -9 > android/app/src/main/assets/mihomo/ASN.mmdb.gz
+          ls -lh android/app/src/main/assets/mihomo/
+
       - name: Restore release signing keystore
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
