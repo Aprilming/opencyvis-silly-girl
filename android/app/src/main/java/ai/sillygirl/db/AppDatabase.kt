@@ -15,7 +15,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         RoutineEntity::class,
         SkillEntity::class
     ],
-    version = 9
+    version = 10
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun chatDao(): ChatDao
@@ -144,6 +144,35 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE conversations ADD COLUMN source TEXT NOT NULL DEFAULT 'local'"
+                )
+                db.execSQL(
+                    """
+                    UPDATE conversations
+                    SET source = 'notification'
+                    WHERE title LIKE '[Notification Event]%'
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    UPDATE conversations
+                    SET source = (
+                        SELECT m.source FROM chat_messages m
+                        WHERE m.conversationId = conversations.id AND m.source != 'local'
+                        ORDER BY m.timestamp ASC LIMIT 1
+                    )
+                    WHERE source = 'local' AND EXISTS (
+                        SELECT 1 FROM chat_messages m
+                        WHERE m.conversationId = conversations.id AND m.source != 'local'
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase =
             INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -159,7 +188,8 @@ abstract class AppDatabase : RoomDatabase() {
                         MIGRATION_5_6,
                         MIGRATION_6_7,
                         MIGRATION_7_8,
-                        MIGRATION_8_9
+                        MIGRATION_8_9,
+                        MIGRATION_9_10
                     )
                     .addCallback(object : Callback() {
                         override fun onCreate(db: SupportSQLiteDatabase) {
