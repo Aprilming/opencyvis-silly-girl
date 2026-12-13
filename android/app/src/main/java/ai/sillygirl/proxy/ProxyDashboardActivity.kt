@@ -344,6 +344,13 @@ class ProxyDashboardActivity : BaseActivity() {
         }
 
         refreshProxyGroupsCard()
+        if (openVpnProfiles.isNotEmpty() && !status.activeOpenVpnIp.isNullOrBlank()) {
+            val sel = repository.preferences.current()
+            val activeOvpn = openVpnProfiles.firstOrNull { it.id == sel.selectedOpenVpnId }
+            if (activeOvpn != null) {
+                selectedOpenVpnSub.text = "${activeOvpn.server}:${activeOvpn.port} · IP: ${status.activeOpenVpnIp}"
+            }
+        }
         liveDialogRefreshers.toList().forEach { it.invoke() }
     }
 
@@ -461,7 +468,12 @@ class ProxyDashboardActivity : BaseActivity() {
         when {
             activeOvpn != null -> {
                 selectedOpenVpnText.text = activeOvpn.name
-                selectedOpenVpnSub.text = "${activeOvpn.server}:${activeOvpn.port} · ${activeOvpn.proto.uppercase()} · ${activeOvpn.cipher}"
+                val ovpnIp = currentStatus.activeOpenVpnIp
+                selectedOpenVpnSub.text = if (!ovpnIp.isNullOrBlank() && currentStatus.state == VpnConnectionState.CONNECTED) {
+                    "${activeOvpn.server}:${activeOvpn.port} · IP: $ovpnIp"
+                } else {
+                    "${activeOvpn.server}:${activeOvpn.port} · ${activeOvpn.proto.uppercase()} · ${activeOvpn.cipher}"
+                }
             }
             activeMesh != null -> {
                 selectedOpenVpnText.text = "[${activeMesh.type.uppercase()}] ${activeMesh.name}"

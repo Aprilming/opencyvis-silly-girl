@@ -152,10 +152,9 @@ object ConfigSynthesizer {
         val sb = StringBuilder()
 
         val logLevel = if (state.debugLogEnabled) "debug" else "info"
-        // Core header defaults if not present in subscription
-        if (!sections.containsKey("mixed-port") && !sections.containsKey("port")) {
-            sb.appendLine("mixed-port: 7890")
-        }
+        // Always enforce fixed local mixed-port: 7890 so in-app HTTP clients (e.g. Telegram IM)
+        // can reliably route through mihomo regardless of subscription port overrides.
+        sb.appendLine("mixed-port: 7890")
         if (!sections.containsKey("mode")) {
             sb.appendLine("mode: rule")
         }
@@ -185,8 +184,9 @@ object ConfigSynthesizer {
 
         for ((key, rawBlock) in sections) {
             when (key) {
-                "tun", "external-controller", "external-ui", "log-level", "find-process-mode" -> {
-                    // Replaced by Android-managed TUN / JNI control / log level / Android-safe process mode
+                "tun", "external-controller", "external-ui", "log-level", "find-process-mode",
+                "mixed-port", "port", "socks-port" -> {
+                    // Replaced by Android-managed TUN / JNI control / fixed local mixed-port: 7890
                     continue
                 }
                 "dns" -> {
@@ -363,6 +363,7 @@ object ConfigSynthesizer {
     ): String {
         val out = mutableListOf<String>()
         var hasEnable = false
+        var hasIpv6 = false
         var hasListen = false
         var hasEnhancedMode = false
         var hasFakeIpRange = false
@@ -381,6 +382,12 @@ object ConfigSynthesizer {
                     "enable" -> {
                         hasEnable = true
                         out += "  enable: true"
+                        continue
+                    }
+                    "ipv6" -> {
+                        hasIpv6 = true
+                        // Android TUN currently routes IPv4 only; disable AAAA to prevent IPv6 leaks (e.g. api.telegram.org)
+                        out += "  ipv6: false"
                         continue
                     }
                     "listen" -> {
@@ -408,6 +415,7 @@ object ConfigSynthesizer {
         // Insert missing Android-required DNS directives right after "dns:"
         val inserts = mutableListOf<String>()
         if (!hasEnable) inserts += "  enable: true"
+        if (!hasIpv6) inserts += "  ipv6: false"
         if (!hasListen) inserts += "  listen: 0.0.0.0:1053"
         if (!hasEnhancedMode) inserts += "  enhanced-mode: fake-ip"
         if (!hasFakeIpRange) inserts += "  fake-ip-range: 198.18.0.1/16"
@@ -446,6 +454,7 @@ object ConfigSynthesizer {
     ) {
         sb.appendLine("dns:")
         sb.appendLine("  enable: true")
+        sb.appendLine("  ipv6: false")
         sb.appendLine("  listen: 0.0.0.0:1053")
         sb.appendLine("  enhanced-mode: fake-ip")
         sb.appendLine("  nameserver:")

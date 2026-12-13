@@ -19,6 +19,7 @@ object MihomoNative {
         val downloadSpeedBytes: Long = 0L,
         val uploadTotalBytes: Long = 0L,
         val downloadTotalBytes: Long = 0L,
+        val openVpnIp: String? = null,
     )
 
     @Volatile
@@ -120,6 +121,7 @@ object MihomoNative {
                 downloadSpeedBytes = json.optLong("downSpeed", 0L),
                 uploadTotalBytes = json.optLong("upTotal", 0L),
                 downloadTotalBytes = json.optLong("downTotal", 0L),
+                openVpnIp = json.optString("openVpnIp", "").ifBlank { null },
             )
         } catch (_: Exception) {
             TrafficStats()
@@ -146,6 +148,12 @@ object MihomoNative {
         if (!jniLoaded) return
         runCatching { nativeSetDebugLogEnabled(enabled) }
             .onFailure { Log.w(TAG, "nativeSetDebugLogEnabled failed: ${it.message}") }
+    }
+
+    fun setOpenVpnForwardPort(port: Int) {
+        if (!jniLoaded) return
+        runCatching { nativeSetOpenVpnForwardPort(port) }
+            .onFailure { Log.w(TAG, "nativeSetOpenVpnForwardPort failed: ${it.message}") }
     }
 
     fun testProxyDelay(proxyName: String, testUrl: String, timeoutMs: Int = 5000): Int {
@@ -192,6 +200,7 @@ object MihomoNative {
     private external fun nativeGetProxyGroups(): ByteArray?
     private external fun nativeSelectProxyGroup(groupNameUtf8: ByteArray, proxyNameUtf8: ByteArray): ByteArray?
     private external fun nativeSetDebugLogEnabled(enabled: Boolean)
+    private external fun nativeSetOpenVpnForwardPort(port: Int)
     private external fun nativeTestProxyDelay(proxyNameUtf8: ByteArray, testUrlUtf8: ByteArray, timeoutMs: Int): ByteArray?
     private external fun nativeTestGroupDelays(groupNameUtf8: ByteArray, testUrlUtf8: ByteArray, timeoutMs: Int): ByteArray?
 }

@@ -89,7 +89,14 @@ class TelegramApi(
             }
         } catch (e: Exception) {
             Log.e(TAG, "getUpdates error", e)
-            emptyList()
+            ai.sillygirl.App.appContext?.let { ctx ->
+                ai.sillygirl.proxy.ProxyLogStore.append(
+                    ctx,
+                    "WARN",
+                    "Telegram getUpdates failed: ${e.javaClass.simpleName}: ${e.message}",
+                )
+            }
+            throw e
         }
     }
 

@@ -12,6 +12,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
+	"net"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"sort"
@@ -43,7 +46,206 @@ var (
 	debugLogEnabled atomic.Bool
 	logSubMu        sync.Mutex
 	logSub          observable.Subscription[mihomolog.Event]
+
+	openVpnForwardPort  atomic.Int32
+	openVpnKeeperMu     sync.Mutex
+	openVpnKeeperCancel context.CancelFunc
+	openVpnAssignedIP   atomic.Value
 )
+
+type openVpnInboundAdapter interface {
+	EnsureConnected(ctx context.Context) ([]netip.Prefix, error)
+	ListenTCPOnStack(ctx context.Context, port uint16) (net.Listener, netip.AddrPort, error)
+}
+
+func getOpenVpnAssignedIP() string {
+	if v, ok := openVpnAssignedIP.Load().(string); ok {
+		return v
+	}
+	return ""
+}
+
+func setOpenVpnAssignedIP(ip string) {
+	openVpnAssignedIP.Store(ip)
+}
+
+func firstAssignedIP(prefixes []netip.Prefix) string {
+	for _, p := range prefixes {
+		if p.Addr().Unmap().Is4() {
+			return p.Addr().Unmap().String()
+		}
+	}
+	if len(prefixes) > 0 {
+		return prefixes[0].Addr().Unmap().String()
+	}
+	return ""
+}
+
+func stopOpenVpnKeeper() {
+	openVpnKeeperMu.Lock()
+	cancel := openVpnKeeperCancel
+	openVpnKeeperCancel = nil
+	openVpnKeeperMu.Unlock()
+	if cancel != nil {
+		cancel()
+	}
+	setOpenVpnAssignedIP("")
+}
+
+func forwardOpenVpnInboundConn(ctx context.Context, inConn net.Conn, localPort int) {
+	defer func() { _ = inConn.Close() }()
+	target := fmt.Sprintf("127.0.0.1:%d", localPort)
+	var d net.Dialer
+	dialCtx, dialCancel := context.WithTimeout(ctx, 5*time.Second)
+	outConn, err := d.DialContext(dialCtx, "tcp", target)
+	dialCancel()
+	if err != nil {
+		mihomolog.Warnln("[OpenVPN-Inbound] dial %s failed: %v", target, err)
+		return
+	}
+	defer func() { _ = outConn.Close() }()
+
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		_, _ = io.Copy(outConn, inConn)
+		if tc, ok := outConn.(*net.TCPConn); ok {
+			_ = tc.CloseWrite()
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		_, _ = io.Copy(inConn, outConn)
+		if cw, ok := inConn.(interface{ CloseWrite() error }); ok {
+			_ = cw.CloseWrite()
+		}
+	}()
+	wg.Wait()
+}
+
+func restartOpenVpnKeeper() {
+	stopOpenVpnKeeper()
+
+	proxies := tunnel.Proxies()
+	proxy, ok := proxies["ACTIVE_OPENVPN"]
+	if !ok || proxy == nil {
+		return
+	}
+	adapter, ok := proxy.Adapter().(openVpnInboundAdapter)
+	if !ok {
+		mihomolog.Debugln("[OpenVPN-Inbound] ACTIVE_OPENVPN adapter does not support inbound listener")
+		return
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	openVpnKeeperMu.Lock()
+	openVpnKeeperCancel = cancel
+	openVpnKeeperMu.Unlock()
+
+	go func() {
+		backoff := 3 * time.Second
+		for ctx.Err() == nil {
+			dialCtx, dialCancel := context.WithTimeout(ctx, 30*time.Second)
+			prefixes, err := adapter.EnsureConnected(dialCtx)
+			dialCancel()
+			if err != nil {
+				if ctx.Err() != nil {
+					return
+				}
+				setOpenVpnAssignedIP("")
+				mihomolog.Warnln("[OpenVPN-Inbound] ACTIVE_OPENVPN connect failed (retrying in %s): %v", backoff, err)
+				select {
+				case <-time.After(backoff):
+				case <-ctx.Done():
+					return
+				}
+				if backoff < 15*time.Second {
+					backoff += 3 * time.Second
+				}
+				continue
+			}
+
+			backoff = 3 * time.Second
+			ipStr := firstAssignedIP(prefixes)
+			if ipStr != "" && ipStr != getOpenVpnAssignedIP() {
+				setOpenVpnAssignedIP(ipStr)
+				mihomolog.Infoln("[OpenVPN-Inbound] ACTIVE_OPENVPN online, virtual IP: %s", ipStr)
+			}
+
+			port := int(openVpnForwardPort.Load())
+			if port <= 0 || port > 65535 {
+				select {
+				case <-time.After(15 * time.Second):
+				case <-ctx.Done():
+					return
+				}
+				continue
+			}
+
+			ln, localAddr, err := adapter.ListenTCPOnStack(ctx, uint16(port))
+			if err != nil {
+				if ctx.Err() != nil {
+					return
+				}
+				mihomolog.Warnln("[OpenVPN-Inbound] listen %s:%d failed: %v", ipStr, port, err)
+				select {
+				case <-time.After(3 * time.Second):
+				case <-ctx.Done():
+					return
+				}
+				continue
+			}
+
+			mihomolog.Infoln("[OpenVPN-Inbound] forwarding %s -> 127.0.0.1:%d", localAddr.String(), port)
+			doneWatch := make(chan struct{})
+			go func() {
+				select {
+				case <-ctx.Done():
+					_ = ln.Close()
+				case <-doneWatch:
+				}
+			}()
+
+			for ctx.Err() == nil {
+				inConn, acceptErr := ln.Accept()
+				if acceptErr != nil {
+					if ctx.Err() == nil {
+						mihomolog.Warnln("[OpenVPN-Inbound] listener closed (%v); reconnecting OpenVPN", acceptErr)
+					}
+					break
+				}
+				go forwardOpenVpnInboundConn(ctx, inConn, port)
+			}
+			close(doneWatch)
+			_ = ln.Close()
+			if ctx.Err() != nil {
+				return
+			}
+			setOpenVpnAssignedIP("")
+			select {
+			case <-time.After(3 * time.Second):
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
+}
+
+//export SetOpenVpnForwardPort
+func SetOpenVpnForwardPort(port C.int) {
+	p := int32(port)
+	if p < 0 || p > 65535 {
+		p = 0
+	}
+	prev := openVpnForwardPort.Swap(p)
+	coreMu.Lock()
+	running := coreRunning
+	coreMu.Unlock()
+	if running && prev != p {
+		restartOpenVpnKeeper()
+	}
+}
 
 func ensureLogSubscriberLocked() {
 	if logSub != nil {
@@ -152,6 +354,7 @@ func StartCore(homeDir *C.char, configYaml *C.char, tunFd C.int) *C.char {
 		mihomolog.SetLevel(mihomolog.DEBUG)
 	}
 	coreRunning = true
+	restartOpenVpnKeeper()
 	return nil
 }
 
@@ -190,6 +393,7 @@ func ReloadConfig(configYaml *C.char) *C.char {
 	if debugLogEnabled.Load() {
 		mihomolog.SetLevel(mihomolog.DEBUG)
 	}
+	restartOpenVpnKeeper()
 	return nil
 }
 
@@ -201,6 +405,7 @@ func StopCore() {
 	if !coreRunning {
 		return
 	}
+	stopOpenVpnKeeper()
 	tunWasEnabled := listener.GetTunConf().Enable
 	// Reset LastTunConf to disabled and close the active TUN listener so a subsequent
 	// StartCore that reuses the same fd number is never skipped by ReCreateTun.
@@ -233,11 +438,12 @@ func NotifyNetworkChanged() {
 func GetTrafficStats() *C.char {
 	upSpeed, downSpeed := statistic.DefaultManager.Now()
 	upTotal, downTotal := statistic.DefaultManager.Total()
-	payload := map[string]int64{
+	payload := map[string]any{
 		"upSpeed":   upSpeed,
 		"downSpeed": downSpeed,
 		"upTotal":   upTotal,
 		"downTotal": downTotal,
+		"openVpnIp": getOpenVpnAssignedIP(),
 	}
 	bytes, err := json.Marshal(payload)
 	if err != nil {

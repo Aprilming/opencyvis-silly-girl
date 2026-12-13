@@ -1,5 +1,8 @@
 package ai.sillygirl.webremote
 
+import ai.sillygirl.App
+import ai.sillygirl.proxy.VpnConnectionState
+import ai.sillygirl.proxy.VpnStatusStore
 import java.net.Inet4Address
 import java.net.NetworkInterface
 import java.util.Collections
@@ -13,10 +16,13 @@ import java.util.Collections
  */
 object LanAddress {
 
+    private const val MIHOMO_LOCAL_TUN_IP = "198.18.0.1"
+
     data class Entry(val interfaceName: String, val address: String)
 
     fun ipv4Entries(): List<Entry> {
-        return try {
+        val entries = mutableListOf<Entry>()
+        try {
             val interfaces = Collections.list(NetworkInterface.getNetworkInterfaces())
             interfaces
                 .asSequence()
@@ -27,14 +33,30 @@ object LanAddress {
                         .filterIsInstance<Inet4Address>()
                         .filter { !it.isLoopbackAddress && !it.isLinkLocalAddress }
                         .mapNotNull { addr ->
-                            addr.hostAddress?.let { Entry(nif.name, it) }
+                            addr.hostAddress
+                                ?.takeIf { it != MIHOMO_LOCAL_TUN_IP }
+                                ?.let { Entry(nif.name, it) }
                         }
                 }
-                .distinctBy { it.address }
-                .toList()
+                .forEach { entries += it }
         } catch (_: Exception) {
-            emptyList()
+            // ignore
         }
+
+        // Include the active built-in OpenVPN virtual IP (forwarded inbound by mihomo-bridge)
+        App.appContext?.let { ctx ->
+            runCatching {
+                val status = VpnStatusStore.read(ctx)
+                val ovpnIp = status.activeOpenVpnIp
+                if (status.state == VpnConnectionState.CONNECTED && !ovpnIp.isNullOrBlank() && '.' in ovpnIp) {
+                    entries += Entry("openvpn", ovpnIp)
+                }
+            }
+        }
+
+        return entries
+            .sortedByDescending { interfacePriority(it.interfaceName) }
+            .distinctBy { it.address }
     }
 
     fun ipv4Addresses(): List<String> = ipv4Entries().map { it.address }
@@ -42,6 +64,7 @@ object LanAddress {
     fun primaryIpv4(): String? = ipv4Addresses().firstOrNull()
 
     fun interfaceLabel(name: String): String = when {
+        name == "openvpn" -> "OpenVPN"
         name.startsWith("wlan") -> "Wi-Fi"
         name.startsWith("eth") -> "Ethernet"
         isVpnInterface(name) -> "VPN"
@@ -50,7 +73,8 @@ object LanAddress {
     }
 
     fun isVpnInterface(name: String): Boolean =
-        name.startsWith("tun") ||
+        name == "openvpn" ||
+            name.startsWith("tun") ||
             name.startsWith("tap") ||
             name.startsWith("wg") ||
             name.startsWith("ppp") ||
@@ -60,6 +84,7 @@ object LanAddress {
     private fun interfacePriority(name: String): Int = when {
         name.startsWith("wlan") -> 5
         name.startsWith("eth") -> 4
+        name == "openvpn" -> 4
         isVpnInterface(name) -> 3
         name.startsWith("ap") || name.startsWith("swlan") -> 2
         else -> 1

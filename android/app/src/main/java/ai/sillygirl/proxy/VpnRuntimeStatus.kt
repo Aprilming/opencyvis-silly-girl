@@ -28,6 +28,7 @@ data class VpnRuntimeStatus(
     val state: VpnConnectionState = VpnConnectionState.DISCONNECTED,
     val errorMessage: String? = null,
     val activeOpenVpnName: String? = null,
+    val activeOpenVpnIp: String? = null,
     val activeProxyName: String? = null,
     val uploadSpeedBytes: Long = 0L,
     val downloadSpeedBytes: Long = 0L,
@@ -85,6 +86,7 @@ object VpnStatusStore {
             put("state", status.state.value)
             put("errorMessage", status.errorMessage ?: "")
             put("activeOpenVpnName", status.activeOpenVpnName ?: "")
+            put("activeOpenVpnIp", status.activeOpenVpnIp ?: "")
             put("activeProxyName", status.activeProxyName ?: "")
             put("uploadSpeedBytes", status.uploadSpeedBytes)
             put("downloadSpeedBytes", status.downloadSpeedBytes)
@@ -117,6 +119,7 @@ object VpnStatusStore {
                 state = VpnConnectionState.fromValue(json.optString("state")),
                 errorMessage = json.optString("errorMessage", "").ifBlank { null },
                 activeOpenVpnName = json.optString("activeOpenVpnName", "").ifBlank { null },
+                activeOpenVpnIp = json.optString("activeOpenVpnIp", "").ifBlank { null },
                 activeProxyName = json.optString("activeProxyName", "").ifBlank { null },
                 uploadSpeedBytes = json.optLong("uploadSpeedBytes", 0L),
                 downloadSpeedBytes = json.optLong("downloadSpeedBytes", 0L),

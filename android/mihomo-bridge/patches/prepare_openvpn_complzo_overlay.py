@@ -51,189 +51,307 @@ def main() -> int:
 
     push_src_path = os.path.join(mihomo_dir, "transport", "openvpn", "push.go")
     client_src_path = os.path.join(mihomo_dir, "transport", "openvpn", "client.go")
+    outbound_src_path = os.path.join(mihomo_dir, "adapter", "outbound", "openvpn.go")
 
-    if not os.path.isfile(push_src_path) or not os.path.isfile(client_src_path):
-        log("transport/openvpn sources not found; skipping patch.")
-        return 0
+    push_patched = None
+    client_patched = None
+    outbound_patched = None
 
-    with open(push_src_path, "r", encoding="utf-8") as f:
-        push_src = f.read()
+    if os.path.isfile(push_src_path) and os.path.isfile(client_src_path):
+        with open(push_src_path, "r", encoding="utf-8") as f:
+            push_src = f.read()
 
-    # Auto-skip as soon as upstream mihomo implements pushed comp-lzo / compress handling.
-    if 'case "comp-lzo"' in push_src or 'case "compress"' in push_src or "CompLZO" in push_src:
-        log("Upstream mihomo already handles pushed comp-lzo/compress; skipping patch.")
-        return 0
+        # Auto-skip comp-lzo patch as soon as upstream mihomo implements pushed comp-lzo / compress handling.
+        if 'case "comp-lzo"' in push_src or 'case "compress"' in push_src or "CompLZO" in push_src:
+            log("Upstream mihomo already handles pushed comp-lzo/compress; skipping comp-lzo patch.")
+        else:
+            with open(client_src_path, "r", encoding="utf-8") as f:
+                client_src = f.read()
 
-    with open(client_src_path, "r", encoding="utf-8") as f:
-        client_src = f.read()
+            try:
+                # 1. Patch push.go: record pushed comp-lzo / compress framing on PushReply
+                push_patched = patch_once(
+                    push_src,
+                    "\t// Cipher is the single cipher pushed by the server via the \"cipher\"\n"
+                    "\t// option (legacy or fallback).\n"
+                    "\tCipher string\n",
+                    "\t// Cipher is the single cipher pushed by the server via the \"cipher\"\n"
+                    "\t// option (legacy or fallback).\n"
+                    "\tCipher string\n\n"
+                    "\t// CompLZO records pushed comp-lzo/compress framing (\"yes\" or \"off\"; empty if not pushed).\n"
+                    "\tCompLZO string\n",
+                    "push.go PushReply.Cipher",
+                )
 
-    try:
-        # 1. Patch push.go: record pushed comp-lzo / compress framing on PushReply
-        push_patched = patch_once(
-            push_src,
-            "\t// Cipher is the single cipher pushed by the server via the \"cipher\"\n"
-            "\t// option (legacy or fallback).\n"
-            "\tCipher string\n",
-            "\t// Cipher is the single cipher pushed by the server via the \"cipher\"\n"
-            "\t// option (legacy or fallback).\n"
-            "\tCipher string\n\n"
-            "\t// CompLZO records pushed comp-lzo/compress framing (\"yes\" or \"off\"; empty if not pushed).\n"
-            "\tCompLZO string\n",
-            "push.go PushReply.Cipher",
-        )
+                push_patched = patch_once(
+                    push_patched,
+                    "\t\tcase \"push-continuation\":\n"
+                    "\t\t\tif len(fields) != 2 {\n"
+                    "\t\t\t\treturn nil, errors.New(\"invalid push-continuation\")\n"
+                    "\t\t\t}\n"
+                    "\t\t\tn, err := strconv.Atoi(fields[1])\n"
+                    "\t\t\tif err != nil || n < 0 || n > 2 {\n"
+                    "\t\t\t\treturn nil, fmt.Errorf(\"invalid push-continuation %q\", fields[1])\n"
+                    "\t\t\t}\n"
+                    "\t\t\treply.PushContinuation = n\n"
+                    "\t\t}\n",
+                    "\t\tcase \"push-continuation\":\n"
+                    "\t\t\tif len(fields) != 2 {\n"
+                    "\t\t\t\treturn nil, errors.New(\"invalid push-continuation\")\n"
+                    "\t\t\t}\n"
+                    "\t\t\tn, err := strconv.Atoi(fields[1])\n"
+                    "\t\t\tif err != nil || n < 0 || n > 2 {\n"
+                    "\t\t\t\treturn nil, fmt.Errorf(\"invalid push-continuation %q\", fields[1])\n"
+                    "\t\t\t}\n"
+                    "\t\t\treply.PushContinuation = n\n"
+                    "\t\tcase \"comp-lzo\":\n"
+                    "\t\t\t// Any pushed comp-lzo (yes/no/adaptive) requires the 1-byte LZO framing header.\n"
+                    "\t\t\treply.CompLZO = CompLzoYes\n"
+                    "\t\tcase \"compress\":\n"
+                    "\t\t\tif len(fields) == 1 {\n"
+                    "\t\t\t\treply.CompLZO = \"off\"\n"
+                    "\t\t\t} else {\n"
+                    "\t\t\t\tswitch strings.ToLower(strings.TrimSpace(fields[1])) {\n"
+                    "\t\t\t\tcase \"lzo\", \"stub\":\n"
+                    "\t\t\t\t\treply.CompLZO = CompLzoYes\n"
+                    "\t\t\t\tdefault:\n"
+                    "\t\t\t\t\treply.CompLZO = \"off\"\n"
+                    "\t\t\t\t}\n"
+                    "\t\t\t}\n"
+                    "\t\t}\n",
+                    "push.go switch push-continuation",
+                )
 
-        push_patched = patch_once(
-            push_patched,
-            "\t\tcase \"push-continuation\":\n"
-            "\t\t\tif len(fields) != 2 {\n"
-            "\t\t\t\treturn nil, errors.New(\"invalid push-continuation\")\n"
-            "\t\t\t}\n"
-            "\t\t\tn, err := strconv.Atoi(fields[1])\n"
-            "\t\t\tif err != nil || n < 0 || n > 2 {\n"
-            "\t\t\t\treturn nil, fmt.Errorf(\"invalid push-continuation %q\", fields[1])\n"
-            "\t\t\t}\n"
-            "\t\t\treply.PushContinuation = n\n"
-            "\t\t}\n",
-            "\t\tcase \"push-continuation\":\n"
-            "\t\t\tif len(fields) != 2 {\n"
-            "\t\t\t\treturn nil, errors.New(\"invalid push-continuation\")\n"
-            "\t\t\t}\n"
-            "\t\t\tn, err := strconv.Atoi(fields[1])\n"
-            "\t\t\tif err != nil || n < 0 || n > 2 {\n"
-            "\t\t\t\treturn nil, fmt.Errorf(\"invalid push-continuation %q\", fields[1])\n"
-            "\t\t\t}\n"
-            "\t\t\treply.PushContinuation = n\n"
-            "\t\tcase \"comp-lzo\":\n"
-            "\t\t\t// Any pushed comp-lzo (yes/no/adaptive) requires the 1-byte LZO framing header.\n"
-            "\t\t\treply.CompLZO = CompLzoYes\n"
-            "\t\tcase \"compress\":\n"
-            "\t\t\tif len(fields) == 1 {\n"
-            "\t\t\t\treply.CompLZO = \"off\"\n"
-            "\t\t\t} else {\n"
-            "\t\t\t\tswitch strings.ToLower(strings.TrimSpace(fields[1])) {\n"
-            "\t\t\t\tcase \"lzo\", \"stub\":\n"
-            "\t\t\t\t\treply.CompLZO = CompLzoYes\n"
-            "\t\t\t\tdefault:\n"
-            "\t\t\t\t\treply.CompLZO = \"off\"\n"
-            "\t\t\t\t}\n"
-            "\t\t\t}\n"
-            "\t\t}\n",
-            "push.go switch push-continuation",
-        )
+                # 2. Patch client.go: track effectiveCompLZO atomically and update from PUSH_REPLY
+                client_patched = patch_once(
+                    client_src,
+                    "\tlastSendNano    atomic.Int64\n"
+                    "\tlastReceiveNano atomic.Int64\n"
+                    "}\n",
+                    "\tlastSendNano     atomic.Int64\n"
+                    "\tlastReceiveNano  atomic.Int64\n"
+                    "\teffectiveCompLZO atomic.Bool\n"
+                    "}\n",
+                    "client.go Client struct",
+                )
 
-        # 2. Patch client.go: track effectiveCompLZO atomically and update from PUSH_REPLY
-        client_patched = patch_once(
-            client_src,
-            "\tlastSendNano    atomic.Int64\n"
-            "\tlastReceiveNano atomic.Int64\n"
-            "}\n",
-            "\tlastSendNano     atomic.Int64\n"
-            "\tlastReceiveNano  atomic.Int64\n"
-            "\teffectiveCompLZO atomic.Bool\n"
-            "}\n",
-            "client.go Client struct",
-        )
+                client_patched = patch_once(
+                    client_patched,
+                    "\tclient.markSend()\n"
+                    "\tclient.markReceive()\n"
+                    "\tgo client.flushControlACKs()\n",
+                    "\tclient.effectiveCompLZO.Store(config.CompLZO == CompLzoYes)\n"
+                    "\tclient.markSend()\n"
+                    "\tclient.markReceive()\n"
+                    "\tgo client.flushControlACKs()\n",
+                    "client.go NewClient init",
+                )
 
-        client_patched = patch_once(
-            client_patched,
-            "\tclient.markSend()\n"
-            "\tclient.markReceive()\n"
-            "\tgo client.flushControlACKs()\n",
-            "\tclient.effectiveCompLZO.Store(config.CompLZO == CompLzoYes)\n"
-            "\tclient.markSend()\n"
-            "\tclient.markReceive()\n"
-            "\tgo client.flushControlACKs()\n",
-            "client.go NewClient init",
-        )
+                client_patched = patch_once(
+                    client_patched,
+                    "\tif len(push.Prefixes) == 0 {\n"
+                    "\t\treturn nil, fmt.Errorf(\"openvpn push reply missing ifconfig address\")\n"
+                    "\t}\n"
+                    "\tc.push = push\n",
+                    "\tif len(push.Prefixes) == 0 {\n"
+                    "\t\treturn nil, fmt.Errorf(\"openvpn push reply missing ifconfig address\")\n"
+                    "\t}\n"
+                    "\tc.push = push\n"
+                    "\tif push.CompLZO != \"\" {\n"
+                    "\t\tc.effectiveCompLZO.Store(push.CompLZO == CompLzoYes)\n"
+                    "\t}\n",
+                    "client.go doKeyExchange push.CompLZO",
+                )
 
-        client_patched = patch_once(
-            client_patched,
-            "\tif len(push.Prefixes) == 0 {\n"
-            "\t\treturn nil, fmt.Errorf(\"openvpn push reply missing ifconfig address\")\n"
-            "\t}\n"
-            "\tc.push = push\n",
-            "\tif len(push.Prefixes) == 0 {\n"
-            "\t\treturn nil, fmt.Errorf(\"openvpn push reply missing ifconfig address\")\n"
-            "\t}\n"
-            "\tc.push = push\n"
-            "\tif push.CompLZO != \"\" {\n"
-            "\t\tc.effectiveCompLZO.Store(push.CompLZO == CompLzoYes)\n"
-            "\t}\n",
-            "client.go doKeyExchange push.CompLZO",
-        )
+                client_patched = patch_once(
+                    client_patched,
+                    "func (c *Client) WritePing(ctx context.Context) error {\n"
+                    "\treturn c.writeDataPacket(ctx, openVPNPingPacket, false)\n"
+                    "}\n",
+                    "func (c *Client) WritePing(ctx context.Context) error {\n"
+                    "\t// Match OpenVPN ping.c encrypt_sign(c, true): apply LZO framing when active.\n"
+                    "\treturn c.writeDataPacket(ctx, openVPNPingPacket, true)\n"
+                    "}\n",
+                    "client.go WritePing",
+                )
 
-        client_patched = patch_once(
-            client_patched,
-            "func (c *Client) WritePing(ctx context.Context) error {\n"
-            "\treturn c.writeDataPacket(ctx, openVPNPingPacket, false)\n"
-            "}\n",
-            "func (c *Client) WritePing(ctx context.Context) error {\n"
-            "\t// Match OpenVPN ping.c encrypt_sign(c, true): apply LZO framing when active.\n"
-            "\treturn c.writeDataPacket(ctx, openVPNPingPacket, true)\n"
-            "}\n",
-            "client.go WritePing",
-        )
+                client_patched = patch_once(
+                    client_patched,
+                    "\tif compress && c.config.CompLZO == CompLzoYes {\n",
+                    "\tif compress && c.effectiveCompLZO.Load() {\n",
+                    "client.go writeDataPacket",
+                )
 
-        client_patched = patch_once(
-            client_patched,
-            "\tif compress && c.config.CompLZO == CompLzoYes {\n",
-            "\tif compress && c.effectiveCompLZO.Load() {\n",
-            "client.go writeDataPacket",
-        )
+                client_patched = patch_once(
+                    client_patched,
+                    "\t\tc.markReceive()\n"
+                    "\t\tif IsPingPacket(plain) {\n"
+                    "\t\t\tcontinue\n"
+                    "\t\t}\n"
+                    "\t\tif c.config.CompLZO == CompLzoYes && len(plain) > 0 {\n"
+                    "\t\t\treturn lzo1xDecompressSafe(plain)\n"
+                    "\t\t}\n"
+                    "\t\treturn plain, nil\n",
+                    "\t\tc.markReceive()\n"
+                    "\t\tif c.effectiveCompLZO.Load() && len(plain) > 0 {\n"
+                    "\t\t\tvar err error\n"
+                    "\t\t\tplain, err = lzo1xDecompressSafe(plain)\n"
+                    "\t\t\tif err != nil {\n"
+                    "\t\t\t\treturn nil, err\n"
+                    "\t\t\t}\n"
+                    "\t\t\tif len(plain) == 0 {\n"
+                    "\t\t\t\tcontinue\n"
+                    "\t\t\t}\n"
+                    "\t\t}\n"
+                    "\t\tif IsPingPacket(plain) {\n"
+                    "\t\t\tcontinue\n"
+                    "\t\t}\n"
+                    "\t\treturn plain, nil\n",
+                    "client.go ReadIPPacket",
+                )
 
-        client_patched = patch_once(
-            client_patched,
-            "\t\tc.markReceive()\n"
-            "\t\tif IsPingPacket(plain) {\n"
-            "\t\t\tcontinue\n"
-            "\t\t}\n"
-            "\t\tif c.config.CompLZO == CompLzoYes && len(plain) > 0 {\n"
-            "\t\t\treturn lzo1xDecompressSafe(plain)\n"
-            "\t\t}\n"
-            "\t\treturn plain, nil\n",
-            "\t\tc.markReceive()\n"
-            "\t\tif c.effectiveCompLZO.Load() && len(plain) > 0 {\n"
-            "\t\t\tvar err error\n"
-            "\t\t\tplain, err = lzo1xDecompressSafe(plain)\n"
-            "\t\t\tif err != nil {\n"
-            "\t\t\t\treturn nil, err\n"
-            "\t\t\t}\n"
-            "\t\t\tif len(plain) == 0 {\n"
-            "\t\t\t\tcontinue\n"
-            "\t\t\t}\n"
-            "\t\t}\n"
-            "\t\tif IsPingPacket(plain) {\n"
-            "\t\t\tcontinue\n"
-            "\t\t}\n"
-            "\t\treturn plain, nil\n",
-            "client.go ReadIPPacket",
-        )
+                client_patched = patch_once(
+                    client_patched,
+                    "\tif next.Cipher == \"\" {\n"
+                    "\t\tnext.Cipher = prev.Cipher\n"
+                    "\t}\n",
+                    "\tif next.Cipher == \"\" {\n"
+                    "\t\tnext.Cipher = prev.Cipher\n"
+                    "\t}\n"
+                    "\tif next.CompLZO == \"\" {\n"
+                    "\t\tnext.CompLZO = prev.CompLZO\n"
+                    "\t}\n",
+                    "client.go mergePushReply",
+                )
+            except ValueError as err:
+                log(f"Comp-LZO patch skipped ({err}).")
+                push_patched = None
+                client_patched = None
 
-        client_patched = patch_once(
-            client_patched,
-            "\tif next.Cipher == \"\" {\n"
-            "\t\tnext.Cipher = prev.Cipher\n"
-            "\t}\n",
-            "\tif next.Cipher == \"\" {\n"
-            "\t\tnext.Cipher = prev.Cipher\n"
-            "\t}\n"
-            "\tif next.CompLZO == \"\" {\n"
-            "\t\tnext.CompLZO = prev.CompLZO\n"
-            "\t}\n",
-            "client.go mergePushReply",
-        )
-    except ValueError as err:
-        log(f"Upstream code changed ({err}); skipping patch so build stays clean.")
+    # 3. Patch adapter/outbound/openvpn.go: expose EnsureConnected & ListenTCPOnStack
+    #    so mihomo-bridge can keep OpenVPN actively online and forward inbound TCP (e.g. Web Remote Desktop).
+    if os.path.isfile(outbound_src_path):
+        with open(outbound_src_path, "r", encoding="utf-8") as f:
+            outbound_src = f.read()
+
+        if "func (o *OpenVPN) ListenTCPOnStack(" in outbound_src:
+            log("adapter/outbound/openvpn.go already exposes ListenTCPOnStack; skipping inbound patch.")
+        else:
+            try:
+                outbound_patched = patch_once(
+                    outbound_src,
+                    "\ttunDevice ipStack\n"
+                    "\tclient    *ovpn.Client\n",
+                    "\ttunDevice ipStack\n"
+                    "\tclient    *ovpn.Client\n"
+                    "\tprefixes  []netip.Prefix\n",
+                    "outbound/openvpn.go OpenVPN struct",
+                )
+
+                outbound_patched = patch_once(
+                    outbound_patched,
+                    "\to.client = nil\n"
+                    "\to.tunDevice = nil\n"
+                    "\to.running = false\n",
+                    "\to.client = nil\n"
+                    "\to.tunDevice = nil\n"
+                    "\to.prefixes = nil\n"
+                    "\to.running = false\n",
+                    "outbound/openvpn.go Close",
+                )
+
+                outbound_patched = patch_once(
+                    outbound_patched,
+                    "\to.client = client\n"
+                    "\to.tunDevice = tunDevice\n"
+                    "\to.running = true\n",
+                    "\to.client = client\n"
+                    "\to.tunDevice = tunDevice\n"
+                    "\to.prefixes = append([]netip.Prefix(nil), push.Prefixes...)\n"
+                    "\to.running = true\n",
+                    "outbound/openvpn.go startLocked",
+                )
+
+                outbound_patched = patch_once(
+                    outbound_patched,
+                    "\t\t\tif o.client == client {\n"
+                    "\t\t\t\to.client = nil\n"
+                    "\t\t\t\to.tunDevice = nil\n"
+                    "\t\t\t\to.running = false\n"
+                    "\t\t\t}\n",
+                    "\t\t\tif o.client == client {\n"
+                    "\t\t\t\to.client = nil\n"
+                    "\t\t\t\to.tunDevice = nil\n"
+                    "\t\t\t\to.prefixes = nil\n"
+                    "\t\t\t\to.running = false\n"
+                    "\t\t\t}\n",
+                    "outbound/openvpn.go startPacketLoops stop",
+                )
+
+                outbound_patched += (
+                    "\n// EnsureConnected actively establishes the OpenVPN tunnel and returns the\n"
+                    "// server-assigned virtual IP prefixes.\n"
+                    "func (o *OpenVPN) EnsureConnected(ctx context.Context) ([]netip.Prefix, error) {\n"
+                    "\tif _, _, err := o.run(ctx); err != nil {\n"
+                    "\t\treturn nil, err\n"
+                    "\t}\n"
+                    "\t_ = o.runLock.Acquire(context.Background(), 1)\n"
+                    "\tout := append([]netip.Prefix(nil), o.prefixes...)\n"
+                    "\to.runLock.Release(1)\n"
+                    "\treturn out, nil\n"
+                    "}\n\n"
+                    "// ListenTCPOnStack binds a TCP listener on the OpenVPN userspace IP stack\n"
+                    "// so external OpenVPN peers can connect inbound to local device services.\n"
+                    "func (o *OpenVPN) ListenTCPOnStack(ctx context.Context, port uint16) (net.Listener, netip.AddrPort, error) {\n"
+                    "\ttunDevice, _, err := o.run(ctx)\n"
+                    "\tif err != nil {\n"
+                    "\t\treturn nil, netip.AddrPort{}, err\n"
+                    "\t}\n"
+                    "\t_ = o.runLock.Acquire(context.Background(), 1)\n"
+                    "\tprefixes := append([]netip.Prefix(nil), o.prefixes...)\n"
+                    "\to.runLock.Release(1)\n"
+                    "\tvar bindAddr netip.Addr\n"
+                    "\tfor _, p := range prefixes {\n"
+                    "\t\tif p.Addr().Unmap().Is4() {\n"
+                    "\t\t\tbindAddr = p.Addr().Unmap()\n"
+                    "\t\t\tbreak\n"
+                    "\t\t}\n"
+                    "\t}\n"
+                    "\tif !bindAddr.IsValid() && len(prefixes) > 0 {\n"
+                    "\t\tbindAddr = prefixes[0].Addr().Unmap()\n"
+                    "\t}\n"
+                    "\tif !bindAddr.IsValid() {\n"
+                    "\t\treturn nil, netip.AddrPort{}, errors.New(\"openvpn has no assigned local ip\")\n"
+                    "\t}\n"
+                    "\tlocal := netip.AddrPortFrom(bindAddr, port)\n"
+                    "\tln, err := tunDevice.ListenTCP(ctx, \"tcp\", local)\n"
+                    "\tif err != nil {\n"
+                    "\t\treturn nil, netip.AddrPort{}, err\n"
+                    "\t}\n"
+                    "\treturn ln, local, nil\n"
+                    "}\n"
+                )
+            except ValueError as err:
+                log(f"OpenVPN inbound patch skipped ({err}).")
+                outbound_patched = None
+
+    if push_patched is None and client_patched is None and outbound_patched is None:
+        log("No patches applied; skipping overlay.")
         return 0
 
     patched_mod_dir = os.path.join(tmp_dir, "mihomo")
     shutil.copytree(mihomo_dir, patched_mod_dir, symlinks=True)
     make_writable(patched_mod_dir)
 
-    with open(os.path.join(patched_mod_dir, "transport", "openvpn", "push.go"), "w", encoding="utf-8") as f:
-        f.write(push_patched)
-    with open(os.path.join(patched_mod_dir, "transport", "openvpn", "client.go"), "w", encoding="utf-8") as f:
-        f.write(client_patched)
+    if push_patched is not None:
+        with open(os.path.join(patched_mod_dir, "transport", "openvpn", "push.go"), "w", encoding="utf-8") as f:
+            f.write(push_patched)
+    if client_patched is not None:
+        with open(os.path.join(patched_mod_dir, "transport", "openvpn", "client.go"), "w", encoding="utf-8") as f:
+            f.write(client_patched)
+    if outbound_patched is not None:
+        with open(os.path.join(patched_mod_dir, "adapter", "outbound", "openvpn.go"), "w", encoding="utf-8") as f:
+            f.write(outbound_patched)
 
     log(f"Prepared patched mihomo module copy at {patched_mod_dir}")
     print(patched_mod_dir)

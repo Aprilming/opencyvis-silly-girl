@@ -24,6 +24,7 @@ typedef char* (*select_proxy_group_fn)(const char* groupName, const char* proxyN
 typedef char* (*test_proxy_delay_fn)(const char* proxyName, const char* testUrl, int timeoutMs);
 typedef char* (*test_group_delays_fn)(const char* groupName, const char* testUrl, int timeoutMs);
 typedef void (*set_debug_log_enabled_fn)(int enabled);
+typedef void (*set_openvpn_forward_port_fn)(int port);
 typedef void (*free_cstring_fn)(char* ptr);
 
 static pthread_mutex_t g_lib_mutex = PTHREAD_MUTEX_INITIALIZER;
@@ -40,6 +41,7 @@ static select_proxy_group_fn g_select_proxy_group = NULL;
 static test_proxy_delay_fn g_test_proxy_delay = NULL;
 static test_group_delays_fn g_test_group_delays = NULL;
 static set_debug_log_enabled_fn g_set_debug_log_enabled = NULL;
+static set_openvpn_forward_port_fn g_set_openvpn_forward_port = NULL;
 static free_cstring_fn g_free_cstring = NULL;
 
 static JavaVM* g_jvm = NULL;
@@ -67,6 +69,7 @@ static int ensure_library_loaded_locked(void) {
     g_test_proxy_delay = (test_proxy_delay_fn) dlsym(g_lib_handle, "TestProxyDelay");
     g_test_group_delays = (test_group_delays_fn) dlsym(g_lib_handle, "TestGroupDelays");
     g_set_debug_log_enabled = (set_debug_log_enabled_fn) dlsym(g_lib_handle, "SetDebugLogEnabled");
+    g_set_openvpn_forward_port = (set_openvpn_forward_port_fn) dlsym(g_lib_handle, "SetOpenVpnForwardPort");
     g_free_cstring = (free_cstring_fn) dlsym(g_lib_handle, "FreeCString");
 
     if (g_start_core == NULL || g_stop_core == NULL) {
@@ -386,6 +389,24 @@ Java_ai_sillygirl_proxy_MihomoNative_nativeSetDebugLogEnabled(
 
     if (ok && fn != NULL) {
         fn(enabled == JNI_TRUE ? 1 : 0);
+    }
+}
+
+JNIEXPORT void JNICALL
+Java_ai_sillygirl_proxy_MihomoNative_nativeSetOpenVpnForwardPort(
+    JNIEnv* env,
+    jobject thiz,
+    jint port
+) {
+    (void) env;
+    (void) thiz;
+    pthread_mutex_lock(&g_lib_mutex);
+    int ok = ensure_library_loaded_locked();
+    set_openvpn_forward_port_fn fn = g_set_openvpn_forward_port;
+    pthread_mutex_unlock(&g_lib_mutex);
+
+    if (ok && fn != NULL) {
+        fn((int) port);
     }
 }
 

@@ -18,6 +18,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import ai.sillygirl.R
+import ai.sillygirl.config.ConfigRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -311,11 +312,13 @@ class DualProxyVpnService : VpnService() {
         val detachedTunFd = pfd.detachFd()
         tunInterface = null
         MihomoNative.setDebugLogEnabled(selection.debugLogEnabled)
+        val forwardPort = if (openVpn != null) ConfigRepository(this).webRemotePort else 0
+        MihomoNative.setOpenVpnForwardPort(forwardPort)
         MihomoNative.setProtectHandler { fd -> protect(fd) }
         ProxyLogStore.append(
             this,
             "INFO",
-            "Starting mihomo core (tunFd=$detachedTunFd, openVpn=${currentOpenVpnName ?: "none"}, proxy=${currentProxyName ?: "none"}, mode=${selection.routingMode.storageValue})",
+            "Starting mihomo core (tunFd=$detachedTunFd, openVpn=${currentOpenVpnName ?: "none"}, openVpnForwardPort=$forwardPort, proxy=${currentProxyName ?: "none"}, mode=${selection.routingMode.storageValue})",
         )
 
         val startErr = MihomoNative.startCore(homeDir.absolutePath, yaml, detachedTunFd)
@@ -372,6 +375,8 @@ class DualProxyVpnService : VpnService() {
         runCatching { File(homeDir, "runtime_config.yaml").writeText(yaml, Charsets.UTF_8) }
 
         MihomoNative.setDebugLogEnabled(selection.debugLogEnabled)
+        val forwardPort = if (openVpn != null) ConfigRepository(this).webRemotePort else 0
+        MihomoNative.setOpenVpnForwardPort(forwardPort)
         val reloadErr = MihomoNative.reloadConfig(yaml)
         if (reloadErr != null) {
             Log.e(TAG, "MihomoNative.reloadConfig failed: $reloadErr")
@@ -509,11 +514,16 @@ class DualProxyVpnService : VpnService() {
                 val stats = MihomoNative.getTrafficStats()
                 val groupsJson = MihomoNative.getProxyGroupsJson()
                 val prev = VpnStatusStore.read(this@DualProxyVpnService)
+                if (stats.openVpnIp != prev.activeOpenVpnIp) {
+                    val subtitle = buildActiveSummary(currentOpenVpnName, currentProxyName, stats.openVpnIp)
+                    promoteForeground(subtitle)
+                }
                 VpnStatusStore.write(
                     this@DualProxyVpnService,
                     VpnRuntimeStatus(
                         state = VpnConnectionState.CONNECTED,
                         activeOpenVpnName = currentOpenVpnName,
+                        activeOpenVpnIp = stats.openVpnIp,
                         activeProxyName = currentProxyName,
                         uploadSpeedBytes = stats.uploadSpeedBytes,
                         downloadSpeedBytes = stats.downloadSpeedBytes,
@@ -588,11 +598,18 @@ class DualProxyVpnService : VpnService() {
         runCatching { cm.unregisterNetworkCallback(cb) }
     }
 
-    private fun buildActiveSummary(ovpnName: String?, proxyName: String?): String = when {
-        !ovpnName.isNullOrBlank() && !proxyName.isNullOrBlank() -> "OpenVPN: $ovpnName · 代理: $proxyName"
-        !ovpnName.isNullOrBlank() -> "OpenVPN: $ovpnName"
-        !proxyName.isNullOrBlank() -> "代理: $proxyName"
-        else -> getString(R.string.proxy_notif_connected)
+    private fun buildActiveSummary(ovpnName: String?, proxyName: String?, ovpnIp: String? = null): String {
+        val ovpnLabel = when {
+            ovpnName.isNullOrBlank() -> null
+            !ovpnIp.isNullOrBlank() -> "OpenVPN: $ovpnName ($ovpnIp)"
+            else -> "OpenVPN: $ovpnName"
+        }
+        return when {
+            ovpnLabel != null && !proxyName.isNullOrBlank() -> "$ovpnLabel · 代理: $proxyName"
+            ovpnLabel != null -> ovpnLabel
+            !proxyName.isNullOrBlank() -> "代理: $proxyName"
+            else -> getString(R.string.proxy_notif_connected)
+        }
     }
 
     private fun createNotificationChannel() {
