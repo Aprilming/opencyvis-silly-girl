@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>The open-source AI phone on Android.</strong><br>
-  Background virtual display control · On-device Alpine Linux sandbox · Skills, Memory &amp; MCP · Remote ACP &amp; IM control
+  Background virtual display control · On-device Alpine Linux sandbox · Skills, Memory &amp; MCP · Built-in Dual-Protocol Proxy &amp; Mesh VPN · Remote ACP &amp; IM control
 </p>
 
 <p align="center">
@@ -97,7 +97,25 @@ Offload heavy repository analysis, software engineering, and deep research to a 
   - **🔒 Brute-Force Protection**: Entering the wrong Web Remote password/token **5 times automatically shuts down the remote desktop** to protect your device.
   - **🤖 AI-Managed Remote Desktop & FRP**: **The AI agent can directly control Web Remote Desktop and FRP** — simply ask the AI (in-app or via Feishu / Telegram / QQ) to turn on/off the remote desktop, start/stop FRP tunneling, and share the access link on demand.
 
-### 6. Voice, Routines, Soul & Personalization
+### 6. Built-in Dual-Protocol Proxy & Mesh VPN (Clash / mihomo + OpenVPN / Tailscale)
+> Special thanks to [@cat-clever](https://github.com/cat-clever) for designing and contributing this feature.
+
+Android only allows a single active `VpnService` at a time, which normally forces a choice between a Clash proxy and an internal/mesh VPN (OpenVPN, Tailscale, etc.). Silly Girl embeds the native **mihomo (Clash Meta) v1.19.34** Go core with **gVisor TUN** in a dedicated `:core` VPN process, combining **private/mesh tunnels** and **outbound proxy routing** inside one VPN so both your phone, the on-device Alpine Linux sandbox, and remote ACP/IM services stay seamlessly connected.
+
+- **Dual-Track Tunnel & Proxy Management**:
+  - **Internal Tunnel / Mesh Track**: Unified manager for **OpenVPN** (`.ovpn` import/export, multi-`remote` import, encrypted PKCS#8 private key decryption, automatic `PUSH_REPLY comp-lzo` adaptation, and keepalive `ping`/`ping-restart`) alongside **Tailscale**, **EasyTier**, and **ZeroTier** mesh networks.
+  - **Proxy Node & Clash Subscription Track**: Batch import via `VLESS`, `Trojan`, `VMess`, `Shadowsocks (ss)`, `Hysteria2 (hy2)` share URIs, Base64 subscriptions, or full Clash/mihomo YAML configs; includes structured & full-field YAML editors, **live strategy-group node switching**, **real URLTest latency checks** (with customizable test URL), and custom mihomo routing rules.
+- **Three Routing Modes (with Hot Reload)**:
+  - **Parallel Split**: Routes private CIDRs/domains through OpenVPN / mesh tunnels while external traffic goes through your proxy, with optional **CN Direct Bypass (`GEOIP,CN`)**.
+  - **Chain — OpenVPN over Proxy**: Dials the internal tunnel through the active proxy (`dialer-proxy`) to traverse restricted networks.
+  - **Chain — Proxy over OpenVPN**: Routes outbound proxy connections through the internal tunnel.
+  - Also supports **single-track mode** (proxy-only or OpenVPN-only with optional global takeover).
+- **Offline Geo Databases, Reliability & Backup**:
+  - Bundles compressed offline **GeoIP / GeoSite / ASN** databases with one-tap online updates.
+  - Supports **auto-connect on launch**, **auto-reconnect on drop or network switch**, and an in-app **debug-level kernel log viewer**.
+  - All internal tunnels, proxy nodes, subscriptions, and routing settings are included in **encrypted config backup & restore**.
+
+### 7. Voice, Routines, Soul & Personalization
 - **On-Device Voice Input**: Offline streaming ASR powered by [Sherpa-ONNX](https://github.com/k2-fsa/sherpa-onnx) with an in-app model downloader.
 - **Routines & Automation**: Trigger saved tasks on a schedule, via geofencing, or with one tap.
 - **Soul (Persona) & Multi-Provider Profiles**: Customize assistant personality; manage multiple LLM profiles (OpenAI-compatible, Anthropic, Ollama, Kimi, DeepSeek, etc.) with reasoning-effort slider and instant switching.
@@ -196,6 +214,8 @@ Contributions, bug reports, security audits, and translations are welcome — se
 Licensed under the [Apache License 2.0](LICENSE).
 
 ### Acknowledgments
+- [@cat-clever](https://github.com/cat-clever) — contributed the built-in Dual-Protocol Proxy (Clash / mihomo + OpenVPN / Tailscale / EasyTier / ZeroTier mesh networking) feature
+- [mihomo (Clash Meta)](https://github.com/MetaCubeX/mihomo) — high-performance multi-protocol proxy and TUN core
 - [PRoot](https://github.com/OpenMinis/proot) — unprivileged Linux userland sandbox
 - [Shizuku](https://shizuku.rikka.app/) — user-space privilege backend & ADB pairing protocol
 - [Sherpa-ONNX](https://github.com/k2-fsa/sherpa-onnx) — on-device streaming speech recognition

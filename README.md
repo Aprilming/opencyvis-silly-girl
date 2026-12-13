@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>开源 Android AI 手机。</strong><br>
-  后台虚拟桌面操控 · 设备端 Alpine Linux 沙盒 · 记忆/技能/MCP · 远程 ACP 与 IM 控制
+  后台虚拟桌面操控 · 设备端 Alpine Linux 沙盒 · 记忆/技能/MCP · 双协议代理与异地组网 · 远程 ACP 与 IM 控制
 </p>
 
 <p align="center">
@@ -97,7 +97,25 @@
   - **🔒 密码防爆破保护**：Web 远程桌面密码 / 访问令牌**连续输入错误 5 次后会自动关闭远程桌面**，防止公网暴露时的暴力破解。
   - **🤖 支持 AI 自主开关与管理**：**AI 具备直接操作 Web 远程桌面与 FRP 的能力**——你可以直接在对话中（或通过飞书 / Telegram / QQ 远程 IM）让 AI 按需开启/关闭远程桌面、启停 FRP 内网穿透并发送访问地址，用完即关，安全又省心。
 
-### 6. 离线语音、例行任务、人设与个性化
+### 6. 内置双协议代理与异地组网（Clash / mihomo + OpenVPN / Tailscale）
+> 特别感谢 [@cat-clever](https://github.com/cat-clever) 设计并贡献本模块。
+
+Android 系统同一时间只允许运行一个 `VpnService`，传统方式下「科学上网代理」与「OpenVPN / Tailscale 等异地组网」往往互斥。傻妞将 **mihomo (Clash Meta) v1.19.34** 原生 Go 内核与 **gVisor TUN** 集成在独立的 `:core` VPN 进程中，通过单个系统 VPN 同时承接**内网异地组网**与**外网代理分流**，让手机本机、设备端 Alpine Linux 沙盒以及远程 ACP / IM 服务都能无缝互通。
+
+- **双轨道独立管理**：
+  - **内网隧道 / 异地组网轨道**：支持 **OpenVPN**（完整 `.ovpn` 导入导出、多 `remote` 节点导入、加密 PKCS#8 私钥解密、自动适配 `PUSH_REPLY comp-lzo` 以及 `ping`/`ping-restart` 保活），并统一兼容 **Tailscale**、**EasyTier**、**ZeroTier** 等异地组网方案。
+  - **代理节点与 Clash 订阅轨道**：支持 `VLESS`、`Trojan`、`VMess`、`Shadowsocks (ss)`、`Hysteria2 (hy2)` 分享链接批量导入、Base64 订阅以及完整 Clash/mihomo YAML 配置；提供结构化表单与全字段 YAML 编辑器，支持**策略组节点实时切换**、**真实 URLTest 延迟测速**（可自定义测速网址）与自定义 mihomo 分流规则。
+- **三种路由与分流模式（支持热重载）**：
+  - **并行分流（Parallel Split）**：内网网段与私有域名走 OpenVPN / 异地组网隧道，外网流量走代理节点，支持开启 **国内直连（`GEOIP,CN`）**。
+  - **链式代理：OpenVPN 经由代理转发（OpenVPN over Proxy）**：通过 `dialer-proxy` 让内网隧道经由代理节点拨号，适合公网直连受限的场景。
+  - **链式代理：代理经由 OpenVPN 转发（Proxy over OpenVPN）**：让外网代理流量经由内网隧道中转。
+  - 支持**单轨道独立启用**（例如仅启用代理，或仅启用 OpenVPN 并按需开启全局接管）。
+- **离线 Geo 数据库、稳定性与备份**：
+  - 内置离线压缩版 **GeoIP / GeoSite / ASN** 数据库，支持在设置页一键在线更新。
+  - 支持**启动自动连接**、**异常断线与切网自动重连**，内置 **Debug 级内核日志查看器**，方便排查握手与分流细节。
+  - 所有内网隧道、代理节点、订阅与路由配置均已纳入**加密配置备份与恢复**。
+
+### 7. 离线语音、例行任务、人设与个性化
 - **设备端语音输入**：集成 [Sherpa-ONNX](https://github.com/k2-fsa/sherpa-onnx) 流式端侧语音识别，内置 ASR 模型下载器，全程本地识别。
 - **例行任务（Routines）**：支持定时触发、地理围栏触发或一键执行常用任务。
 - **人设（Soul）与多配置方案**：自由定制助手人设与语气；保存多套 AI 服务配置（支持 OpenAI 兼容、Anthropic、Ollama、Kimi、DeepSeek 等），提供推理强度滑块与快捷切换。
@@ -196,6 +214,8 @@ AOSP 集成与平台签名说明见 [android/README-AOSP.md](android/README-AOSP
 本项目基于 [Apache License 2.0](LICENSE) 开源。
 
 ### 致谢
+- [@cat-clever](https://github.com/cat-clever) — 贡献内置双协议代理（Clash / mihomo + OpenVPN / Tailscale / EasyTier / ZeroTier 异地组网）核心功能
+- [mihomo (Clash Meta)](https://github.com/MetaCubeX/mihomo) — 高性能多协议代理与 TUN 内核
 - [PRoot](https://github.com/OpenMinis/proot) — 免 Root Linux 用户态沙盒
 - [Shizuku](https://shizuku.rikka.app/) — 用户态权限后端与 ADB 配对协议
 - [Sherpa-ONNX](https://github.com/k2-fsa/sherpa-onnx) — 设备端流式语音识别
