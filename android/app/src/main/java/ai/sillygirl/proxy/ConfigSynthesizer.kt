@@ -52,6 +52,7 @@ object ConfigSynthesizer {
         val sb = StringBuilder()
         sb.appendLine("mixed-port: 7890")
         sb.appendLine("mode: rule")
+        sb.appendLine("find-process-mode: off")
         sb.appendLine("log-level: $logLevel")
         sb.appendLine()
         appendAndroidTunBlock(sb)
@@ -158,6 +159,7 @@ object ConfigSynthesizer {
         if (!sections.containsKey("mode")) {
             sb.appendLine("mode: rule")
         }
+        sb.appendLine("find-process-mode: off")
         sb.appendLine("log-level: $logLevel")
 
         // Always enforce Android-safe TUN configuration
@@ -183,8 +185,8 @@ object ConfigSynthesizer {
 
         for ((key, rawBlock) in sections) {
             when (key) {
-                "tun", "external-controller", "external-ui", "log-level" -> {
-                    // Replaced by Android-managed TUN / JNI control / log level
+                "tun", "external-controller", "external-ui", "log-level", "find-process-mode" -> {
+                    // Replaced by Android-managed TUN / JNI control / log level / Android-safe process mode
                     continue
                 }
                 "dns" -> {

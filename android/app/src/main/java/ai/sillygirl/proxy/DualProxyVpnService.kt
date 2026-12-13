@@ -282,16 +282,17 @@ class DualProxyVpnService : VpnService() {
         // Tear down any previous session cleanly before establishing a new TUN
         tearDownCoreAndTun()
 
-        // Establish Android TUN matching mihomo's default 198.18.0.1/30 address & DNS
+        // Establish Android TUN matching mihomo's default 198.18.0.1/30 address & DNS.
+        // Do NOT call addDisallowedApplication(packageName): this app hosts Telegram IM,
+        // LLM API clients, and the PRoot sandbox, all of which need to route through the VPN.
+        // Loop prevention for mihomo's own outbound sockets in :core is handled by
+        // dialer.DefaultSocketHook -> VpnService.protect(fd).
         val builder = Builder()
             .setSession(getString(R.string.proxy_vpn_session_name))
             .setMtu(9000)
             .addAddress("198.18.0.1", 30)
             .addRoute("0.0.0.0", 0)
             .addDnsServer("198.18.0.2")
-
-        runCatching { builder.addDisallowedApplication(packageName) }
-            .onFailure { Log.w(TAG, "addDisallowedApplication failed: ${it.message}") }
 
         val pfd = try {
             builder.establish()
