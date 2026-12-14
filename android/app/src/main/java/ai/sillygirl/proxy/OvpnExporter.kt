@@ -142,6 +142,9 @@ object OvpnExporter {
         sb.appendLine("    ping-restart: 40")
         sb.appendLine("    handshake-timeout: 15")
         sb.appendLine("    tran-window: 3600")
+        sb.appendLine("    mtu: 1360")
+        sb.appendLine("    ip-stack:")
+        sb.appendLine("      congestion-controller: bbr")
         sb.appendLine("    remote-dns-resolve: true")
         if (!dialerProxy.isNullOrBlank()) {
             sb.appendLine("    dialer-proxy: ${yamlQuote(dialerProxy)}")

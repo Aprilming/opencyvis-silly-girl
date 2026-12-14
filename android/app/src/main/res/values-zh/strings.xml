@@ -1766,6 +1766,8 @@
 
     <string name="proxy_auto_reconnect_title">断线自动重连 / 启动自动连接</string>
     <string name="proxy_auto_reconnect_summary">打开 App 时自动连接代理，运行中异常断线或切网后自动重连</string>
+    <string name="proxy_keep_awake_title">后台低延迟防休眠</string>
+    <string name="proxy_keep_awake_summary">VPN 连接期间保持 CPU 唤醒，并在 Wi-Fi 下向本地网关发轻量防休眠包（不耗公网流量），显著降低后台/息屏时的 OpenVPN 延迟波动（会增加待机耗电）</string>
     <string name="proxy_debug_log_title">代理调试日志</string>
     <string name="proxy_debug_log_summary">开启 debug 级别内核日志，记录 OpenVPN、代理握手与分流详情</string>
     <string name="proxy_view_logs_title">查看代理调试日志</string>

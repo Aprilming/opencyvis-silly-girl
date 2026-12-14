@@ -1810,6 +1810,8 @@
 
     <string name="proxy_auto_reconnect_title">Auto-Connect &amp; Reconnect</string>
     <string name="proxy_auto_reconnect_summary">Automatically connect when opening the app and reconnect if disconnected</string>
+    <string name="proxy_keep_awake_title">Background Low-Latency Wake Lock</string>
+    <string name="proxy_keep_awake_summary">Hold a CPU wake lock and send a lightweight local Wi-Fi gateway keepalive (no Internet traffic) to reduce background/screen-off OpenVPN latency spikes (uses more standby battery)</string>
     <string name="proxy_debug_log_title">Debug Logging</string>
     <string name="proxy_debug_log_summary">Record detailed mihomo, OpenVPN, DNS, and routing logs for troubleshooting</string>
     <string name="proxy_view_logs_title">View Proxy Debug Logs</string>

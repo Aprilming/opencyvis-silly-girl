@@ -24,6 +24,7 @@ data class ActiveSelectionState(
     val groupSelections: Map<String, String> = emptyMap(),
     val debugLogEnabled: Boolean = false,
     val autoReconnect: Boolean = false,
+    val keepCpuAwake: Boolean = false,
     val delayTestUrl: String = DEFAULT_DELAY_TEST_URL,
     val bypassCn: Boolean = true,
     val openVpnGlobalWhenSolo: Boolean = false,
@@ -148,6 +149,8 @@ class ProxyPreferences(context: Context) {
 
     fun setAutoReconnect(enabled: Boolean) = update { it.copy(autoReconnect = enabled) }
 
+    fun setKeepCpuAwake(enabled: Boolean) = update { it.copy(keepCpuAwake = enabled) }
+
     fun setDelayTestUrl(url: String) = update {
         val clean = url.trim().ifBlank { ActiveSelectionState.DEFAULT_DELAY_TEST_URL }
         it.copy(delayTestUrl = clean)
@@ -197,6 +200,7 @@ class ProxyPreferences(context: Context) {
                 groupSelections = groupSelections,
                 debugLogEnabled = json.optBoolean("debugLogEnabled", false),
                 autoReconnect = json.optBoolean("autoReconnect", false),
+                keepCpuAwake = json.optBoolean("keepCpuAwake", false),
                 delayTestUrl = json.optString("delayTestUrl", ActiveSelectionState.DEFAULT_DELAY_TEST_URL)
                     .ifBlank { ActiveSelectionState.DEFAULT_DELAY_TEST_URL },
                 bypassCn = json.optBoolean("bypassCn", true),
@@ -220,6 +224,7 @@ class ProxyPreferences(context: Context) {
             put("groupSelections", JSONObject(value.groupSelections))
             put("debugLogEnabled", value.debugLogEnabled)
             put("autoReconnect", value.autoReconnect)
+            put("keepCpuAwake", value.keepCpuAwake)
             put("delayTestUrl", value.delayTestUrl)
             put("bypassCn", value.bypassCn)
             put("openVpnGlobalWhenSolo", value.openVpnGlobalWhenSolo)
