@@ -17,7 +17,6 @@ import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.switchmaterial.SwitchMaterial
 import ai.sillygirl.BaseActivity
 import ai.sillygirl.R
 import ai.sillygirl.db.OpenVpnProfileEntity
@@ -715,19 +714,6 @@ class OpenVpnManageActivity : BaseActivity() {
                 decrypted.customDns.orEmpty(),
                 getString(R.string.proxy_openvpn_dns_hint),
             )
-            val compLzoSwitch = SwitchMaterial(this@OpenVpnManageActivity).apply {
-                text = "启用 LZO 帧头 (comp-lzo)"
-                isChecked = !decrypted.compLzo.isNullOrBlank() &&
-                    !decrypted.compLzo.equals("off", ignoreCase = true)
-                setPadding(0, (10 * resources.displayMetrics.density).toInt(), 0, 0)
-            }
-            val compLzoHint = TextView(this@OpenVpnManageActivity).apply {
-                text = "默认已支持根据服务端 PUSH_REPLY 自动适配 LZO 帧头；仅当服务端未推送但静态要求 comp-lzo 时需手动开启"
-                textSize = 11.5f
-                setTextColor(getColor(R.color.settings_summary))
-            }
-            container.addView(compLzoSwitch)
-            container.addView(compLzoHint)
 
             val dialog = AlertDialog.Builder(this@OpenVpnManageActivity)
                 .setTitle(R.string.proxy_openvpn_edit_profile)
@@ -759,7 +745,6 @@ class OpenVpnManageActivity : BaseActivity() {
                         proto = proto,
                         cipher = cipher,
                         auth = auth,
-                        compLzo = if (compLzoSwitch.isChecked) "yes" else null,
                         username = userInput.text.toString().trim().ifEmpty { null },
                         password = passInput.text.toString().ifEmpty { null },
                         customDns = dnsInput.text.toString().trim().ifEmpty { null },
