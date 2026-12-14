@@ -328,6 +328,22 @@
   let videoWidth = 540;
   let videoHeight = 1170;
 
+  let h264ConfigBytes = null;
+  let h264FallbackTimer = 0;
+  let wcDecoder = null;
+  let wcConfigured = false;
+  let wcNeedKey = true;
+
+  let mseSource = null;
+  let mseBuffer = null;
+  let mseUrl = null;
+  let mseQueue = [];
+  let mseInitSent = false;
+  let mseNeedKey = true;
+  let mseSeq = 1;
+  let mseBasePtsUs = -1;
+  let mseLastPtsUs = 0;
+
   function detectPreferredCodec() {
     if (typeof VideoDecoder === 'function' && typeof EncodedVideoChunk === 'function') {
       return 'h264-webcodecs';
@@ -357,14 +373,6 @@
 
   function activeScreenEl() {
     return activeRenderMode === 'video' ? videoScreen : canvas;
-  }
-
-  updateFpsUi();
-
-  if (token) {
-    begin();
-  } else {
-    showLogin('');
   }
 
   // ── login ──────────────────────────────────────────────────────────
@@ -624,22 +632,18 @@
 
   // ── H.264 decoder helpers ──────────────────────────────────────────
 
-  let h264ConfigBytes = null;
-  let wcDecoder = null;
-  let wcConfigured = false;
-  let wcNeedKey = true;
-
-  let mseSource = null;
-  let mseBuffer = null;
-  let mseUrl = null;
-  let mseQueue = [];
-  let mseInitSent = false;
-  let mseNeedKey = true;
-  let mseSeq = 1;
-  let mseBasePtsUs = -1;
-  let mseLastPtsUs = 0;
+  function scheduleH264Watchdog() {
+    clearTimeout(h264FallbackTimer);
+    if (hasFrame || preferredCodec === 'jpeg') return;
+    h264FallbackTimer = setTimeout(() => {
+      if (connected && !hasFrame && preferredCodec !== 'jpeg') {
+        fallbackH264ToJpeg();
+      }
+    }, 2500);
+  }
 
   function fallbackH264ToJpeg() {
+    clearTimeout(h264FallbackTimer);
     resetH264Decoders();
     preferredCodec = 'jpeg';
     setRenderMode('canvas');
@@ -647,6 +651,7 @@
   }
 
   function resetH264Decoders() {
+    clearTimeout(h264FallbackTimer);
     h264ConfigBytes = null;
     wcConfigured = false;
     wcNeedKey = true;
@@ -674,6 +679,7 @@
   }
 
   function handleH264Frame(isConfig, isKey, ptsUs, nal) {
+    if (!hasFrame) scheduleH264Watchdog();
     if (isConfig) {
       h264ConfigBytes = new Uint8Array(nal);
       if (preferredCodec === 'h264-webcodecs') {
@@ -1198,6 +1204,7 @@
   function markFrame() {
     if (!hasFrame) {
       hasFrame = true;
+      clearTimeout(h264FallbackTimer);
       placeholder.style.display = 'none';
     }
   }
@@ -1578,6 +1585,14 @@
     el.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  // ── boot (must run after all declarations and listeners are initialized) ──
+  updateFpsUi();
+  if (token) {
+    begin();
+  } else {
+    showLogin('');
   }
 })();
 </script>
