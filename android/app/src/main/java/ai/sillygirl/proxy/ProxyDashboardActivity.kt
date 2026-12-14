@@ -72,6 +72,7 @@ class ProxyDashboardActivity : BaseActivity() {
     private lateinit var bypassCnSwitch: SwitchMaterial
     private lateinit var ovpnGlobalSoloSwitch: SwitchMaterial
     private lateinit var autoReconnectSwitch: SwitchMaterial
+    private lateinit var keepCpuAwakeSwitch: SwitchMaterial
     private lateinit var debugLogSwitch: SwitchMaterial
 
     private var openVpnProfiles: List<OpenVpnProfileEntity> = emptyList()
@@ -138,6 +139,7 @@ class ProxyDashboardActivity : BaseActivity() {
         bypassCnSwitch = findViewById(R.id.switch_bypass_cn)
         ovpnGlobalSoloSwitch = findViewById(R.id.switch_ovpn_global_solo)
         autoReconnectSwitch = findViewById(R.id.switch_auto_reconnect)
+        keepCpuAwakeSwitch = findViewById(R.id.switch_keep_cpu_awake)
         debugLogSwitch = findViewById(R.id.switch_debug_log)
 
         findViewById<View>(R.id.btn_back).setOnClickListener { finish() }
@@ -171,6 +173,15 @@ class ProxyDashboardActivity : BaseActivity() {
         autoReconnectSwitch.setOnCheckedChangeListener { _, isChecked ->
             if (suppressingSwitchEvents) return@setOnCheckedChangeListener
             repository.preferences.setAutoReconnect(isChecked)
+        }
+
+        findViewById<View>(R.id.row_keep_cpu_awake).setOnClickListener { keepCpuAwakeSwitch.toggle() }
+        keepCpuAwakeSwitch.setOnCheckedChangeListener { _, isChecked ->
+            if (suppressingSwitchEvents) return@setOnCheckedChangeListener
+            repository.preferences.setKeepCpuAwake(isChecked)
+            if (currentStatus.state == VpnConnectionState.CONNECTED) {
+                DualProxyVpnService.setKeepCpuAwake(this, isChecked)
+            }
         }
 
         findViewById<View>(R.id.row_debug_log).setOnClickListener { debugLogSwitch.toggle() }
@@ -612,6 +623,7 @@ class ProxyDashboardActivity : BaseActivity() {
         bypassCnSwitch.isChecked = sel.bypassCn
         ovpnGlobalSoloSwitch.isChecked = sel.openVpnGlobalWhenSolo
         autoReconnectSwitch.isChecked = sel.autoReconnect
+        keepCpuAwakeSwitch.isChecked = sel.keepCpuAwake
         debugLogSwitch.isChecked = sel.debugLogEnabled
         suppressingSwitchEvents = false
 

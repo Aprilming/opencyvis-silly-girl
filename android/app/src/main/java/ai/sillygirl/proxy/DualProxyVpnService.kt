@@ -15,6 +15,7 @@ import android.net.VpnService
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.ParcelFileDescriptor
+import android.os.PowerManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
@@ -32,6 +33,10 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
+import java.net.DatagramPacket
+import java.net.DatagramSocket
+import java.net.Inet4Address
+import java.net.InetAddress
 
 /**
  * Dedicated `:core` process [VpnService] hosting the mihomo dual-protocol
@@ -51,10 +56,12 @@ class DualProxyVpnService : VpnService() {
         const val ACTION_TEST_GROUP_DELAYS = "ai.sillygirl.proxy.ACTION_TEST_GROUP_DELAYS"
         const val ACTION_TEST_PROXY_DELAY = "ai.sillygirl.proxy.ACTION_TEST_PROXY_DELAY"
         const val ACTION_SET_DEBUG_LOG = "ai.sillygirl.proxy.ACTION_SET_DEBUG_LOG"
+        const val ACTION_SET_KEEP_AWAKE = "ai.sillygirl.proxy.ACTION_SET_KEEP_AWAKE"
         const val EXTRA_GROUP_NAME = "group_name"
         const val EXTRA_PROXY_NAME = "proxy_name"
         const val EXTRA_TEST_URL = "test_url"
         const val EXTRA_DEBUG_ENABLED = "debug_enabled"
+        const val EXTRA_KEEP_AWAKE_ENABLED = "keep_awake_enabled"
 
         fun start(context: Context) {
             val intent = Intent(context, DualProxyVpnService::class.java).setAction(ACTION_START)
@@ -97,6 +104,13 @@ class DualProxyVpnService : VpnService() {
             context.startService(intent)
         }
 
+        fun setKeepCpuAwake(context: Context, enabled: Boolean) {
+            val intent = Intent(context, DualProxyVpnService::class.java)
+                .setAction(ACTION_SET_KEEP_AWAKE)
+                .putExtra(EXTRA_KEEP_AWAKE_ENABLED, enabled)
+            runCatching { context.startService(intent) }
+        }
+
         fun stop(context: Context) {
             val intent = Intent(context, DualProxyVpnService::class.java).setAction(ACTION_STOP)
             runCatching {
@@ -116,6 +130,10 @@ class DualProxyVpnService : VpnService() {
     private var stopJob: Job? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var wifiLock: WifiManager.WifiLock? = null
+    private var cpuWakeLock: PowerManager.WakeLock? = null
+    private var wifiPulseJob: Job? = null
+    @Volatile
+    private var currentWifiNetwork: Network? = null
     @Volatile
     private var lastActiveNetwork: Network? = null
     @Volatile
@@ -222,6 +240,18 @@ class DualProxyVpnService : VpnService() {
                 }
                 return stickyStartMode()
             }
+            ACTION_SET_KEEP_AWAKE -> {
+                val enabled = intent.getBooleanExtra(EXTRA_KEEP_AWAKE_ENABLED, false)
+                if (isConnected) {
+                    if (enabled) acquireCpuWakeLock() else releaseCpuWakeLock()
+                    ProxyLogStore.append(
+                        this,
+                        "INFO",
+                        "Background CPU wake lock ${if (enabled) "enabled" else "disabled"} (live)",
+                    )
+                }
+                return stickyStartMode()
+            }
             ACTION_START -> {
                 userInitiatedStop = false
                 stopJob?.cancel()
@@ -275,6 +305,7 @@ class DualProxyVpnService : VpnService() {
         reconnectJob?.cancel()
         reconnectJob = null
         releaseWifiLock()
+        releaseCpuWakeLock()
         unregisterNetworkCallback()
         if (shouldMarkDisconnected) {
             VpnStatusStore.write(this, VpnRuntimeStatus(state = VpnConnectionState.DISCONNECTED))
@@ -395,6 +426,7 @@ class DualProxyVpnService : VpnService() {
         reconnectAttempt = 0
         acquireWifiLock()
         registerNetworkCallback()
+        if (selection.keepCpuAwake) acquireCpuWakeLock() else releaseCpuWakeLock()
         startStatsPolling()
 
         val subtitle = buildActiveSummary(currentOpenVpnName, currentProxyName)
@@ -458,6 +490,7 @@ class DualProxyVpnService : VpnService() {
             return@withLock
         }
 
+        if (selection.keepCpuAwake) acquireCpuWakeLock() else releaseCpuWakeLock()
         applySavedGroupSelections(selection.groupSelections)
         ProxyLogStore.append(this, "INFO", "Hot-reloaded mihomo config")
 
@@ -489,6 +522,7 @@ class DualProxyVpnService : VpnService() {
         statsJob?.cancel()
         statsJob = null
         releaseWifiLock()
+        releaseCpuWakeLock()
         unregisterNetworkCallback()
 
         if (clearError) {
@@ -524,6 +558,7 @@ class DualProxyVpnService : VpnService() {
         isConnected = false
         statsJob?.cancel()
         statsJob = null
+        releaseCpuWakeLock()
 
         if (allowAutoReconnect && !userInitiatedStop) {
             reconnectAttempt++
@@ -675,6 +710,10 @@ class DualProxyVpnService : VpnService() {
             .build()
         val cb = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
+                val caps = runCatching { cm.getNetworkCapabilities(network) }.getOrNull()
+                if (caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true) {
+                    currentWifiNetwork = network
+                }
                 val prev = lastActiveNetwork
                 val wasLost = networkWasLost
                 lastActiveNetwork = network
@@ -707,7 +746,18 @@ class DualProxyVpnService : VpnService() {
                 }
             }
 
+            override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
+                if (networkCapabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
+                    currentWifiNetwork = network
+                } else if (currentWifiNetwork == network) {
+                    currentWifiNetwork = null
+                }
+            }
+
             override fun onLost(network: Network) {
+                if (currentWifiNetwork == network) {
+                    currentWifiNetwork = null
+                }
                 networkWasLost = true
                 ProxyLogStore.append(this@DualProxyVpnService, "WARN", "Underlying network lost")
             }
@@ -744,10 +794,122 @@ class DualProxyVpnService : VpnService() {
         wifiLock = null
     }
 
+    private fun acquireCpuWakeLock() {
+        runCatching {
+            val wakeLock = cpuWakeLock ?: run {
+                val pm = applicationContext.getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return@runCatching
+                pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "SillyGirl:DualProxyVpnCpu").apply {
+                    setReferenceCounted(false)
+                }.also { cpuWakeLock = it }
+            }
+            if (!wakeLock.isHeld) {
+                wakeLock.acquire()
+            }
+        }.onFailure { Log.w(TAG, "acquireCpuWakeLock failed: ${it.message}") }
+        startWifiKeepAlivePulse()
+    }
+
+    private fun releaseCpuWakeLock() {
+        stopWifiKeepAlivePulse()
+        runCatching {
+            cpuWakeLock?.let { if (it.isHeld) it.release() }
+        }.onFailure { Log.w(TAG, "releaseCpuWakeLock failed: ${it.message}") }
+        cpuWakeLock = null
+    }
+
+    /**
+     * Android 10+ revokes WIFI_MODE_FULL_LOW_LATENCY whenever the screen turns off or the app
+     * leaves the foreground, causing the Wi-Fi chip to re-enter 802.11 PSM (300-800ms DTIM sleep).
+     * When the user explicitly opts into "Background Low-Latency Wake Lock", sending a 1-byte
+     * protected UDP datagram to the local Wi-Fi gateway (port 9 Discard, LAN-only, zero Internet
+     * or cellular traffic) every 150ms keeps Wi-Fi Dynamic PSM awake even when locked/backgrounded.
+     */
+    private fun startWifiKeepAlivePulse() {
+        if (wifiPulseJob?.isActive == true) return
+        wifiPulseJob = serviceScope.launch {
+            val cm = getSystemService(ConnectivityManager::class.java) ?: return@launch
+            var sock: DatagramSocket? = null
+            var boundNet: Network? = null
+            var packet: DatagramPacket? = null
+            fun closeSocket(ds: DatagramSocket?) {
+                if (ds != null) runCatching { ds.close() }
+            }
+            try {
+                while (isActive && isConnected) {
+                    val wifiNet = currentWifiNetwork
+                    if (wifiNet == null) {
+                        closeSocket(sock)
+                        sock = null
+                        boundNet = null
+                        packet = null
+                        delay(1500)
+                        continue
+                    }
+                    if (sock == null || sock.isClosed || boundNet != wifiNet || packet == null) {
+                        closeSocket(sock)
+                        sock = null
+                        boundNet = null
+                        packet = null
+
+                        val gateway = resolveWifiGateway(cm, wifiNet)
+                        if (gateway == null) {
+                            delay(1500)
+                            continue
+                        }
+                        val created = runCatching {
+                            DatagramSocket().also { ds ->
+                                protect(ds)
+                                wifiNet.bindSocket(ds)
+                            }
+                        }.getOrNull()
+                        if (created == null) {
+                            delay(1500)
+                            continue
+                        }
+                        sock = created
+                        boundNet = wifiNet
+                        packet = DatagramPacket(byteArrayOf(0), 1, gateway, 9)
+                    }
+                    val activeSock = sock
+                    val activePacket = packet
+                    val ok = runCatching { activeSock.send(activePacket) }.isSuccess
+                    if (!ok) {
+                        closeSocket(activeSock)
+                        sock = null
+                        boundNet = null
+                        packet = null
+                        delay(1000)
+                    } else {
+                        delay(150)
+                    }
+                }
+            } finally {
+                closeSocket(sock)
+            }
+        }
+    }
+
+    private fun stopWifiKeepAlivePulse() {
+        wifiPulseJob?.cancel()
+        wifiPulseJob = null
+    }
+
+    private fun resolveWifiGateway(cm: ConnectivityManager, network: Network): InetAddress? {
+        val routes = runCatching { cm.getLinkProperties(network)?.routes }.getOrNull().orEmpty()
+        return routes.firstOrNull { route ->
+            val gw = route.gateway
+            route.isDefaultRoute && gw is Inet4Address && !gw.isAnyLocalAddress
+        }?.gateway ?: routes.firstOrNull { route ->
+            val gw = route.gateway
+            gw is Inet4Address && !gw.isAnyLocalAddress
+        }?.gateway
+    }
+
     private fun unregisterNetworkCallback() {
         val cb = networkCallback ?: return
         networkCallback = null
         lastActiveNetwork = null
+        currentWifiNetwork = null
         networkWasLost = false
         val cm = getSystemService(ConnectivityManager::class.java) ?: return
         runCatching { cm.unregisterNetworkCallback(cb) }

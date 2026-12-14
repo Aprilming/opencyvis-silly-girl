@@ -30,6 +30,7 @@ import (
 	"github.com/metacubex/mihomo/common/observable"
 	"github.com/metacubex/mihomo/component/dialer"
 	"github.com/metacubex/mihomo/constant"
+	CProvider "github.com/metacubex/mihomo/constant/provider"
 	"github.com/metacubex/mihomo/hub/executor"
 	"github.com/metacubex/mihomo/listener"
 	LC "github.com/metacubex/mihomo/listener/config"
@@ -134,6 +135,63 @@ func stopOpenVpnKeeper() {
 	setOpenVpnAssignedIP("")
 	setOpenVpnState("disabled")
 	setOpenVpnError("")
+}
+
+func closeAllAdapters(
+	oldProxies map[string]constant.Proxy,
+	oldProviders map[string]CProvider.ProxyProvider,
+	keepProxies map[string]constant.Proxy,
+	keepProviders map[string]CProvider.ProxyProvider,
+) {
+	keptAdapters := make(map[any]struct{}, len(keepProxies))
+	for _, p := range keepProxies {
+		if p == nil {
+			continue
+		}
+		if a := p.Adapter(); a != nil && reflect.TypeOf(a).Comparable() {
+			keptAdapters[a] = struct{}{}
+		}
+	}
+	closedAdapters := make(map[any]struct{}, len(oldProxies))
+	for _, p := range oldProxies {
+		if p == nil {
+			continue
+		}
+		a := p.Adapter()
+		if a == nil {
+			continue
+		}
+		if reflect.TypeOf(a).Comparable() {
+			if _, keep := keptAdapters[a]; keep {
+				continue
+			}
+			if _, done := closedAdapters[a]; done {
+				continue
+			}
+			closedAdapters[a] = struct{}{}
+		}
+		_ = a.Close()
+	}
+
+	keptProviders := make(map[any]struct{}, len(keepProviders))
+	for _, pv := range keepProviders {
+		if pv != nil && reflect.TypeOf(pv).Comparable() {
+			keptProviders[pv] = struct{}{}
+		}
+	}
+	for _, pv := range oldProviders {
+		if pv == nil {
+			continue
+		}
+		if reflect.TypeOf(pv).Comparable() {
+			if _, keep := keptProviders[pv]; keep {
+				continue
+			}
+		}
+		if c, ok := pv.(io.Closer); ok {
+			_ = c.Close()
+		}
+	}
 }
 
 func forwardOpenVpnInboundConn(ctx context.Context, inConn net.Conn, localPort int) {
@@ -492,7 +550,11 @@ func StartCore(homeDir *C.char, configYaml *C.char, tunFd C.int) *C.char {
 		cfg.General.Tun.AutoDetectInterface = false
 	}
 
+	stopOpenVpnKeeper()
+	oldProxies := tunnel.Proxies()
+	oldProviders := tunnel.Providers()
 	executor.ApplyConfig(cfg, true)
+	closeAllAdapters(oldProxies, oldProviders, tunnel.Proxies(), tunnel.Providers())
 	if debugLogEnabled.Load() {
 		mihomolog.SetLevel(mihomolog.DEBUG)
 	}
@@ -532,7 +594,11 @@ func ReloadConfig(configYaml *C.char) *C.char {
 		}
 	}
 
+	stopOpenVpnKeeper()
+	oldProxies := tunnel.Proxies()
+	oldProviders := tunnel.Providers()
 	executor.ApplyConfig(cfg, false)
+	closeAllAdapters(oldProxies, oldProviders, tunnel.Proxies(), tunnel.Providers())
 	if debugLogEnabled.Load() {
 		mihomolog.SetLevel(mihomolog.DEBUG)
 	}
@@ -558,11 +624,19 @@ func StopCore() {
 		_ = c.Close()
 		return true
 	})
+	// Detach and explicitly close all outbound proxies & providers (OpenVPN, WireGuard,
+	// EasyTier, Tailscale, ZeroTier, etc.) so their sockets, packet loops, and inbound
+	// forwarders stop immediately even while the Android :core process stays cached.
+	oldProxies := tunnel.Proxies()
+	oldProviders := tunnel.Providers()
+	tunnel.UpdateProxies(map[string]constant.Proxy{}, map[string]CProvider.ProxyProvider{})
+
 	tunWasEnabled := listener.GetTunConf().Enable
 	// Reset LastTunConf to disabled and close the active TUN listener so a subsequent
 	// StartCore that reuses the same fd number is never skipped by ReCreateTun.
 	listener.ReCreateTun(LC.Tun{Enable: false}, tunnel.Tunnel)
 	executor.Shutdown()
+	closeAllAdapters(oldProxies, oldProviders, nil, nil)
 	if !tunWasEnabled && currentTunFd >= 0 {
 		_ = syscall.Close(currentTunFd)
 	}
