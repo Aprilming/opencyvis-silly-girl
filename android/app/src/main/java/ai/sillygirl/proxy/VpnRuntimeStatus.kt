@@ -1,7 +1,11 @@
 package ai.sillygirl.proxy
 
+import android.app.ActivityManager
+import android.app.Application
 import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import org.json.JSONObject
 import java.io.File
 import java.util.Locale
@@ -37,6 +41,7 @@ data class VpnRuntimeStatus(
     val proxyGroupsJson: String = "[]",
     val nodeDelaysJson: String = "{}",
     val delaysUpdatedAt: Long = 0L,
+    val servicePid: Int = 0,
     val updatedAt: Long = 0L,
 ) {
     fun parseNodeDelays(): Map<String, Int> = try {
@@ -82,6 +87,12 @@ object VpnStatusStore {
         File(File(context.applicationContext.filesDir, "mihomo").apply { mkdirs() }, "vpn_status.json")
 
     fun write(context: Context, status: VpnRuntimeStatus) {
+        writeQuietly(context, status)
+        val intent = Intent(ACTION_STATUS_CHANGED).setPackage(context.packageName)
+        context.sendBroadcast(intent)
+    }
+
+    private fun writeQuietly(context: Context, status: VpnRuntimeStatus) {
         val json = JSONObject().apply {
             put("state", status.state.value)
             put("errorMessage", status.errorMessage ?: "")
@@ -95,6 +106,7 @@ object VpnStatusStore {
             put("proxyGroupsJson", status.proxyGroupsJson)
             put("nodeDelaysJson", status.nodeDelaysJson)
             put("delaysUpdatedAt", status.delaysUpdatedAt)
+            put("servicePid", status.servicePid)
             put("updatedAt", System.currentTimeMillis())
         }
         val target = statusFile(context)
@@ -106,11 +118,9 @@ object VpnStatusStore {
                 tmp.delete()
             }
         }
-        val intent = Intent(ACTION_STATUS_CHANGED).setPackage(context.packageName)
-        context.sendBroadcast(intent)
     }
 
-    fun read(context: Context): VpnRuntimeStatus {
+    fun readRaw(context: Context): VpnRuntimeStatus {
         val file = statusFile(context)
         if (!file.exists()) return VpnRuntimeStatus()
         return try {
@@ -128,11 +138,58 @@ object VpnStatusStore {
                 proxyGroupsJson = json.optString("proxyGroupsJson", "[]").ifBlank { "[]" },
                 nodeDelaysJson = json.optString("nodeDelaysJson", "{}").ifBlank { "{}" },
                 delaysUpdatedAt = json.optLong("delaysUpdatedAt", 0L),
+                servicePid = json.optInt("servicePid", 0),
                 updatedAt = json.optLong("updatedAt", 0L),
             )
         } catch (_: Exception) {
             VpnRuntimeStatus()
         }
+    }
+
+    fun hasActiveSystemVpn(context: Context): Boolean = runCatching {
+        val cm = context.applicationContext.getSystemService(ConnectivityManager::class.java)
+            ?: return false
+        @Suppress("DEPRECATION")
+        cm.allNetworks.any { network ->
+            cm.getNetworkCapabilities(network)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
+        }
+    }.getOrDefault(false)
+
+    fun isCoreProcessAlive(context: Context, expectedPid: Int = 0): Boolean = runCatching {
+        val am = context.applicationContext.getSystemService(ActivityManager::class.java)
+            ?: return true
+        val procs = am.runningAppProcesses
+        if (procs.isNullOrEmpty()) return true
+        val coreName = "${context.packageName}:core"
+        procs.any { p ->
+            p.processName == coreName && (expectedPid <= 0 || p.pid == expectedPid)
+        }
+    }.getOrDefault(true)
+
+    fun read(context: Context): VpnRuntimeStatus {
+        val raw = readRaw(context)
+        if (raw.state != VpnConnectionState.CONNECTED && raw.state != VpnConnectionState.CONNECTING) {
+            return raw
+        }
+        val myPid = android.os.Process.myPid()
+        val isCoreProc = runCatching { Application.getProcessName().endsWith(":core") }.getOrDefault(false)
+        if (isCoreProc && raw.servicePid == myPid) {
+            return raw
+        }
+        // If the :core VpnService process is no longer alive (e.g. app was swiped away or killed),
+        // treat any persisted CONNECTED/CONNECTING status as stale so UI and auto-reconnect recover cleanly.
+        if (!isCoreProcessAlive(context, raw.servicePid)) {
+            val cleaned = VpnRuntimeStatus(state = VpnConnectionState.DISCONNECTED)
+            writeQuietly(context, cleaned)
+            return cleaned
+        }
+        val ageMs = if (raw.updatedAt > 0L) System.currentTimeMillis() - raw.updatedAt else 0L
+        if (raw.state == VpnConnectionState.CONNECTED && ageMs > 3500L && !hasActiveSystemVpn(context)) {
+            val cleaned = VpnRuntimeStatus(state = VpnConnectionState.DISCONNECTED)
+            writeQuietly(context, cleaned)
+            return cleaned
+        }
+        return raw
     }
 
     fun formatSpeed(bytesPerSec: Long): String = "${formatBytes(bytesPerSec)}/s"

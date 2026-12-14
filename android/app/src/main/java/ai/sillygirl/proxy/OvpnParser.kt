@@ -171,7 +171,7 @@ object OvpnParser {
                 }
                 "compress" -> {
                     val mode = args.getOrNull(0)?.lowercase().orEmpty()
-                    if (mode.isEmpty() || mode.contains("lzo") || mode == "stub" || mode == "stub-v2") {
+                    if (mode.contains("lzo") || mode == "stub") {
                         compLzo = "yes"
                     }
                 }

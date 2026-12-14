@@ -12,6 +12,7 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.net.VpnService
+import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.util.Log
@@ -27,6 +28,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.io.File
 
 /**
@@ -100,10 +103,12 @@ class DualProxyVpnService : VpnService() {
     }
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val lifecycleMutex = Mutex()
     private var tunInterface: ParcelFileDescriptor? = null
     private var statsJob: Job? = null
     private var reconnectJob: Job? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
+    private var wifiLock: WifiManager.WifiLock? = null
     @Volatile
     private var lastActiveNetwork: Network? = null
     @Volatile
@@ -214,6 +219,10 @@ class DualProxyVpnService : VpnService() {
                 userInitiatedStop = false
                 reconnectJob?.cancel()
                 reconnectJob = null
+                if (isConnected && VpnStatusStore.hasActiveSystemVpn(this)) {
+                    promoteForeground(buildActiveSummary(currentOpenVpnName, currentProxyName))
+                    return stickyStartMode()
+                }
                 promoteForeground(getString(R.string.proxy_notif_connecting))
                 serviceScope.launch { startVpn() }
                 return if (ProxyPreferences(this).current().autoReconnect) START_STICKY else START_NOT_STICKY
@@ -221,6 +230,7 @@ class DualProxyVpnService : VpnService() {
             null -> {
                 // System restarted the service after process kill: only auto-connect if user enabled autoReconnect.
                 if (!ProxyPreferences(this).current().autoReconnect) {
+                    VpnStatusStore.write(this, VpnRuntimeStatus(state = VpnConnectionState.DISCONNECTED))
                     stopSelf()
                     return START_NOT_STICKY
                 }
@@ -244,12 +254,18 @@ class DualProxyVpnService : VpnService() {
     }
 
     override fun onDestroy() {
-        stopVpn(clearError = false)
+        val rawState = VpnStatusStore.readRaw(this).state
+        val shouldMarkDisconnected = isConnected ||
+            rawState == VpnConnectionState.CONNECTED ||
+            rawState == VpnConnectionState.CONNECTING
+        stopVpn(clearError = shouldMarkDisconnected)
         serviceScope.cancel()
         super.onDestroy()
     }
 
-    private suspend fun startVpn() {
+    private suspend fun startVpn() = lifecycleMutex.withLock {
+        if (userInitiatedStop) return@withLock
+        val myPid = android.os.Process.myPid()
         val repo = ProxyRepository(this)
         val selection = repo.preferences.current()
         val openVpn = repo.getSelectedOpenVpnDecrypted()
@@ -266,13 +282,14 @@ class DualProxyVpnService : VpnService() {
                 state = VpnConnectionState.CONNECTING,
                 activeOpenVpnName = currentOpenVpnName,
                 activeProxyName = currentProxyName,
+                servicePid = myPid,
             )
         )
 
         val yamlResult = ConfigSynthesizer.synthesize(openVpn, proxy, selection, subscription, meshTunnel)
         val yaml = yamlResult.getOrElse { err ->
             failAndStop(err.message ?: getString(R.string.proxy_error_no_profile))
-            return
+            return@withLock
         }
 
         val homeDir = File(filesDir, "mihomo").apply { mkdirs() }
@@ -299,12 +316,12 @@ class DualProxyVpnService : VpnService() {
             builder.establish()
         } catch (e: Exception) {
             failAndStop(e.message ?: "无法创建系统 VPN 通道")
-            return
+            return@withLock
         }
 
         if (pfd == null) {
             failAndStop("VPN 权限未授予或被系统拒绝")
-            return
+            return@withLock
         }
 
         // Transfer fd ownership to mihomo (detachFd) so ParcelFileDescriptor never double-closes
@@ -327,7 +344,7 @@ class DualProxyVpnService : VpnService() {
             ProxyLogStore.appendAlways(this, "ERROR", "startCore failed: $startErr")
             tearDownCoreAndTun()
             failAndStop(startErr, allowAutoReconnect = selection.autoReconnect)
-            return
+            return@withLock
         }
 
         // Apply persisted strategy group selections
@@ -335,6 +352,7 @@ class DualProxyVpnService : VpnService() {
 
         isConnected = true
         reconnectAttempt = 0
+        acquireWifiLock()
         registerNetworkCallback()
         startStatsPolling()
 
@@ -348,12 +366,14 @@ class DualProxyVpnService : VpnService() {
                 activeOpenVpnName = currentOpenVpnName,
                 activeProxyName = currentProxyName,
                 proxyGroupsJson = MihomoNative.getProxyGroupsJson(),
+                servicePid = myPid,
             )
         )
         Log.i(TAG, "Dual-protocol VPN started ($subtitle)")
     }
 
-    private suspend fun reloadConfigInPlace() {
+    private suspend fun reloadConfigInPlace() = lifecycleMutex.withLock {
+        if (!isConnected) return@withLock
         val repo = ProxyRepository(this)
         val selection = repo.preferences.current()
         val openVpn = repo.getSelectedOpenVpnDecrypted()
@@ -366,9 +386,9 @@ class DualProxyVpnService : VpnService() {
             Log.w(TAG, "Reload skipped due to invalid config: ${err.message}")
             VpnStatusStore.write(
                 this,
-                VpnStatusStore.read(this).copy(errorMessage = err.message)
+                VpnStatusStore.readRaw(this).copy(errorMessage = err.message)
             )
-            return
+            return@withLock
         }
 
         val homeDir = File(filesDir, "mihomo").apply { mkdirs() }
@@ -383,9 +403,9 @@ class DualProxyVpnService : VpnService() {
             ProxyLogStore.appendAlways(this, "ERROR", "reloadConfig failed: $reloadErr")
             VpnStatusStore.write(
                 this,
-                VpnStatusStore.read(this).copy(errorMessage = reloadErr)
+                VpnStatusStore.readRaw(this).copy(errorMessage = reloadErr)
             )
-            return
+            return@withLock
         }
 
         applySavedGroupSelections(selection.groupSelections)
@@ -397,12 +417,13 @@ class DualProxyVpnService : VpnService() {
         promoteForeground(subtitle)
         VpnStatusStore.write(
             this,
-            VpnStatusStore.read(this).copy(
+            VpnStatusStore.readRaw(this).copy(
                 state = VpnConnectionState.CONNECTED,
                 errorMessage = null,
                 activeOpenVpnName = currentOpenVpnName,
                 activeProxyName = currentProxyName,
                 proxyGroupsJson = MihomoNative.getProxyGroupsJson(),
+                servicePid = android.os.Process.myPid(),
             )
         )
         Log.i(TAG, "Hot-reloaded mihomo config ($subtitle)")
@@ -412,6 +433,7 @@ class DualProxyVpnService : VpnService() {
         isConnected = false
         statsJob?.cancel()
         statsJob = null
+        releaseWifiLock()
         unregisterNetworkCallback()
         tearDownCoreAndTun()
 
@@ -441,6 +463,7 @@ class DualProxyVpnService : VpnService() {
                     errorMessage = "$message（${delaySec}s 后自动重连）",
                     activeOpenVpnName = currentOpenVpnName,
                     activeProxyName = currentProxyName,
+                    servicePid = android.os.Process.myPid(),
                 )
             )
             reconnectJob?.cancel()
@@ -453,6 +476,7 @@ class DualProxyVpnService : VpnService() {
             return
         }
 
+        releaseWifiLock()
         unregisterNetworkCallback()
         VpnStatusStore.write(
             this,
@@ -507,13 +531,35 @@ class DualProxyVpnService : VpnService() {
 
     private fun startStatsPolling() {
         statsJob?.cancel()
+        val myPid = android.os.Process.myPid()
         statsJob = serviceScope.launch {
+            var missingSystemVpnTicks = 0
             while (isActive && isConnected) {
                 delay(1500)
                 if (!isConnected) break
+                if (!VpnStatusStore.hasActiveSystemVpn(this@DualProxyVpnService)) {
+                    missingSystemVpnTicks++
+                    if (missingSystemVpnTicks >= 2) {
+                        ProxyLogStore.appendAlways(
+                            this@DualProxyVpnService,
+                            "WARN",
+                            "System VPN interface disappeared while service was marked connected",
+                        )
+                        if (!userInitiatedStop && ProxyPreferences(this@DualProxyVpnService).current().autoReconnect) {
+                            ProxyLogStore.appendAlways(this@DualProxyVpnService, "INFO", "Re-establishing system VPN interface...")
+                            isConnected = false
+                            serviceScope.launch { startVpn() }
+                        } else {
+                            stopVpn(clearError = true)
+                        }
+                        break
+                    }
+                } else {
+                    missingSystemVpnTicks = 0
+                }
                 val stats = MihomoNative.getTrafficStats()
                 val groupsJson = MihomoNative.getProxyGroupsJson()
-                val prev = VpnStatusStore.read(this@DualProxyVpnService)
+                val prev = VpnStatusStore.readRaw(this@DualProxyVpnService)
                 if (stats.openVpnIp != prev.activeOpenVpnIp) {
                     val subtitle = buildActiveSummary(currentOpenVpnName, currentProxyName, stats.openVpnIp)
                     promoteForeground(subtitle)
@@ -532,6 +578,7 @@ class DualProxyVpnService : VpnService() {
                         proxyGroupsJson = groupsJson,
                         nodeDelaysJson = prev.nodeDelaysJson,
                         delaysUpdatedAt = prev.delaysUpdatedAt,
+                        servicePid = myPid,
                     )
                 )
             }
@@ -587,6 +634,33 @@ class DualProxyVpnService : VpnService() {
         networkCallback = cb
         runCatching { cm.registerNetworkCallback(request, cb) }
             .onFailure { Log.w(TAG, "registerNetworkCallback failed: ${it.message}") }
+    }
+
+    private fun acquireWifiLock() {
+        runCatching {
+            val lock = wifiLock ?: run {
+                val wm = applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager ?: return
+                val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+                } else {
+                    @Suppress("DEPRECATION")
+                    WifiManager.WIFI_MODE_FULL_HIGH_PERF
+                }
+                wm.createWifiLock(mode, "SillyGirl:DualProxyVpnLowLatency").apply {
+                    setReferenceCounted(false)
+                }.also { wifiLock = it }
+            }
+            if (!lock.isHeld) {
+                lock.acquire()
+            }
+        }.onFailure { Log.w(TAG, "acquireWifiLock failed: ${it.message}") }
+    }
+
+    private fun releaseWifiLock() {
+        runCatching {
+            wifiLock?.let { if (it.isHeld) it.release() }
+        }.onFailure { Log.w(TAG, "releaseWifiLock failed: ${it.message}") }
+        wifiLock = null
     }
 
     private fun unregisterNetworkCallback() {

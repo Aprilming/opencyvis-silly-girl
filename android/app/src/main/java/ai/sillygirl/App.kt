@@ -1,7 +1,9 @@
 package ai.sillygirl
 
+import android.app.Activity
 import android.app.Application
 import android.content.pm.ApplicationInfo
+import android.os.Bundle
 import android.util.Log
 import ai.sillygirl.remoteim.ImChannelManager
 import ai.sillygirl.remoteim.ImPairingManager
@@ -31,6 +33,9 @@ class App : Application() {
         @Volatile
         var imPairingManager: ImPairingManager? = null
     }
+
+    @Volatile
+    private var autoConnectTriggeredThisLaunch = false
 
     override fun onCreate() {
         super.onCreate()
@@ -63,23 +68,51 @@ class App : Application() {
             }
         }
 
-        // Auto-connect dual-protocol VPN on app launch if enabled & VPN permission already granted
+        // Auto-connect dual-protocol VPN on app launch if enabled & VPN permission already granted.
+        // Also retry once on the first foreground Activity resume in case App.onCreate ran in the
+        // background (where Android 12+ blocks startForegroundService).
         if (!isCoreVpnProcess()) {
-            runCatching {
-                val proxyPrefs = ai.sillygirl.proxy.ProxyPreferences(this).current()
-                val hasProfile = proxyPrefs.hasAnyInternalTrack || proxyPrefs.hasAnyProxyTrack
-                if (proxyPrefs.autoReconnect && hasProfile && android.net.VpnService.prepare(this) == null) {
-                    val status = ai.sillygirl.proxy.VpnStatusStore.read(this)
-                    if (status.state != ai.sillygirl.proxy.VpnConnectionState.CONNECTED &&
-                        status.state != ai.sillygirl.proxy.VpnConnectionState.CONNECTING
-                    ) {
-                        ai.sillygirl.proxy.ProxyLogStore.append(this, "INFO", "App launched with auto-reconnect enabled; starting VPN")
-                        ai.sillygirl.proxy.DualProxyVpnService.start(this)
+            maybeAutoConnectProxyVpn("App.onCreate")
+            registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+                override fun onActivityResumed(activity: Activity) {
+                    if (!autoConnectTriggeredThisLaunch) {
+                        maybeAutoConnectProxyVpn("Activity.onResume")
                     }
                 }
-            }.onFailure { e ->
-                Log.w(TAG, "Failed to auto-start DualProxyVpnService in App.onCreate: ${e.message}")
+                override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
+                override fun onActivityStarted(activity: Activity) {}
+                override fun onActivityPaused(activity: Activity) {}
+                override fun onActivityStopped(activity: Activity) {}
+                override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
+                override fun onActivityDestroyed(activity: Activity) {}
+            })
+        }
+    }
+
+    private fun maybeAutoConnectProxyVpn(trigger: String) {
+        runCatching {
+            val proxyPrefs = ai.sillygirl.proxy.ProxyPreferences(this).current()
+            val hasProfile = proxyPrefs.hasAnyInternalTrack || proxyPrefs.hasAnyProxyTrack
+            if (!proxyPrefs.autoReconnect || !hasProfile) return
+            if (android.net.VpnService.prepare(this) != null) return
+            // VpnStatusStore.read() verifies :core process & system TRANSPORT_VPN liveness,
+            // automatically clearing stale CONNECTED status left behind after a force-stop/kill.
+            val status = ai.sillygirl.proxy.VpnStatusStore.read(this)
+            if (status.state == ai.sillygirl.proxy.VpnConnectionState.CONNECTED ||
+                status.state == ai.sillygirl.proxy.VpnConnectionState.CONNECTING
+            ) {
+                autoConnectTriggeredThisLaunch = true
+                return
             }
+            ai.sillygirl.proxy.ProxyLogStore.append(
+                this,
+                "INFO",
+                "Auto-reconnect triggered ($trigger); starting DualProxyVpnService",
+            )
+            ai.sillygirl.proxy.DualProxyVpnService.start(this)
+            autoConnectTriggeredThisLaunch = true
+        }.onFailure { e ->
+            Log.w(TAG, "Failed to auto-start DualProxyVpnService in $trigger: ${e.message}")
         }
     }
 

@@ -17,6 +17,8 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"reflect"
+	"runtime"
 	"sort"
 	"sync"
 	"sync/atomic"
@@ -56,6 +58,10 @@ var (
 type openVpnInboundAdapter interface {
 	EnsureConnected(ctx context.Context) ([]netip.Prefix, error)
 	ListenTCPOnStack(ctx context.Context, port uint16) (net.Listener, netip.AddrPort, error)
+}
+
+type openVpnAllPortsAdapter interface {
+	EnableInboundLocalForward(ctx context.Context) (<-chan struct{}, []netip.Prefix, error)
 }
 
 func getOpenVpnAssignedIP() string {
@@ -124,6 +130,40 @@ func forwardOpenVpnInboundConn(ctx context.Context, inConn net.Conn, localPort i
 	wg.Wait()
 }
 
+func unwrapProxyAdapter(a constant.ProxyAdapter) any {
+	var cur any = a
+	for i := 0; i < 8 && cur != nil; i++ {
+		switch u := cur.(type) {
+		case interface{ UnwrapAdapter() constant.ProxyAdapter }:
+			next := u.UnwrapAdapter()
+			if next == nil {
+				return cur
+			}
+			cur = next
+			continue
+		case interface{ UnwrapAdapter() any }:
+			next := u.UnwrapAdapter()
+			if next == nil {
+				return cur
+			}
+			cur = next
+			continue
+		}
+		rv := reflect.ValueOf(cur)
+		if rv.Kind() == reflect.Pointer && !rv.IsNil() {
+			rv = rv.Elem()
+		}
+		if rv.Kind() == reflect.Struct {
+			if field := rv.FieldByName("ProxyAdapter"); field.IsValid() && field.CanInterface() && field.Kind() == reflect.Interface && !field.IsNil() {
+				cur = field.Interface()
+				continue
+			}
+		}
+		break
+	}
+	return cur
+}
+
 func restartOpenVpnKeeper() {
 	stopOpenVpnKeeper()
 
@@ -132,9 +172,11 @@ func restartOpenVpnKeeper() {
 	if !ok || proxy == nil {
 		return
 	}
-	adapter, ok := proxy.Adapter().(openVpnInboundAdapter)
-	if !ok {
-		mihomolog.Debugln("[OpenVPN-Inbound] ACTIVE_OPENVPN adapter does not support inbound listener")
+	rawAdapter := unwrapProxyAdapter(proxy.Adapter())
+	allPortsAdapter, hasAllPorts := rawAdapter.(openVpnAllPortsAdapter)
+	legacyAdapter, hasLegacy := rawAdapter.(openVpnInboundAdapter)
+	if !hasAllPorts && !hasLegacy {
+		mihomolog.Warnln("[OpenVPN-Inbound] ACTIVE_OPENVPN adapter (%T) does not support inbound listener", rawAdapter)
 		return
 	}
 
@@ -144,10 +186,57 @@ func restartOpenVpnKeeper() {
 	openVpnKeeperMu.Unlock()
 
 	go func() {
+		defer runtime.KeepAlive(proxy)
 		backoff := 3 * time.Second
 		for ctx.Err() == nil {
+			if hasAllPorts {
+				dialCtx, dialCancel := context.WithTimeout(ctx, 30*time.Second)
+				doneCh, prefixes, err := allPortsAdapter.EnableInboundLocalForward(dialCtx)
+				dialCancel()
+				if err != nil {
+					if ctx.Err() != nil {
+						return
+					}
+					setOpenVpnAssignedIP("")
+					mihomolog.Warnln("[OpenVPN-Inbound] ACTIVE_OPENVPN connect failed (retrying in %s): %v", backoff, err)
+					select {
+					case <-time.After(backoff):
+					case <-ctx.Done():
+						return
+					}
+					if backoff < 15*time.Second {
+						backoff += 3 * time.Second
+					}
+					continue
+				}
+
+				backoff = 3 * time.Second
+				ipStr := firstAssignedIP(prefixes)
+				if ipStr != "" && ipStr != getOpenVpnAssignedIP() {
+					setOpenVpnAssignedIP(ipStr)
+					mihomolog.Infoln("[OpenVPN-Inbound] ACTIVE_OPENVPN online, virtual IP: %s (all TCP/UDP ports & ICMP inbound enabled)", ipStr)
+				}
+
+				select {
+				case <-doneCh:
+					if ctx.Err() != nil {
+						return
+					}
+					mihomolog.Warnln("[OpenVPN-Inbound] ACTIVE_OPENVPN tunnel closed; reconnecting")
+				case <-ctx.Done():
+					return
+				}
+				setOpenVpnAssignedIP("")
+				select {
+				case <-time.After(3 * time.Second):
+				case <-ctx.Done():
+					return
+				}
+				continue
+			}
+
 			dialCtx, dialCancel := context.WithTimeout(ctx, 30*time.Second)
-			prefixes, err := adapter.EnsureConnected(dialCtx)
+			prefixes, err := legacyAdapter.EnsureConnected(dialCtx)
 			dialCancel()
 			if err != nil {
 				if ctx.Err() != nil {
@@ -183,7 +272,7 @@ func restartOpenVpnKeeper() {
 				continue
 			}
 
-			ln, localAddr, err := adapter.ListenTCPOnStack(ctx, uint16(port))
+			ln, localAddr, err := legacyAdapter.ListenTCPOnStack(ctx, uint16(port))
 			if err != nil {
 				if ctx.Err() != nil {
 					return
