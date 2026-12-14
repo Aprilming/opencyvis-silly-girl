@@ -33,7 +33,10 @@ data class VpnRuntimeStatus(
     val errorMessage: String? = null,
     val activeOpenVpnName: String? = null,
     val activeOpenVpnIp: String? = null,
+    val openVpnState: String = "disabled",
+    val openVpnError: String? = null,
     val activeProxyName: String? = null,
+    val clashState: String = "disabled",
     val uploadSpeedBytes: Long = 0L,
     val downloadSpeedBytes: Long = 0L,
     val uploadTotalBytes: Long = 0L,
@@ -98,7 +101,10 @@ object VpnStatusStore {
             put("errorMessage", status.errorMessage ?: "")
             put("activeOpenVpnName", status.activeOpenVpnName ?: "")
             put("activeOpenVpnIp", status.activeOpenVpnIp ?: "")
+            put("openVpnState", status.openVpnState)
+            put("openVpnError", status.openVpnError ?: "")
             put("activeProxyName", status.activeProxyName ?: "")
+            put("clashState", status.clashState)
             put("uploadSpeedBytes", status.uploadSpeedBytes)
             put("downloadSpeedBytes", status.downloadSpeedBytes)
             put("uploadTotalBytes", status.uploadTotalBytes)
@@ -130,7 +136,10 @@ object VpnStatusStore {
                 errorMessage = json.optString("errorMessage", "").ifBlank { null },
                 activeOpenVpnName = json.optString("activeOpenVpnName", "").ifBlank { null },
                 activeOpenVpnIp = json.optString("activeOpenVpnIp", "").ifBlank { null },
+                openVpnState = json.optString("openVpnState", "disabled").ifBlank { "disabled" },
+                openVpnError = json.optString("openVpnError", "").ifBlank { null },
                 activeProxyName = json.optString("activeProxyName", "").ifBlank { null },
+                clashState = json.optString("clashState", "disabled").ifBlank { "disabled" },
                 uploadSpeedBytes = json.optLong("uploadSpeedBytes", 0L),
                 downloadSpeedBytes = json.optLong("downloadSpeedBytes", 0L),
                 uploadTotalBytes = json.optLong("uploadTotalBytes", 0L),

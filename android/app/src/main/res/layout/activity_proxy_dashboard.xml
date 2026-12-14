@@ -114,6 +114,66 @@
                     android:textSize="12.5sp"
                     android:visibility="gone" />
 
+                <!-- Dual-Protocol Independent Status Row (OpenVPN + Clash) -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingEnd="6dp">
+
+                        <View
+                            android:id="@+id/view_hero_ovpn_dot"
+                            android:layout_width="8dp"
+                            android:layout_height="8dp"
+                            android:background="@drawable/bg_acp_status_dot_offline" />
+
+                        <TextView
+                            android:id="@+id/text_hero_ovpn_status"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="6dp"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="OpenVPN: 未启用"
+                            android:textColor="@color/settings_summary"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingStart="6dp">
+
+                        <View
+                            android:id="@+id/view_hero_clash_dot"
+                            android:layout_width="8dp"
+                            android:layout_height="8dp"
+                            android:background="@drawable/bg_acp_status_dot_offline" />
+
+                        <TextView
+                            android:id="@+id/text_hero_clash_status"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="6dp"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="Clash: 未启用"
+                            android:textColor="@color/settings_summary"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
@@ -219,12 +279,34 @@
                     android:layout_weight="1"
                     android:orientation="vertical">
 
-                    <TextView
+                    <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="@string/proxy_track_openvpn_title"
-                        android:textSize="12sp"
-                        android:textColor="@color/settings_summary" />
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/proxy_track_openvpn_title"
+                            android:textSize="12sp"
+                            android:textColor="@color/settings_summary" />
+
+                        <View
+                            android:id="@+id/view_ovpn_track_dot"
+                            android:layout_width="7dp"
+                            android:layout_height="7dp"
+                            android:layout_marginStart="8dp"
+                            android:background="@drawable/bg_acp_status_dot_offline" />
+
+                        <TextView
+                            android:id="@+id/text_ovpn_track_status"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:textSize="11.5sp"
+                            android:textColor="@color/settings_summary" />
+                    </LinearLayout>
 
                     <TextView
                         android:id="@+id/text_selected_openvpn"
@@ -290,12 +372,34 @@
                     android:layout_weight="1"
                     android:orientation="vertical">
 
-                    <TextView
+                    <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="@string/proxy_track_proxy_title"
-                        android:textSize="12sp"
-                        android:textColor="@color/settings_summary" />
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/proxy_track_proxy_title"
+                            android:textSize="12sp"
+                            android:textColor="@color/settings_summary" />
+
+                        <View
+                            android:id="@+id/view_clash_track_dot"
+                            android:layout_width="7dp"
+                            android:layout_height="7dp"
+                            android:layout_marginStart="8dp"
+                            android:background="@drawable/bg_acp_status_dot_offline" />
+
+                        <TextView
+                            android:id="@+id/text_clash_track_status"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:textSize="11.5sp"
+                            android:textColor="@color/settings_summary" />
+                    </LinearLayout>
 
                     <TextView
                         android:id="@+id/text_selected_proxy"

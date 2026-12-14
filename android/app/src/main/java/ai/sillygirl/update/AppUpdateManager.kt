@@ -1,5 +1,6 @@
 package ai.sillygirl.update
 
+import ai.sillygirl.network.HttpClientProvider
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -16,6 +17,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
+import java.net.URLDecoder
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.coroutineContext
 
@@ -30,6 +32,7 @@ object AppUpdateManager {
     const val GITHUB_REPO = "opencyvis-silly-girl"
     const val GITHUB_REPO_URL = "https://github.com/$GITHUB_OWNER/$GITHUB_REPO"
     const val GITHUB_RELEASES_URL = "$GITHUB_REPO_URL/releases"
+    const val GITHUB_LATEST_RELEASE_WEB_URL = "$GITHUB_RELEASES_URL/latest"
     const val LATEST_RELEASE_API = "https://api.github.com/repos/$GITHUB_OWNER/$GITHUB_REPO/releases/latest"
     const val RELEASES_LIST_API = "https://api.github.com/repos/$GITHUB_OWNER/$GITHUB_REPO/releases?per_page=5"
 
@@ -79,7 +82,7 @@ object AppUpdateManager {
     }
 
     private val apiClient: OkHttpClient by lazy {
-        OkHttpClient.Builder()
+        HttpClientProvider.newBuilder()
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)
             .followRedirects(true)
@@ -87,7 +90,7 @@ object AppUpdateManager {
     }
 
     private val downloadClient: OkHttpClient by lazy {
-        OkHttpClient.Builder()
+        HttpClientProvider.newBuilder()
             .connectTimeout(20, TimeUnit.SECONDS)
             .readTimeout(60, TimeUnit.SECONDS)
             .followRedirects(true)
@@ -141,6 +144,11 @@ object AppUpdateManager {
                         // Repo may have only pre-releases or no releases yet; check list endpoint.
                         fetchFirstNonDraftRelease(fallbackListUrl, currentVersion, client)
                     }
+                    403, 429 -> {
+                        // Shared proxy/VPN IPs frequently hit GitHub's 60 req/hr unauthenticated
+                        // API rate limit. Fall back to GitHub web redirect + expanded_assets HTML.
+                        fetchLatestReleaseViaWeb(currentVersion, client)
+                    }
                     else -> {
                         throw IOException("HTTP ${resp.code}")
                     }
@@ -184,6 +192,9 @@ object AppUpdateManager {
         return client.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) {
                 if (resp.code == 404) return null
+                if (resp.code == 403 || resp.code == 429) {
+                    return fetchLatestReleaseViaWeb(currentVersion, client)
+                }
                 throw IOException("HTTP ${resp.code}")
             }
             val arr = JSONArray(resp.body?.string().orEmpty())
@@ -194,6 +205,133 @@ object AppUpdateManager {
             }
             null
         }
+    }
+
+    /**
+     * Fallback when `api.github.com` returns 403/429 (unauthenticated IP rate limit):
+     * resolves the latest release tag via `github.com/.../releases/latest` 302 Location,
+     * then parses APK assets from `releases/expanded_assets/<tag>` (with deterministic fallback).
+     */
+    private fun fetchLatestReleaseViaWeb(
+        currentVersion: String,
+        client: OkHttpClient,
+        latestWebUrl: String = GITHUB_LATEST_RELEASE_WEB_URL,
+    ): ReleaseInfo? {
+        val noRedirectClient = client.newBuilder()
+            .followRedirects(false)
+            .followSslRedirects(false)
+            .build()
+
+        val userAgent = "SillyGirl-Android/$currentVersion"
+        var location: String? = null
+        val headReq = Request.Builder()
+            .url(latestWebUrl)
+            .head()
+            .header("User-Agent", userAgent)
+            .build()
+        noRedirectClient.newCall(headReq).execute().use { resp ->
+            if (resp.code in 300..399) {
+                location = resp.header("Location")
+            } else if (resp.code == 405 || resp.code == 403) {
+                // Retry with GET in case HEAD is blocked by an intermediary proxy.
+                location = null
+            } else if (!resp.isSuccessful) {
+                throw IOException("HTTP ${resp.code}")
+            }
+        }
+        if (location.isNullOrBlank()) {
+            val getReq = Request.Builder()
+                .url(latestWebUrl)
+                .get()
+                .header("User-Agent", userAgent)
+                .build()
+            noRedirectClient.newCall(getReq).execute().use { resp ->
+                if (resp.code in 300..399) {
+                    location = resp.header("Location")
+                } else if (!resp.isSuccessful) {
+                    throw IOException("HTTP ${resp.code}")
+                }
+            }
+        }
+
+        val tagName = extractTagFromLatestRedirect(location.orEmpty()) ?: return null
+        val htmlUrl = "$GITHUB_RELEASES_URL/tag/$tagName"
+        val expandedAssetsUrl = "$GITHUB_RELEASES_URL/expanded_assets/$tagName"
+
+        val parsedAssets = runCatching {
+            val assetsReq = Request.Builder()
+                .url(expandedAssetsUrl)
+                .get()
+                .header("User-Agent", userAgent)
+                .header("Accept", "text/html")
+                .build()
+            client.newCall(assetsReq).execute().use { resp ->
+                if (resp.isSuccessful) {
+                    parseExpandedAssetsHtml(resp.body?.string().orEmpty())
+                } else {
+                    emptyList()
+                }
+            }
+        }.getOrDefault(emptyList())
+
+        val assets = parsedAssets.ifEmpty {
+            listOf(
+                ReleaseAsset(
+                    name = "SillyGirl-$tagName-standard.apk",
+                    downloadUrl = "$GITHUB_RELEASES_URL/download/$tagName/SillyGirl-$tagName-standard.apk",
+                    sizeBytes = -1L,
+                )
+            )
+        }
+
+        return ReleaseInfo(
+            tagName = tagName,
+            name = tagName,
+            body = "",
+            htmlUrl = htmlUrl,
+            publishedAt = "",
+            isPrerelease = false,
+            assets = assets,
+        )
+    }
+
+    internal fun extractTagFromLatestRedirect(location: String): String? {
+        val marker = "/releases/tag/"
+        val idx = location.indexOf(marker)
+        if (idx < 0) return null
+        val rawTag = location.substring(idx + marker.length)
+            .substringBefore('?')
+            .substringBefore('#')
+            .trimEnd('/')
+            .trim()
+        if (rawTag.isEmpty()) return null
+        return runCatching { URLDecoder.decode(rawTag, "UTF-8") }.getOrDefault(rawTag)
+    }
+
+    internal fun parseExpandedAssetsHtml(html: String): List<ReleaseAsset> {
+        if (html.isBlank()) return emptyList()
+        val regex = Regex("""href="([^"]*/releases/download/[^"]+\.apk)"""", RegexOption.IGNORE_CASE)
+        val seen = linkedSetOf<String>()
+        val result = mutableListOf<ReleaseAsset>()
+        for (match in regex.findAll(html)) {
+            val href = match.groupValues[1].trim()
+            if (href.isEmpty() || !seen.add(href)) continue
+            val fullUrl = when {
+                href.startsWith("http://") || href.startsWith("https://") -> href
+                href.startsWith("/") -> "https://github.com$href"
+                else -> "https://github.com/$href"
+            }
+            val rawName = href.substringAfterLast('/').substringBefore('?')
+            val decodedName = runCatching { URLDecoder.decode(rawName, "UTF-8") }.getOrDefault(rawName)
+            if (decodedName.isNotEmpty()) {
+                result += ReleaseAsset(
+                    name = decodedName,
+                    downloadUrl = fullUrl,
+                    sizeBytes = -1L,
+                )
+            }
+        }
+        return result
     }
 
     internal fun parseReleaseJson(obj: JSONObject): ReleaseInfo {

@@ -42,6 +42,14 @@ class ProxyDashboardActivity : BaseActivity() {
     private lateinit var statusDot: View
     private lateinit var statusText: TextView
     private lateinit var errorText: TextView
+    private lateinit var heroOvpnDot: View
+    private lateinit var heroOvpnStatusText: TextView
+    private lateinit var heroClashDot: View
+    private lateinit var heroClashStatusText: TextView
+    private lateinit var ovpnTrackDot: View
+    private lateinit var ovpnTrackStatusText: TextView
+    private lateinit var clashTrackDot: View
+    private lateinit var clashTrackStatusText: TextView
     private lateinit var connectBtn: TextView
     private lateinit var speedUpText: TextView
     private lateinit var speedDownText: TextView
@@ -100,6 +108,14 @@ class ProxyDashboardActivity : BaseActivity() {
         statusDot = findViewById(R.id.view_status_dot)
         statusText = findViewById(R.id.text_vpn_status)
         errorText = findViewById(R.id.text_vpn_error)
+        heroOvpnDot = findViewById(R.id.view_hero_ovpn_dot)
+        heroOvpnStatusText = findViewById(R.id.text_hero_ovpn_status)
+        heroClashDot = findViewById(R.id.view_hero_clash_dot)
+        heroClashStatusText = findViewById(R.id.text_hero_clash_status)
+        ovpnTrackDot = findViewById(R.id.view_ovpn_track_dot)
+        ovpnTrackStatusText = findViewById(R.id.text_ovpn_track_status)
+        clashTrackDot = findViewById(R.id.view_clash_track_dot)
+        clashTrackStatusText = findViewById(R.id.text_clash_track_status)
         connectBtn = findViewById(R.id.btn_connect_toggle)
         speedUpText = findViewById(R.id.text_speed_up)
         speedDownText = findViewById(R.id.text_speed_down)
@@ -344,14 +360,92 @@ class ProxyDashboardActivity : BaseActivity() {
         }
 
         refreshProxyGroupsCard()
-        if (openVpnProfiles.isNotEmpty() && !status.activeOpenVpnIp.isNullOrBlank()) {
+        refreshDualTrackStatuses(status, delays)
+        if (openVpnProfiles.isNotEmpty()) {
             val sel = repository.preferences.current()
             val activeOvpn = openVpnProfiles.firstOrNull { it.id == sel.selectedOpenVpnId }
             if (activeOvpn != null) {
-                selectedOpenVpnSub.text = "${activeOvpn.server}:${activeOvpn.port} · IP: ${status.activeOpenVpnIp}"
+                selectedOpenVpnSub.text = when {
+                    !status.activeOpenVpnIp.isNullOrBlank() && status.state == VpnConnectionState.CONNECTED ->
+                        "${activeOvpn.server}:${activeOvpn.port} · IP: ${status.activeOpenVpnIp}"
+                    !status.openVpnError.isNullOrBlank() && status.openVpnState == "error" ->
+                        "${activeOvpn.server}:${activeOvpn.port} · 失败: ${status.openVpnError}"
+                    else ->
+                        "${activeOvpn.server}:${activeOvpn.port} · ${activeOvpn.proto.uppercase()} · ${activeOvpn.cipher}"
+                }
             }
         }
         liveDialogRefreshers.toList().forEach { it.invoke() }
+    }
+
+    private fun refreshDualTrackStatuses(status: VpnRuntimeStatus, delays: Map<String, Int>) {
+        val sel = repository.preferences.current()
+
+        // 1. OpenVPN / Internal Tunnel track status
+        val hasInternal = sel.hasAnyInternalTrack
+        val effectiveOvpnState = when {
+            !hasInternal -> "disabled"
+            status.state == VpnConnectionState.DISCONNECTED -> "disconnected"
+            status.state == VpnConnectionState.CONNECTING -> "connecting"
+            status.state == VpnConnectionState.ERROR -> "error"
+            !status.activeOpenVpnIp.isNullOrBlank() -> "connected"
+            status.openVpnState in setOf("connected", "connecting", "error") -> status.openVpnState
+            else -> "connected"
+        }
+        val ovpnDotRes = trackStateDotRes(effectiveOvpnState)
+        val ovpnShortLabel = trackStateLabel(effectiveOvpnState)
+        val ovpnHeroDetail = when {
+            effectiveOvpnState == "connected" && !status.activeOpenVpnIp.isNullOrBlank() ->
+                "OpenVPN: $ovpnShortLabel (${status.activeOpenVpnIp})"
+            else -> "OpenVPN: $ovpnShortLabel"
+        }
+        heroOvpnDot.setBackgroundResource(ovpnDotRes)
+        heroOvpnStatusText.text = ovpnHeroDetail
+        ovpnTrackDot.setBackgroundResource(ovpnDotRes)
+        ovpnTrackStatusText.text = ovpnShortLabel
+
+        // 2. Clash (Proxy / Subscription) track status
+        val hasProxy = sel.hasAnyProxyTrack
+        val effectiveClashState = when {
+            !hasProxy -> "disabled"
+            status.state == VpnConnectionState.DISCONNECTED -> "disconnected"
+            status.state == VpnConnectionState.CONNECTING -> "connecting"
+            status.state == VpnConnectionState.ERROR -> "error"
+            status.clashState in setOf("connected", "connecting", "error") -> status.clashState
+            else -> "connected"
+        }
+        val clashDotRes = trackStateDotRes(effectiveClashState)
+        val clashShortLabel = trackStateLabel(effectiveClashState)
+        val activeGroupNow = resolveAvailableProxyGroups().firstOrNull()?.now
+        val activeClashDelay = activeGroupNow?.let { delays[it] } ?: delays[ConfigSynthesizer.ALIAS_PROXY]
+        val clashHeroDetail = when {
+            effectiveClashState == "connected" && !activeGroupNow.isNullOrBlank() && activeClashDelay != null && activeClashDelay > 0 ->
+                "Clash: $activeGroupNow (${activeClashDelay}ms)"
+            effectiveClashState == "connected" && !activeGroupNow.isNullOrBlank() ->
+                "Clash: $clashShortLabel ($activeGroupNow)"
+            effectiveClashState == "connected" && activeClashDelay != null && activeClashDelay > 0 ->
+                "Clash: $clashShortLabel (${activeClashDelay}ms)"
+            else -> "Clash: $clashShortLabel"
+        }
+        heroClashDot.setBackgroundResource(clashDotRes)
+        heroClashStatusText.text = clashHeroDetail
+        clashTrackDot.setBackgroundResource(clashDotRes)
+        clashTrackStatusText.text = clashShortLabel
+    }
+
+    private fun trackStateDotRes(state: String): Int = when (state) {
+        "connected" -> R.drawable.bg_acp_status_dot_online
+        "connecting" -> R.drawable.bg_proxy_status_dot_connecting
+        "error" -> R.drawable.bg_proxy_status_dot_error
+        else -> R.drawable.bg_acp_status_dot_offline
+    }
+
+    private fun trackStateLabel(state: String): String = when (state) {
+        "connected" -> getString(R.string.proxy_status_connected)
+        "connecting" -> getString(R.string.proxy_status_connecting)
+        "error" -> getString(R.string.proxy_status_error)
+        "disconnected" -> getString(R.string.proxy_status_disconnected)
+        else -> getString(R.string.proxy_track_disabled)
     }
 
     private fun resolveAvailableProxyGroups(): List<ProxyGroupSnapshot> {
@@ -522,12 +616,14 @@ class ProxyDashboardActivity : BaseActivity() {
         suppressingSwitchEvents = false
 
         refreshProxyGroupsCard()
+        refreshDualTrackStatuses(currentStatus, currentStatus.parseNodeDelays())
     }
 
     private fun onConnectToggleClicked() {
         if (currentStatus.state == VpnConnectionState.CONNECTED ||
             currentStatus.state == VpnConnectionState.CONNECTING
         ) {
+            connectBtn.text = getString(R.string.proxy_status_disconnected)
             DualProxyVpnService.stop(this)
             return
         }

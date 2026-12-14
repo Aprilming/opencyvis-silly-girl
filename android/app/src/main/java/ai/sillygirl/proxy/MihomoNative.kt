@@ -20,6 +20,8 @@ object MihomoNative {
         val uploadTotalBytes: Long = 0L,
         val downloadTotalBytes: Long = 0L,
         val openVpnIp: String? = null,
+        val openVpnState: String = "disabled",
+        val openVpnError: String? = null,
     )
 
     @Volatile
@@ -122,6 +124,8 @@ object MihomoNative {
                 uploadTotalBytes = json.optLong("upTotal", 0L),
                 downloadTotalBytes = json.optLong("downTotal", 0L),
                 openVpnIp = json.optString("openVpnIp", "").ifBlank { null },
+                openVpnState = json.optString("openVpnState", "disabled").ifBlank { "disabled" },
+                openVpnError = json.optString("openVpnError", "").ifBlank { null },
             )
         } catch (_: Exception) {
             TrafficStats()

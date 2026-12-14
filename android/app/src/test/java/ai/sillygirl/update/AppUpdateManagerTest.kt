@@ -98,4 +98,44 @@ class AppUpdateManagerTest {
         assertEquals("7w0v0w7@gmail.com", AppUpdateManager.CONTACT_EMAIL)
         assertEquals("https://www.91kfc.vip/", AppUpdateManager.HOMEPAGE_URL)
     }
+
+    @Test
+    fun extractTagFromLatestRedirect_parsesTagAndIgnoresNonTagRedirects() {
+        assertEquals(
+            "v2.3.3",
+            AppUpdateManager.extractTagFromLatestRedirect(
+                "https://github.com/Aprilming/opencyvis-silly-girl/releases/tag/v2.3.3"
+            ),
+        )
+        assertEquals(
+            "v2.3.3-rc.1",
+            AppUpdateManager.extractTagFromLatestRedirect(
+                "/Aprilming/opencyvis-silly-girl/releases/tag/v2.3.3-rc.1?foo=bar"
+            ),
+        )
+        assertNull(
+            AppUpdateManager.extractTagFromLatestRedirect(
+                "https://github.com/Aprilming/opencyvis-silly-girl/releases"
+            )
+        )
+    }
+
+    @Test
+    fun parseExpandedAssetsHtml_extractsApkDownloadLinks() {
+        val html = """
+            <ul>
+              <li><a href="/Aprilming/opencyvis-silly-girl/releases/download/v2.3.3/SillyGirl-v2.3.3-standard.apk">SillyGirl-v2.3.3-standard.apk</a></li>
+              <li><a href="/Aprilming/opencyvis-silly-girl/releases/download/v2.3.3/SillyGirl-v2.3.3-standard.apk">duplicate</a></li>
+              <li><a href="/Aprilming/opencyvis-silly-girl/archive/refs/tags/v2.3.3.zip">Source code</a></li>
+            </ul>
+        """.trimIndent()
+
+        val assets = AppUpdateManager.parseExpandedAssetsHtml(html)
+        assertEquals(1, assets.size)
+        assertEquals("SillyGirl-v2.3.3-standard.apk", assets[0].name)
+        assertEquals(
+            "https://github.com/Aprilming/opencyvis-silly-girl/releases/download/v2.3.3/SillyGirl-v2.3.3-standard.apk",
+            assets[0].downloadUrl,
+        )
+    }
 }

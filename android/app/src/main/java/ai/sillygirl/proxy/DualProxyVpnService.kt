@@ -30,6 +30,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 
 /**
@@ -98,7 +99,12 @@ class DualProxyVpnService : VpnService() {
 
         fun stop(context: Context) {
             val intent = Intent(context, DualProxyVpnService::class.java).setAction(ACTION_STOP)
-            context.startService(intent)
+            runCatching {
+                context.startService(intent)
+            }.onFailure {
+                // Fallback for background/OEM restrictions where startService is rejected.
+                runCatching { ContextCompat.startForegroundService(context, intent) }
+            }
         }
     }
 
@@ -107,6 +113,7 @@ class DualProxyVpnService : VpnService() {
     private var tunInterface: ParcelFileDescriptor? = null
     private var statsJob: Job? = null
     private var reconnectJob: Job? = null
+    private var stopJob: Job? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var wifiLock: WifiManager.WifiLock? = null
     @Volatile
@@ -143,7 +150,7 @@ class DualProxyVpnService : VpnService() {
                 reconnectJob?.cancel()
                 reconnectJob = null
                 ProxyLogStore.append(this, "INFO", "User requested VPN stop")
-                stopVpn(clearError = true)
+                stopVpnAsync(clearError = true)
                 return START_NOT_STICKY
             }
             ACTION_RELOAD -> {
@@ -217,6 +224,8 @@ class DualProxyVpnService : VpnService() {
             }
             ACTION_START -> {
                 userInitiatedStop = false
+                stopJob?.cancel()
+                stopJob = null
                 reconnectJob?.cancel()
                 reconnectJob = null
                 if (isConnected && VpnStatusStore.hasActiveSystemVpn(this)) {
@@ -249,7 +258,7 @@ class DualProxyVpnService : VpnService() {
         Log.i(TAG, "VPN permission revoked by system")
         userInitiatedStop = true
         ProxyLogStore.append(this, "WARN", "VPN permission revoked by system")
-        stopVpn(clearError = true)
+        stopVpnAsync(clearError = true)
         super.onRevoke()
     }
 
@@ -258,7 +267,24 @@ class DualProxyVpnService : VpnService() {
         val shouldMarkDisconnected = isConnected ||
             rawState == VpnConnectionState.CONNECTED ||
             rawState == VpnConnectionState.CONNECTING
-        stopVpn(clearError = shouldMarkDisconnected)
+        val alreadyStopping = userInitiatedStop && stopJob?.isActive == true
+        userInitiatedStop = true
+        isConnected = false
+        statsJob?.cancel()
+        statsJob = null
+        reconnectJob?.cancel()
+        reconnectJob = null
+        releaseWifiLock()
+        unregisterNetworkCallback()
+        if (shouldMarkDisconnected) {
+            VpnStatusStore.write(this, VpnRuntimeStatus(state = VpnConnectionState.DISCONNECTED))
+        }
+        if (!alreadyStopping) {
+            // Best-effort teardown off the main thread if service is torn down directly.
+            Thread {
+                runCatching { tearDownCoreAndTun() }
+            }.apply { isDaemon = true }.start()
+        }
         serviceScope.cancel()
         super.onDestroy()
     }
@@ -281,7 +307,9 @@ class DualProxyVpnService : VpnService() {
             VpnRuntimeStatus(
                 state = VpnConnectionState.CONNECTING,
                 activeOpenVpnName = currentOpenVpnName,
+                openVpnState = if (currentOpenVpnName != null) "connecting" else "disabled",
                 activeProxyName = currentProxyName,
+                clashState = if (currentProxyName != null) "connecting" else "disabled",
                 servicePid = myPid,
             )
         )
@@ -347,8 +375,21 @@ class DualProxyVpnService : VpnService() {
             return@withLock
         }
 
+        if (userInitiatedStop) {
+            Log.i(TAG, "User stopped VPN while startCore was in progress; tearing down")
+            tearDownCoreAndTun()
+            VpnStatusStore.write(this, VpnRuntimeStatus(state = VpnConnectionState.DISCONNECTED))
+            return@withLock
+        }
+
         // Apply persisted strategy group selections
         applySavedGroupSelections(selection.groupSelections)
+
+        if (userInitiatedStop) {
+            tearDownCoreAndTun()
+            VpnStatusStore.write(this, VpnRuntimeStatus(state = VpnConnectionState.DISCONNECTED))
+            return@withLock
+        }
 
         isConnected = true
         reconnectAttempt = 0
@@ -359,12 +400,17 @@ class DualProxyVpnService : VpnService() {
         val subtitle = buildActiveSummary(currentOpenVpnName, currentProxyName)
         promoteForeground(subtitle)
         ProxyLogStore.append(this, "INFO", "VPN connected ($subtitle)")
+        val initialStats = MihomoNative.getTrafficStats()
         VpnStatusStore.write(
             this,
             VpnRuntimeStatus(
                 state = VpnConnectionState.CONNECTED,
                 activeOpenVpnName = currentOpenVpnName,
+                activeOpenVpnIp = initialStats.openVpnIp,
+                openVpnState = resolveOpenVpnTrackState(initialStats),
+                openVpnError = initialStats.openVpnError,
                 activeProxyName = currentProxyName,
+                clashState = if (currentProxyName != null) "connected" else "disabled",
                 proxyGroupsJson = MihomoNative.getProxyGroupsJson(),
                 servicePid = myPid,
             )
@@ -408,6 +454,10 @@ class DualProxyVpnService : VpnService() {
             return@withLock
         }
 
+        if (userInitiatedStop || !isConnected) {
+            return@withLock
+        }
+
         applySavedGroupSelections(selection.groupSelections)
         ProxyLogStore.append(this, "INFO", "Hot-reloaded mihomo config")
 
@@ -415,13 +465,18 @@ class DualProxyVpnService : VpnService() {
         currentProxyName = subscription?.name ?: proxy?.name
         val subtitle = buildActiveSummary(currentOpenVpnName, currentProxyName)
         promoteForeground(subtitle)
+        val reloadStats = MihomoNative.getTrafficStats()
         VpnStatusStore.write(
             this,
             VpnStatusStore.readRaw(this).copy(
                 state = VpnConnectionState.CONNECTED,
                 errorMessage = null,
                 activeOpenVpnName = currentOpenVpnName,
+                activeOpenVpnIp = reloadStats.openVpnIp,
+                openVpnState = resolveOpenVpnTrackState(reloadStats),
+                openVpnError = reloadStats.openVpnError,
                 activeProxyName = currentProxyName,
+                clashState = if (currentProxyName != null) "connected" else "disabled",
                 proxyGroupsJson = MihomoNative.getProxyGroupsJson(),
                 servicePid = android.os.Process.myPid(),
             )
@@ -429,13 +484,12 @@ class DualProxyVpnService : VpnService() {
         Log.i(TAG, "Hot-reloaded mihomo config ($subtitle)")
     }
 
-    private fun stopVpn(clearError: Boolean) {
+    private fun stopVpnAsync(clearError: Boolean) {
         isConnected = false
         statsJob?.cancel()
         statsJob = null
         releaseWifiLock()
         unregisterNetworkCallback()
-        tearDownCoreAndTun()
 
         if (clearError) {
             VpnStatusStore.write(
@@ -444,7 +498,26 @@ class DualProxyVpnService : VpnService() {
             )
         }
         stopForeground(STOP_FOREGROUND_REMOVE)
-        stopSelf()
+
+        stopJob?.cancel()
+        stopJob = serviceScope.launch {
+            withTimeoutOrNull(4000L) {
+                tearDownCoreAndTun()
+            } ?: Log.w(TAG, "tearDownCoreAndTun timed out during stopVpnAsync")
+            if (userInitiatedStop) {
+                if (clearError) {
+                    VpnStatusStore.write(
+                        this@DualProxyVpnService,
+                        VpnRuntimeStatus(state = VpnConnectionState.DISCONNECTED)
+                    )
+                }
+                stopSelf()
+            }
+        }
+    }
+
+    private fun stopVpn(clearError: Boolean) {
+        stopVpnAsync(clearError)
     }
 
     private fun failAndStop(message: String, allowAutoReconnect: Boolean = false) {
@@ -462,7 +535,9 @@ class DualProxyVpnService : VpnService() {
                     state = VpnConnectionState.CONNECTING,
                     errorMessage = "$message（${delaySec}s 后自动重连）",
                     activeOpenVpnName = currentOpenVpnName,
+                    openVpnState = if (currentOpenVpnName != null) "connecting" else "disabled",
                     activeProxyName = currentProxyName,
+                    clashState = if (currentProxyName != null) "connecting" else "disabled",
                     servicePid = android.os.Process.myPid(),
                 )
             )
@@ -484,7 +559,9 @@ class DualProxyVpnService : VpnService() {
                 state = VpnConnectionState.ERROR,
                 errorMessage = message,
                 activeOpenVpnName = currentOpenVpnName,
+                openVpnState = if (currentOpenVpnName != null) "error" else "disabled",
                 activeProxyName = currentProxyName,
+                clashState = if (currentProxyName != null) "error" else "disabled",
             )
         )
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -559,6 +636,7 @@ class DualProxyVpnService : VpnService() {
                 }
                 val stats = MihomoNative.getTrafficStats()
                 val groupsJson = MihomoNative.getProxyGroupsJson()
+                if (!isConnected || userInitiatedStop) break
                 val prev = VpnStatusStore.readRaw(this@DualProxyVpnService)
                 if (stats.openVpnIp != prev.activeOpenVpnIp) {
                     val subtitle = buildActiveSummary(currentOpenVpnName, currentProxyName, stats.openVpnIp)
@@ -570,7 +648,10 @@ class DualProxyVpnService : VpnService() {
                         state = VpnConnectionState.CONNECTED,
                         activeOpenVpnName = currentOpenVpnName,
                         activeOpenVpnIp = stats.openVpnIp,
+                        openVpnState = resolveOpenVpnTrackState(stats),
+                        openVpnError = stats.openVpnError,
                         activeProxyName = currentProxyName,
+                        clashState = if (currentProxyName != null) "connected" else "disabled",
                         uploadSpeedBytes = stats.uploadSpeedBytes,
                         downloadSpeedBytes = stats.downloadSpeedBytes,
                         uploadTotalBytes = stats.uploadTotalBytes,
@@ -670,6 +751,15 @@ class DualProxyVpnService : VpnService() {
         networkWasLost = false
         val cm = getSystemService(ConnectivityManager::class.java) ?: return
         runCatching { cm.unregisterNetworkCallback(cb) }
+    }
+
+    private fun resolveOpenVpnTrackState(stats: MihomoNative.TrafficStats): String {
+        if (currentOpenVpnName.isNullOrBlank()) return "disabled"
+        if (!stats.openVpnIp.isNullOrBlank()) return "connected"
+        return when (stats.openVpnState) {
+            "connected", "connecting", "error" -> stats.openVpnState
+            else -> "connected" // Non-OpenVPN mesh tunnel (EasyTier / Tailscale / ZeroTier)
+        }
     }
 
     private fun buildActiveSummary(ovpnName: String?, proxyName: String?, ovpnIp: String? = null): String {
