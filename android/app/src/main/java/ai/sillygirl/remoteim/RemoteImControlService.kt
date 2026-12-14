@@ -25,6 +25,7 @@ import ai.sillygirl.remoteim.qq.QqChannel
 import ai.sillygirl.remoteim.telegram.TelegramChannel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
@@ -110,8 +111,8 @@ class RemoteImControlService : Service() {
             config,
             pairingManager,
             stringProvider,
-            acpRunner = { prompt -> runDirectAcp(prompt) },
             helpProvider = { buildImHelpText() },
+            acpChannelRunner = { channelId, chatId, prompt -> runDirectAcp(channelId, chatId, prompt) },
         )
         channelManager.setRouter(router)
         App.imPairingManager = pairingManager
@@ -218,11 +219,28 @@ class RemoteImControlService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    private suspend fun runDirectAcp(prompt: String): String {
+    private suspend fun runDirectAcp(channelId: String, chatId: String, prompt: String): String {
         val server = AcpServerRepository(this).getActiveOrFirst()
             ?: return getString(R.string.acp_no_server_configured)
+        val intervalMs = config.imProgressIntervalSeconds.coerceAtLeast(1) * 1000L
+        val reporter = ImAcpProgressReporter(
+            serverName = server.name,
+            channelId = channelId,
+            intervalMs = intervalMs,
+            sendText = { text -> channelManager.sendText(channelId, chatId, text) },
+            sendTyping = { channelManager.sendTyping(channelId, chatId) },
+        )
         return withContext(Dispatchers.IO) {
-            AcpClient().runTask(server, prompt).summary
+            reporter.start(this)
+            try {
+                AcpClient().runTask(server, prompt) { progress ->
+                    reporter.onProgress(progress)
+                }.summary
+            } finally {
+                withContext(NonCancellable) {
+                    reporter.stop()
+                }
+            }
         }
     }
 

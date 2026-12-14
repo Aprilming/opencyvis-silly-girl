@@ -121,8 +121,10 @@ class WebRemoteServerTest {
         val page = httpGet("http://127.0.0.1:$port/")
         assertNotNull(page)
         assertTrue("index should be the web remote page", page!!.contains("<title>傻妞</title>"))
-        assertTrue("index should include input menu button", page.contains(">输入</button>"))
-        assertTrue("index should include input menu items", page.contains("id=\"inputMenu\"") && page.contains("id=\"inputOptionAndroidIme\""))
+        assertTrue("index should include action menu button", page.contains(">菜单</button>") && page.contains("id=\"actionMenu\""))
+        assertTrue("index should include direct compose input", page.contains("id=\"compose\"") && page.contains("id=\"composeInput\""))
+        assertTrue("index should not include removed Android keyboard menu or power/backspace buttons", !page.contains("id=\"inputOptionAndroidIme\"") && !page.contains("id=\"btnPower\"") && !page.contains("id=\"btnBackspace\""))
+        assertTrue("index should include gesture and wheel settings modal", page.contains("id=\"settingsModal\"") && page.contains("id=\"settingHomeDouble\"") && page.contains("id=\"settingHomeLong\""))
     }
 
     @Test

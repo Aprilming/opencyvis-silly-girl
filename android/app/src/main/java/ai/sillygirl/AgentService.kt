@@ -139,12 +139,29 @@ class AgentService : Service() {
             "power" to KeyEvent.KEYCODE_POWER,
             "enter" to KeyEvent.KEYCODE_ENTER,
             "del" to KeyEvent.KEYCODE_DEL,
+            "forward_del" to KeyEvent.KEYCODE_FORWARD_DEL,
             "tab" to KeyEvent.KEYCODE_TAB,
             "escape" to KeyEvent.KEYCODE_ESCAPE,
             "up" to KeyEvent.KEYCODE_DPAD_UP,
             "down" to KeyEvent.KEYCODE_DPAD_DOWN,
             "left" to KeyEvent.KEYCODE_DPAD_LEFT,
             "right" to KeyEvent.KEYCODE_DPAD_RIGHT,
+            "move_home" to KeyEvent.KEYCODE_MOVE_HOME,
+            "move_end" to KeyEvent.KEYCODE_MOVE_END,
+            "page_up" to KeyEvent.KEYCODE_PAGE_UP,
+            "page_down" to KeyEvent.KEYCODE_PAGE_DOWN,
+            "vol_up" to KeyEvent.KEYCODE_VOLUME_UP,
+            "vol_down" to KeyEvent.KEYCODE_VOLUME_DOWN,
+            "mute" to KeyEvent.KEYCODE_VOLUME_MUTE,
+        )
+
+        private val WEB_CTRL_KEY_MAP = mapOf(
+            "a" to KeyEvent.KEYCODE_A,
+            "c" to KeyEvent.KEYCODE_C,
+            "x" to KeyEvent.KEYCODE_X,
+            "v" to KeyEvent.KEYCODE_V,
+            "z" to KeyEvent.KEYCODE_Z,
+            "y" to KeyEvent.KEYCODE_Y,
         )
     }
 
@@ -422,7 +439,17 @@ class AgentService : Service() {
             if (normalized == "home" && displayId >= 0 && launchConfiguredDefaultApp(displayId, b)) {
                 return true
             }
-            val keyCode = WEB_KEY_MAP[normalized] ?: return false
+            val isCtrlCombo = normalized.startsWith("ctrl+")
+            val keyCode = if (isCtrlCombo) {
+                WEB_CTRL_KEY_MAP[normalized.removePrefix("ctrl+")]
+            } else {
+                WEB_KEY_MAP[normalized]
+            } ?: return false
+            val metaState = if (isCtrlCombo) {
+                KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON
+            } else {
+                0
+            }
             val targetDisplayId = when {
                 displayId >= 0 -> displayId
                 normalized == "power" -> Display.DEFAULT_DISPLAY
@@ -430,11 +457,11 @@ class AgentService : Service() {
             }
             return try {
                 b.injectKeyEvent(
-                    KeyEvent.ACTION_DOWN, keyCode, 0, 0,
+                    KeyEvent.ACTION_DOWN, keyCode, 0, metaState,
                     targetDisplayId, INJECT_MODE_WAIT_FOR_FINISH
                 )
                 b.injectKeyEvent(
-                    KeyEvent.ACTION_UP, keyCode, 0, 0,
+                    KeyEvent.ACTION_UP, keyCode, 0, metaState,
                     targetDisplayId, INJECT_MODE_WAIT_FOR_FINISH
                 )
                 true
