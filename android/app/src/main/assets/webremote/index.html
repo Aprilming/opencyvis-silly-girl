@@ -166,10 +166,34 @@
   }
   .card h1 { margin: 0 0 6px; font-size: 20px; }
   .card p { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
-  .card input, .card select {
+  .card input, .card select, .card textarea {
     width: 100%; font: inherit; padding: 12px 14px; border-radius: 12px;
     border: 1px solid #34343e; background: #0f0f13; color: var(--text); margin-bottom: 10px;
   }
+  .card textarea {
+    resize: vertical; min-height: 96px; max-height: 40vh; line-height: 1.45;
+  }
+  .app-list {
+    max-height: 46vh; overflow-y: auto; display: flex; flex-direction: column; gap: 4px;
+    margin-bottom: 12px; padding-right: 2px;
+  }
+  .app-item {
+    width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 9px 12px; border-radius: 10px; border: 1px solid #2a2a32; background: #0f0f13;
+    color: var(--text); text-align: left; font-size: 13px;
+  }
+  .app-item:hover { background: #1d1d24; border-color: #3a3a46; }
+  .app-item.top { border-color: rgba(91, 140, 255, .55); background: rgba(91, 140, 255, .12); }
+  .app-item-info { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+  .app-item-name { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .app-item-pkg { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .app-badge {
+    font-size: 10px; padding: 2px 7px; border-radius: 999px; flex-shrink: 0;
+    background: rgba(91, 140, 255, .22); color: #9abaff; font-weight: 600;
+  }
+  .app-badge.sys { background: rgba(255, 255, 255, .07); color: var(--muted); font-weight: 400; }
+  .app-empty { padding: 20px 8px; text-align: center; color: var(--muted); font-size: 13px; }
+  .card-actions.compact { margin-bottom: 10px; }
   .card select {
     appearance: none; -webkit-appearance: none; cursor: pointer;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239a9aa3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
@@ -246,10 +270,18 @@
 
 <div id="actionMenu" class="fps-menu action-menu hidden" role="menu" aria-label="功能菜单">
   <button class="fps-option action-primary" role="menuitem" data-action="compose"><span>输入文本</span><span class="fps-tag">发送文字</span></button>
+  <button class="fps-option" role="menuitem" data-action="apps"><span>应用切换</span><span class="fps-tag">启动/切换</span></button>
+  <button class="fps-option" role="menuitem" data-action="clipboard"><span>剪贴板同步</span><span class="fps-tag">读写/粘贴</span></button>
+  <div class="menu-sep"></div>
+  <div class="menu-row">
+    <button class="fps-option" role="menuitem" data-action="restart_app"><span>重启应用</span></button>
+    <button class="fps-option" role="menuitem" data-action="stop_app"><span>强停应用</span></button>
+  </div>
+  <button class="fps-option" role="menuitem" data-action="rotate_display"><span>横竖屏切换</span><span class="fps-tag">虚拟屏</span></button>
+  <button class="fps-option" role="menuitem" data-action="refresh"><span>刷新画面</span><span class="fps-tag">重绘</span></button>
+  <button class="fps-option" role="menuitem" data-action="recreate_display"><span>重置虚拟桌面</span><span class="fps-tag">重建</span></button>
   <div class="menu-sep"></div>
   <button class="fps-option" role="menuitem" data-action="screenshot"><span>截图保存</span><span class="fps-tag">PNG</span></button>
-  <button class="fps-option" role="menuitem" data-action="recent"><span>最近任务</span><span class="fps-tag">多任务</span></button>
-  <button class="fps-option" role="menuitem" data-action="notif"><span>下拉通知栏</span><span class="fps-tag">通知</span></button>
   <div class="menu-row">
     <button class="fps-option" role="menuitem" data-action="vol_down"><span>音量 -</span></button>
     <button class="fps-option" role="menuitem" data-action="vol_up"><span>音量 +</span></button>
@@ -287,6 +319,38 @@
     <div class="card-actions">
       <button id="composeCancel" class="secondary">取消</button>
       <button id="composeSend">发送</button>
+    </div>
+  </div>
+</div>
+
+<div id="appsModal" class="overlay hidden">
+  <div class="card">
+    <h1>应用切换</h1>
+    <p>选择应用并在虚拟桌面中打开或切到前台</p>
+    <input id="appSearchInput" type="text" autocomplete="off" spellcheck="false" placeholder="搜索应用名称或包名">
+    <div id="appList" class="app-list"><div class="app-empty">正在加载应用列表…</div></div>
+    <div class="card-actions">
+      <button id="appsRefresh" class="secondary">刷新</button>
+      <button id="appsClose">关闭</button>
+    </div>
+  </div>
+</div>
+
+<div id="clipboardModal" class="overlay hidden">
+  <div class="card">
+    <h1>剪贴板同步</h1>
+    <p>读取手机剪贴板，或将文本写入手机并粘贴到虚拟屏</p>
+    <textarea id="clipboardInput" spellcheck="false" placeholder="剪贴板内容"></textarea>
+    <div class="card-actions compact">
+      <button id="clipPull" class="secondary">从手机读取</button>
+      <button id="clipCopyLocal" class="secondary">复制到本机</button>
+    </div>
+    <div class="card-actions">
+      <button id="clipPush" class="secondary">写入手机</button>
+      <button id="clipPushPaste">写入并粘贴</button>
+    </div>
+    <div class="card-actions" style="margin-top:8px;">
+      <button id="clipClose" class="secondary">关闭</button>
     </div>
   </div>
 </div>
@@ -360,6 +424,11 @@
   const fpsOptions = Array.from(fpsMenu.querySelectorAll('.fps-option'));
   const compose = $('compose');
   const composeInput = $('composeInput');
+  const appsModal = $('appsModal');
+  const appSearchInput = $('appSearchInput');
+  const appListEl = $('appList');
+  const clipboardModal = $('clipboardModal');
+  const clipboardInput = $('clipboardInput');
   const kbProxy = $('kbProxy');
   const settingsModal = $('settingsModal');
   const settingInputMode = $('settingInputMode');
@@ -413,8 +482,13 @@
   const HOME_ACTIONS = [
     { id: 'power', label: '电源键（锁屏 / 亮屏）', shortLabel: '电源键' },
     { id: 'screenshot', label: '截图保存（下载当前画面）', shortLabel: '截图' },
-    { id: 'recent', label: '最近任务（多任务切换）', shortLabel: '最近任务' },
-    { id: 'notif', label: '下拉通知栏', shortLabel: '通知栏' },
+    { id: 'apps', label: '应用切换（打开 / 切换应用）', shortLabel: '应用切换' },
+    { id: 'clipboard', label: '剪贴板同步', shortLabel: '剪贴板' },
+    { id: 'restart_app', label: '重启当前虚拟屏应用', shortLabel: '重启应用' },
+    { id: 'stop_app', label: '强制停止当前虚拟屏应用', shortLabel: '强停应用' },
+    { id: 'rotate_display', label: '切换虚拟屏横竖屏', shortLabel: '横竖屏' },
+    { id: 'refresh', label: '刷新画面（请求重绘）', shortLabel: '刷新画面' },
+    { id: 'recreate_display', label: '重置虚拟桌面', shortLabel: '重置桌面' },
     { id: 'vol_up', label: '音量 +', shortLabel: '音量+' },
     { id: 'vol_down', label: '音量 -', shortLabel: '音量-' },
     { id: 'compose', label: '输入文本（弹出输入框）', shortLabel: '输入文本' },
@@ -694,7 +768,11 @@
         if (message.width > 0 && message.height > 0) {
           videoWidth = message.width;
           videoHeight = message.height;
-          if (activeRenderMode === 'video') fit();
+          if (canvas.width !== message.width || canvas.height !== message.height) {
+            canvas.width = message.width;
+            canvas.height = message.height;
+          }
+          fit();
         }
         if (message.codec === 'jpeg' && activeRenderMode === 'video') {
           resetH264Decoders();
@@ -759,6 +837,22 @@
       if (message.woke) {
         toast(message.tookOver ? '已亮屏并接管虚拟桌面' : '已点亮屏幕');
       }
+    } else if (message.t === 'apps') {
+      cachedApps = Array.isArray(message.apps) ? message.apps : [];
+      renderAppList();
+    } else if (message.t === 'clipboard') {
+      if (message.ok) {
+        clipboardInput.value = typeof message.text === 'string' ? message.text : '';
+        if (clipboardPullFeedback) {
+          clipboardPullFeedback = false;
+          toast(clipboardInput.value ? '已读取手机剪贴板' : '手机剪贴板为空');
+        }
+      } else if (clipboardPullFeedback) {
+        clipboardPullFeedback = false;
+        toast('读取手机剪贴板失败');
+      }
+    } else if (message.t === 'action_result') {
+      if (message.message) toast(message.message);
     } else if (message.t === 'error') {
       toast(message.message || '操作失败');
     }
@@ -1531,6 +1625,14 @@
         hideSettings();
         return;
       }
+      if (!appsModal.classList.contains('hidden')) {
+        hideAppsModal();
+        return;
+      }
+      if (!clipboardModal.classList.contains('hidden')) {
+        hideClipboardModal();
+        return;
+      }
     }
     if (e.target !== kbProxy && canUseDesktopKeyboard() && !isEditable(e.target)) {
       if (handleDesktopKeydown(e)) {
@@ -1714,26 +1816,6 @@
     }
   }
 
-  function performSwipe(x1, y1, x2, y2, durationMs) {
-    if (!control) {
-      toast('请先点击“远控”');
-      return false;
-    }
-    endWheelGesture(true);
-    const steps = Math.max(4, Math.round(durationMs / 18));
-    if (!safeSend({ t: 'touch', a: 'down', x: x1, y: y1 })) return false;
-    for (let i = 1; i <= steps; i++) {
-      const t = i / steps;
-      const cx = x1 + (x2 - x1) * t;
-      const cy = y1 + (y2 - y1) * t;
-      setTimeout(() => {
-        if (!connected || !control) return;
-        safeSend({ t: 'touch', a: i === steps ? 'up' : 'move', x: cx, y: cy });
-      }, Math.round((durationMs * i) / steps));
-    }
-    return true;
-  }
-
   function toggleFullscreen() {
     try {
       if (document.fullscreenElement || document.webkitFullscreenElement) {
@@ -1758,11 +1840,32 @@
       case 'screenshot':
         captureScreenshot();
         break;
-      case 'recent':
-        if (key('recent')) toast('最近任务');
+      case 'apps':
+        showAppsModal();
         break;
-      case 'notif':
-        if (performSwipe(0.5, 0.01, 0.5, 0.55, 220)) toast('已下拉通知栏');
+      case 'clipboard':
+        showClipboardModal();
+        break;
+      case 'restart_app':
+        if (!connected) { toast('尚未连接'); return; }
+        if (safeSend({ t: 'restart_app' })) toast('正在重启当前应用…');
+        break;
+      case 'stop_app':
+        if (!connected) { toast('尚未连接'); return; }
+        if (safeSend({ t: 'stop_app' })) toast('正在强制停止当前应用…');
+        break;
+      case 'rotate_display':
+        if (!connected) { toast('尚未连接'); return; }
+        if (safeSend({ t: 'rotate_display' })) toast('正在切换横竖屏…');
+        break;
+      case 'refresh':
+        if (!connected) { toast('尚未连接'); return; }
+        if (safeSend({ t: 'keyframe' })) toast('已请求刷新画面');
+        break;
+      case 'recreate_display':
+        if (!connected) { toast('尚未连接'); return; }
+        if (!confirm('确认重置虚拟桌面？当前虚拟屏中的应用窗口将会关闭并重建桌面。')) return;
+        if (safeSend({ t: 'recreate_display' })) toast('正在重置虚拟桌面…');
         break;
       case 'vol_up':
         if (key('vol_up')) toast('音量 +');
@@ -1937,6 +2040,178 @@
     if (e.target === compose) hideCompose();
   });
 
+  // ── app switcher modal ─────────────────────────────────────────────
+
+  let cachedApps = [];
+
+  function renderAppList() {
+    const q = appSearchInput.value.trim().toLowerCase();
+    const list = q
+      ? cachedApps.filter((a) =>
+          (a.label && a.label.toLowerCase().includes(q)) ||
+          (a.pkg && a.pkg.toLowerCase().includes(q))
+        )
+      : cachedApps;
+    appListEl.innerHTML = '';
+    if (!list.length) {
+      const empty = document.createElement('div');
+      empty.className = 'app-empty';
+      empty.textContent = cachedApps.length ? '未找到匹配的应用' : '暂无可启动的应用';
+      appListEl.appendChild(empty);
+      return;
+    }
+    const frag = document.createDocumentFragment();
+    for (const app of list) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'app-item' + (app.top ? ' top' : '');
+      const info = document.createElement('div');
+      info.className = 'app-item-info';
+      const name = document.createElement('span');
+      name.className = 'app-item-name';
+      name.textContent = app.label || app.pkg;
+      const pkg = document.createElement('span');
+      pkg.className = 'app-item-pkg';
+      pkg.textContent = app.pkg;
+      info.appendChild(name);
+      info.appendChild(pkg);
+      btn.appendChild(info);
+      if (app.top) {
+        const badge = document.createElement('span');
+        badge.className = 'app-badge';
+        badge.textContent = '当前';
+        btn.appendChild(badge);
+      } else if (app.system) {
+        const badge = document.createElement('span');
+        badge.className = 'app-badge sys';
+        badge.textContent = '系统';
+        btn.appendChild(badge);
+      }
+      btn.addEventListener('click', () => {
+        if (!connected) { toast('尚未连接'); return; }
+        if (safeSend({ t: 'launch_app', pkg: app.pkg })) {
+          toast('正在打开 ' + (app.label || app.pkg) + '…');
+          hideAppsModal();
+        }
+      });
+      frag.appendChild(btn);
+    }
+    appListEl.appendChild(frag);
+  }
+
+  function requestAppList() {
+    if (!connected) {
+      toast('尚未连接');
+      return;
+    }
+    appListEl.innerHTML = '<div class="app-empty">正在加载应用列表…</div>';
+    safeSend({ t: 'list_apps' });
+  }
+
+  function showAppsModal() {
+    if (!connected) {
+      toast('尚未连接');
+      return;
+    }
+    blurKbProxy();
+    appSearchInput.value = '';
+    appsModal.classList.remove('hidden');
+    requestAppList();
+    try {
+      appSearchInput.focus({ preventScroll: true });
+    } catch (_) {
+      appSearchInput.focus();
+    }
+  }
+
+  function hideAppsModal() {
+    if (appsModal.classList.contains('hidden')) return;
+    appsModal.classList.add('hidden');
+    appSearchInput.blur();
+    focusKbProxy();
+  }
+
+  appSearchInput.addEventListener('input', renderAppList);
+  $('appsRefresh').addEventListener('click', requestAppList);
+  $('appsClose').addEventListener('click', hideAppsModal);
+  appsModal.addEventListener('click', (e) => {
+    if (e.target === appsModal) hideAppsModal();
+  });
+
+  // ── clipboard sync modal ───────────────────────────────────────────
+
+  let clipboardPullFeedback = false;
+
+  function showClipboardModal() {
+    if (!connected) {
+      toast('尚未连接');
+      return;
+    }
+    blurKbProxy();
+    clipboardPullFeedback = false;
+    clipboardModal.classList.remove('hidden');
+    safeSend({ t: 'get_clipboard' });
+    try {
+      clipboardInput.focus({ preventScroll: true });
+    } catch (_) {
+      clipboardInput.focus();
+    }
+  }
+
+  function hideClipboardModal() {
+    if (clipboardModal.classList.contains('hidden')) return;
+    clipboardModal.classList.add('hidden');
+    clipboardInput.blur();
+    focusKbProxy();
+  }
+
+  $('clipPull').addEventListener('click', () => {
+    if (!connected) { toast('尚未连接'); return; }
+    clipboardPullFeedback = true;
+    safeSend({ t: 'get_clipboard' });
+  });
+
+  $('clipCopyLocal').addEventListener('click', async () => {
+    const val = clipboardInput.value;
+    if (!val) {
+      toast('没有可复制的内容');
+      return;
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(val);
+        toast('已复制到本机剪贴板');
+        return;
+      }
+    } catch (_) {}
+    try {
+      clipboardInput.select();
+      const ok = document.execCommand('copy');
+      toast(ok ? '已复制到本机剪贴板' : '复制失败，请手动全选复制');
+    } catch (_) {
+      toast('复制失败，请手动全选复制');
+    }
+  });
+
+  $('clipPush').addEventListener('click', () => {
+    if (!connected) { toast('尚未连接'); return; }
+    if (safeSend({ t: 'set_clipboard', text: clipboardInput.value, paste: false })) {
+      hideClipboardModal();
+    }
+  });
+
+  $('clipPushPaste').addEventListener('click', () => {
+    if (!connected) { toast('尚未连接'); return; }
+    if (safeSend({ t: 'set_clipboard', text: clipboardInput.value, paste: true })) {
+      hideClipboardModal();
+    }
+  });
+
+  $('clipClose').addEventListener('click', hideClipboardModal);
+  clipboardModal.addEventListener('click', (e) => {
+    if (e.target === clipboardModal) hideClipboardModal();
+  });
+
   // ── desktop keyboard proxy (auto-disabled in mobile mode) ──────────
 
   const DESKTOP_KEY_MAP = {
@@ -1961,6 +2236,8 @@
     if (!connected || !control || !screenOn) return false;
     if (!$('login').classList.contains('hidden')) return false;
     if (!compose.classList.contains('hidden')) return false;
+    if (!appsModal.classList.contains('hidden')) return false;
+    if (!clipboardModal.classList.contains('hidden')) return false;
     if (!settingsModal.classList.contains('hidden')) return false;
     if (!actionMenu.classList.contains('hidden')) return false;
     if (!fpsMenu.classList.contains('hidden')) return false;

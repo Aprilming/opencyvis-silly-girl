@@ -28,7 +28,7 @@ class ConfigRepository(context: Context) {
         private const val KEY_IM_REASONING_EFFORT = "im_reasoning_effort"
         private const val KEY_IM_PERMISSION_MODE = "im_permission_mode"
         private const val KEY_IM_SESSION_MODE = "im_session_mode"
-        private const val KEY_IM_LAST_CONV_PREFIX = "im_last_conv_"
+        internal const val KEY_IM_LAST_CONV_PREFIX = "im_last_conv_"
         const val IM_SESSION_CONTINUE = "continue"
         const val IM_SESSION_NEW = "new"
         private const val KEY_CHAT_STEP_SCREENSHOTS = "chat_step_screenshots_enabled"

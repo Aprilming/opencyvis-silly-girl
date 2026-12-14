@@ -14,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
@@ -56,6 +57,14 @@ data class WebDisplayInfo(
 data class WebCapturedFrame(
     val jpeg: ByteArray,
     val generation: Long?,
+)
+
+/** A launchable app entry shown in the web remote app switcher. */
+data class WebAppEntry(
+    val packageName: String,
+    val label: String,
+    val isTop: Boolean,
+    val isSystem: Boolean,
 )
 
 /**
@@ -119,6 +128,32 @@ interface WebRemoteBridge {
     fun createVirtualDisplay() {
         onClientConnected()
     }
+
+    /** List launchable apps along with the current top package on the virtual display. */
+    suspend fun listLaunchableApps(): Pair<String?, List<WebAppEntry>> = null to emptyList()
+
+    /** Launch [packageName] onto the virtual display. */
+    suspend fun launchAppOnDisplay(packageName: String): Pair<Boolean, String> =
+        false to "当前环境不支持应用启动"
+
+    /** Force-stop (and optionally relaunch) the current foreground app on the virtual display. */
+    suspend fun stopOrRestartCurrentApp(restart: Boolean): Pair<Boolean, String> =
+        false to "当前环境不支持停止应用"
+
+    /** Read the Android device clipboard text. */
+    suspend fun getClipboardText(): Pair<Boolean, String> = false to ""
+
+    /** Write [text] to the Android device clipboard, optionally pasting it into the virtual display. */
+    suspend fun setClipboardText(text: String, paste: Boolean): Pair<Boolean, String> =
+        false to "当前环境不支持剪贴板同步"
+
+    /** Toggle virtual display orientation between portrait and landscape. */
+    suspend fun rotateVirtualDisplay(): Pair<Boolean, String> =
+        false to "当前环境不支持切换横竖屏"
+
+    /** Destroy and recreate the virtual display when idle. */
+    suspend fun recreateVirtualDisplay(): Pair<Boolean, String> =
+        false to "当前环境不支持重置虚拟桌面"
 
     /**
      * Called when a browser connects. Implementations can lazily create the
@@ -1029,6 +1064,17 @@ class WebRemoteServer(
             sendJson(JSONObject().put("t", "display_destroyed"))
         }
 
+        fun sendActionResult(action: String, ok: Boolean, message: String) {
+            if (!open) return
+            sendJson(
+                JSONObject()
+                    .put("t", "action_result")
+                    .put("action", action)
+                    .put("ok", ok)
+                    .put("message", message)
+            )
+        }
+
         fun releaseControlIfActive() {
             if (control) setControl(false)
         }
@@ -1258,8 +1304,8 @@ class WebRemoteServer(
                     if (useH264) {
                         needsKeyFrame = true
                         requestH264KeyFrame()
-                        forceNextFrame = true
                     }
+                    forceNextFrame = true
                 }
                 "fps" -> {
                     val applied = applyFps(message.opt("fps"))
@@ -1310,6 +1356,97 @@ class WebRemoteServer(
                                 .put("shown", shown)
                                 .put("message", statusMsg)
                         )
+                    }
+                }
+                "list_apps" -> {
+                    scope.launch {
+                        val (topPkg, apps) = bridge.listLaunchableApps()
+                        val arr = JSONArray()
+                        for (app in apps) {
+                            arr.put(
+                                JSONObject()
+                                    .put("pkg", app.packageName)
+                                    .put("label", app.label)
+                                    .put("top", app.isTop)
+                                    .put("system", app.isSystem)
+                            )
+                        }
+                        sendJson(
+                            JSONObject()
+                                .put("t", "apps")
+                                .put("topPackage", topPkg ?: JSONObject.NULL)
+                                .put("apps", arr)
+                        )
+                    }
+                }
+                "launch_app" -> {
+                    val pkg = message.optString("pkg")
+                    if (pkg.isNotEmpty()) {
+                        scope.launch {
+                            val (ok, msg) = bridge.launchAppOnDisplay(pkg)
+                            if (ok) {
+                                forceNextFrame = true
+                                for (client in clients) client.sendState()
+                            }
+                            sendActionResult("launch_app", ok, msg)
+                        }
+                    }
+                }
+                "stop_app", "restart_app" -> {
+                    val action = message.optString("t")
+                    val restart = action == "restart_app"
+                    scope.launch {
+                        val (ok, msg) = bridge.stopOrRestartCurrentApp(restart)
+                        if (ok) forceNextFrame = true
+                        sendActionResult(action, ok, msg)
+                    }
+                }
+                "get_clipboard" -> {
+                    scope.launch {
+                        val (ok, clipText) = bridge.getClipboardText()
+                        sendJson(
+                            JSONObject()
+                                .put("t", "clipboard")
+                                .put("ok", ok)
+                                .put("text", clipText)
+                        )
+                    }
+                }
+                "set_clipboard" -> {
+                    val clipText = message.optString("text", "")
+                    val paste = message.optBoolean("paste", false)
+                    scope.launch {
+                        val (ok, msg) = bridge.setClipboardText(clipText, paste)
+                        if (ok && paste) forceNextFrame = true
+                        sendActionResult("set_clipboard", ok, msg)
+                    }
+                }
+                "rotate_display" -> {
+                    scope.launch {
+                        val (ok, msg) = bridge.rotateVirtualDisplay()
+                        if (ok) {
+                            for (client in clients) {
+                                if (client.useH264) client.needsKeyFrame = true
+                                client.sendState()
+                            }
+                            requestH264KeyFrame()
+                            forceNextFrame = true
+                        }
+                        sendActionResult("rotate_display", ok, msg)
+                    }
+                }
+                "recreate_display" -> {
+                    scope.launch {
+                        val (ok, msg) = bridge.recreateVirtualDisplay()
+                        if (ok) {
+                            for (client in clients) {
+                                if (client.useH264) client.needsKeyFrame = true
+                                client.sendState()
+                            }
+                            requestH264KeyFrame()
+                            forceNextFrame = true
+                        }
+                        sendActionResult("recreate_display", ok, msg)
                     }
                 }
                 "ping" -> sendJson(JSONObject().put("t", "pong"))
