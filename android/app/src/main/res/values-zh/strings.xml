@@ -151,6 +151,7 @@
     <string name="tool_handoff">请求用户操作</string>
     <string name="tool_parallel">并行工具调用</string>
     <string name="tool_web_remote">Web 远程桌面</string>
+    <string name="tool_proxy">双协议代理</string>
     <string name="tool_generic">工具调用</string>
     <string name="tool_failed">失败</string>
     <string name="tool_failed_duration">失败 · %1$s</string>
@@ -1551,6 +1552,25 @@
         <item>quick</item>
         <item>agent</item>
     </string-array>
+    <string name="pref_notification_listener_im_channel_title">推送 IM 通道</string>
+    <string-array name="notification_listener_im_channel_entries">
+        <item>自动（当前活跃或全部已配对）</item>
+        <item>全部已配对通道</item>
+        <item>Telegram</item>
+        <item>飞书</item>
+        <item>QQ</item>
+        <item>钉钉</item>
+    </string-array>
+    <string-array name="notification_listener_im_channel_values">
+        <item>auto</item>
+        <item>all</item>
+        <item>telegram</item>
+        <item>feishu</item>
+        <item>qq</item>
+        <item>dingtalk</item>
+    </string-array>
+    <string name="pref_notification_listener_im_channel_paired_suffix">（已配对）</string>
+    <string name="pref_notification_listener_im_channel_unpaired_suffix">（未配对）</string>
     <string name="pref_notification_listener_need_im_hint">请先启用并配对远程 IM（飞书 / Telegram / QQ），才能接收转发通知。</string>
 
     <!-- Startup & Background -->
@@ -1640,6 +1660,7 @@
     <string name="pref_proxy_vpn_summary_off">未连接 · 独立管理 OpenVPN 与代理节点</string>
     <string name="pref_proxy_vpn_summary_connected">已连接 · %1$s</string>
     <string name="pref_proxy_vpn_summary_connecting">正在连接…</string>
+    <string name="pref_proxy_vpn_summary_paused">已暂停 · 点击可恢复连接</string>
     <string name="pref_proxy_vpn_summary_error">连接异常：%1$s</string>
 
     <string name="proxy_dashboard_title">双协议代理</string>
@@ -1651,8 +1672,10 @@
     <string name="proxy_status_disconnected">未连接</string>
     <string name="proxy_status_connecting">正在连接…</string>
     <string name="proxy_status_connected">已连接</string>
+    <string name="proxy_status_paused">已暂停</string>
     <string name="proxy_status_error">连接失败</string>
     <string name="proxy_action_connect">连接</string>
+    <string name="proxy_action_resume">恢复</string>
     <string name="proxy_action_disconnect">断开</string>
     <string name="proxy_action_manage">管理</string>
     <string name="proxy_action_preview_yaml">预览配置</string>

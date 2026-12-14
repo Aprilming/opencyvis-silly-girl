@@ -195,6 +195,7 @@
     <string name="tool_handoff">User handoff</string>
     <string name="tool_parallel">Parallel tool calls</string>
     <string name="tool_web_remote">Web Remote</string>
+    <string name="tool_proxy">Dual-Protocol Proxy</string>
     <string name="tool_generic">Tool call</string>
     <string name="tool_failed">Failed</string>
     <string name="tool_failed_duration">Failed · %1$s</string>
@@ -1595,6 +1596,25 @@
         <item>quick</item>
         <item>agent</item>
     </string-array>
+    <string name="pref_notification_listener_im_channel_title">Target IM Channel</string>
+    <string-array name="notification_listener_im_channel_entries">
+        <item>Auto (active or all paired)</item>
+        <item>All paired channels</item>
+        <item>Telegram</item>
+        <item>Feishu</item>
+        <item>QQ</item>
+        <item>DingTalk</item>
+    </string-array>
+    <string-array name="notification_listener_im_channel_values">
+        <item>auto</item>
+        <item>all</item>
+        <item>telegram</item>
+        <item>feishu</item>
+        <item>qq</item>
+        <item>dingtalk</item>
+    </string-array>
+    <string name="pref_notification_listener_im_channel_paired_suffix"> (Paired)</string>
+    <string name="pref_notification_listener_im_channel_unpaired_suffix"> (Not paired)</string>
     <string name="pref_notification_listener_need_im_hint">Enable and pair Remote IM (Feishu / Telegram / QQ) to receive forwarded notifications.</string>
 
     <!-- Startup & Background -->
@@ -1684,6 +1704,7 @@
     <string name="pref_proxy_vpn_summary_off">Disconnected · Manage OpenVPN &amp; Proxy nodes</string>
     <string name="pref_proxy_vpn_summary_connected">Connected · %1$s</string>
     <string name="pref_proxy_vpn_summary_connecting">Connecting…</string>
+    <string name="pref_proxy_vpn_summary_paused">Paused · Tap to resume</string>
     <string name="pref_proxy_vpn_summary_error">Error: %1$s</string>
 
     <string name="proxy_dashboard_title">Dual-Protocol Proxy</string>
@@ -1695,8 +1716,10 @@
     <string name="proxy_status_disconnected">Disconnected</string>
     <string name="proxy_status_connecting">Connecting…</string>
     <string name="proxy_status_connected">Connected</string>
+    <string name="proxy_status_paused">Paused</string>
     <string name="proxy_status_error">Connection Error</string>
     <string name="proxy_action_connect">Connect</string>
+    <string name="proxy_action_resume">Resume</string>
     <string name="proxy_action_disconnect">Disconnect</string>
     <string name="proxy_action_manage">Manage</string>
     <string name="proxy_action_preview_yaml">Preview YAML</string>

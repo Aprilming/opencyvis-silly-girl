@@ -264,6 +264,11 @@ class AgentService : Service() {
     // ── Web remote desktop ──────────────────────────────────────────────
 
     private var webRemoteServer: WebRemoteServer? = null
+    private val proxyToolExecutor by lazy {
+        ai.sillygirl.proxy.ProxyToolExecutor(
+            ai.sillygirl.proxy.AndroidProxyControlBackend(applicationContext)
+        )
+    }
     private val frpClientManager by lazy { FrpClientManager(applicationContext) }
     @Volatile
     private var webRemoteStartError: String? = null
@@ -1166,6 +1171,10 @@ class AgentService : Service() {
                 onWebRemoteControl = { action ->
                     handleAiWebRemoteControl(action)
                 },
+                onProxyControl = { action ->
+                    val res = proxyToolExecutor.execute(action)
+                    res.ok to res.message
+                },
             )
             engine = newEngine
             currentInstruction = instruction
@@ -1238,7 +1247,7 @@ class AgentService : Service() {
             try {
                 val messages = historyRepo.getMessages(conversationId)
                 val transcript = AutoMemoryExtractor.buildTranscript(messages, finalResult)
-                if (transcript.length < 8) return@launch
+                if (!AutoMemoryExtractor.shouldExtract(transcript)) return@launch
 
                 client = createLlmClient()
                 val textClient = client as? TextCompletionClient ?: return@launch
@@ -1419,6 +1428,10 @@ class AgentService : Service() {
             },
             onWebRemoteControl = { action ->
                 handleAiWebRemoteControl(action)
+            },
+            onProxyControl = { action ->
+                val res = proxyToolExecutor.execute(action)
+                res.ok to res.message
             },
         )
         engine = newEngine
