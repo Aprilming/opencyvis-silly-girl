@@ -63,8 +63,8 @@ android {
         applicationId = "ai.sillygirl"
         minSdk = 30  // Android 11+ for SurfaceControl.screenshot()
         targetSdk = 36
-        versionCode = 237
-        versionName = "2.3.7"
+        versionCode = 238
+        versionName = "2.3.8"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         externalNativeBuild {

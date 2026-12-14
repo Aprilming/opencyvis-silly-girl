@@ -324,30 +324,35 @@ class ProxyDashboardActivity : BaseActivity() {
                 statusText.text = getString(R.string.proxy_status_connected)
                 connectBtn.text = getString(R.string.proxy_action_disconnect)
                 connectBtn.setBackgroundResource(R.drawable.bg_action_btn_danger)
+                connectBtn.setTextColor(ContextCompat.getColor(this, R.color.color_danger))
             }
             VpnConnectionState.CONNECTING -> {
                 statusDot.setBackgroundResource(R.drawable.bg_acp_status_dot_offline)
                 statusText.text = getString(R.string.proxy_status_connecting)
                 connectBtn.text = getString(R.string.proxy_action_disconnect)
                 connectBtn.setBackgroundResource(R.drawable.bg_action_btn)
+                connectBtn.setTextColor(ContextCompat.getColor(this, R.color.on_surface_medium))
             }
             VpnConnectionState.PAUSED -> {
                 statusDot.setBackgroundResource(R.drawable.bg_proxy_status_dot_connecting)
                 statusText.text = getString(R.string.proxy_status_paused)
                 connectBtn.text = getString(R.string.proxy_action_resume)
                 connectBtn.setBackgroundResource(R.drawable.bg_ai_primary_button)
+                connectBtn.setTextColor(ContextCompat.getColor(this, R.color.settings_on_accent))
             }
             VpnConnectionState.ERROR -> {
                 statusDot.setBackgroundResource(R.drawable.bg_acp_status_dot_offline)
                 statusText.text = getString(R.string.proxy_status_error)
                 connectBtn.text = getString(R.string.proxy_action_connect)
                 connectBtn.setBackgroundResource(R.drawable.bg_ai_primary_button)
+                connectBtn.setTextColor(ContextCompat.getColor(this, R.color.settings_on_accent))
             }
             VpnConnectionState.DISCONNECTED -> {
                 statusDot.setBackgroundResource(R.drawable.bg_acp_status_dot_offline)
                 statusText.text = getString(R.string.proxy_status_disconnected)
                 connectBtn.text = getString(R.string.proxy_action_connect)
                 connectBtn.setBackgroundResource(R.drawable.bg_ai_primary_button)
+                connectBtn.setTextColor(ContextCompat.getColor(this, R.color.settings_on_accent))
             }
         }
 

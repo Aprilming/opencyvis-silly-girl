@@ -82,6 +82,7 @@ import ai.sillygirl.webremote.WebCapturedFrame
 import ai.sillygirl.webremote.WebDisplayInfo
 import ai.sillygirl.webremote.FrpClientManager
 import ai.sillygirl.webremote.FrpConfig
+import ai.sillygirl.webremote.H264StreamEncoder
 import ai.sillygirl.webremote.WebRemoteBridge
 import ai.sillygirl.webremote.WebRemoteServer
 import kotlinx.coroutines.CompletableDeferred
@@ -337,16 +338,35 @@ class AgentService : Service() {
             }
         }
 
+        override fun waitForNextFrame(lastGeneration: Long, timeoutMs: Long): Long? {
+            val vdm = virtualDisplayManager ?: return null
+            return if (vdm.hasLocalDisplay && !vdm.isUsingExternalSurface) {
+                vdm.waitForNextFrame(lastGeneration, timeoutMs)
+            } else {
+                null
+            }
+        }
+
+        override fun supportsH264(): Boolean {
+            val vdm = virtualDisplayManager ?: return false
+            return vdm.hasLocalDisplay && !vdm.isUsingExternalSurface
+        }
+
+        override fun renderLatestFrameForH264(encoder: H264StreamEncoder): Long? {
+            val vdm = virtualDisplayManager ?: return null
+            if (!vdm.hasLocalDisplay || vdm.isUsingExternalSurface) return null
+            return vdm.renderLatestFrameTo { bitmap -> encoder.encodeBitmap(bitmap) }
+        }
+
         override fun captureFrame(maxWidth: Int, quality: Int): WebCapturedFrame? {
             val vdm = virtualDisplayManager ?: return null
             val displayId = vdm.displayId
             if (displayId < 0) return null
 
             if (vdm.hasLocalDisplay && !vdm.isUsingExternalSurface) {
-                val frame = vdm.captureLatestFrame()
-                if (frame != null) {
-                    val jpeg = encodeWebFrame(frame.bitmap, maxWidth, quality)
-                    if (jpeg != null) return WebCapturedFrame(jpeg, frame.generation)
+                val encoded = vdm.encodeLatestFrameJpeg(maxWidth, quality)
+                if (encoded != null) {
+                    return WebCapturedFrame(encoded.first, encoded.second)
                 }
             }
 
@@ -614,30 +634,6 @@ class AgentService : Service() {
         is AgentState.WaitingForHandoff -> "handoff"
         is AgentState.Error -> "error"
         else -> "idle"
-    }
-
-    private fun encodeWebFrame(bitmap: Bitmap, maxWidth: Int, quality: Int): ByteArray? {
-        var scaled: Bitmap? = null
-        var rgb: Bitmap? = null
-        return try {
-            scaled = if (maxWidth > 0 && bitmap.width > maxWidth) {
-                val height = (bitmap.height * (maxWidth.toFloat() / bitmap.width))
-                    .toInt()
-                    .coerceAtLeast(1)
-                Bitmap.createScaledBitmap(bitmap, maxWidth, height, true)
-            } else {
-                bitmap
-            }
-            rgb = ImageUtil.convertToRgb(scaled)
-            ImageUtil.toJpegBytes(rgb, quality)
-        } catch (e: Exception) {
-            Log.w(TAG, "Web frame encode failed: ${e.message}")
-            null
-        } finally {
-            if (rgb != null && rgb !== scaled) runCatching { rgb.recycle() }
-            if (scaled != null && scaled !== bitmap) runCatching { scaled.recycle() }
-            runCatching { bitmap.recycle() }
-        }
     }
 
     /** The name of the currently active backend (e.g. "system", "shizuku", "adb-direct"), or null. */

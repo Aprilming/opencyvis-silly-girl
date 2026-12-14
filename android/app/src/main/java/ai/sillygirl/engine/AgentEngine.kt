@@ -780,6 +780,7 @@ class AgentEngine(
                 if (!browserContextActive && blacklistedPackages.isNotEmpty()) {
                     val displayId = virtualDisplayManager?.displayId ?: 0
                     val topPkg = VdAccessibilityService.getTopPackageOnDisplay(displayId)
+                        ?: virtualDisplayManager?.getTopTaskPackageOnDisplay(displayId)
                     if (topPkg != null && topPkg in blacklistedPackages) {
                         Log.i(TAG, "Blacklist gate: protected app $topPkg active at step $step")
                         val reason = "Protected app ($topPkg) is active. Returning control to user."
