@@ -166,6 +166,9 @@ Android 系统同一时间只允许运行一个 `VpnService`，传统方式下�
 2. 打开 **傻妞**，按引导完成 **ADB 无线配对**（看到 6 位配对码后下拉通知栏直接输入）或授权已运行的 **Shizuku**。
 3. 进入 **设置 → AI 服务配置** 填写你的云端或本地 LLM 接口即可使用。
 
+> [!TIP]
+> **关闭 Wi-Fi 时开启权限**：常规 ADB 无线调试需要连接 Wi-Fi；如果希望在**关闭 Wi-Fi** 的同时开启权限，可以使用 [shevery](https://github.com/HmnDev-Tech/shevery) + **TCP 模式 ADB** + **兼容性存根**。
+
 也支持通过 Deeplink 快速写入配置：
 
 ```bash

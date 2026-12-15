@@ -166,6 +166,9 @@ See [docs/model-benchmarks.md](docs/model-benchmarks.md) for full benchmark resu
 2. Open **Silly Girl** and complete the setup wizard via **ADB wireless pairing** (enter the 6-digit code directly in the notification shade) or grant access via **Shizuku**.
 3. Open **Settings → AI Service Profiles** and add your LLM endpoint (cloud or local).
 
+> [!TIP]
+> **Enabling Permissions with Wi-Fi Off**: Standard wireless ADB pairing requires Wi-Fi. If you want to enable permissions while **Wi-Fi is turned off**, you can use [shevery](https://github.com/HmnDev-Tech/shevery) + **TCP mode ADB** + **Compatibility Stub**.
+
 You can also configure a provider via deeplink:
 
 ```bash
