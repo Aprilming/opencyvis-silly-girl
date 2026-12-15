@@ -92,10 +92,10 @@
 - 部署说明见 [docs/remote-acp-vps.md](docs/remote-acp-vps.md)。
 
 ### 5. IM 远程控制与 Web 远程桌面
-- **IM 远程控制**：通过 **飞书**、**Telegram** 或 **QQ** 机器人远程下发任务、接收进度与截图、回答追问，并在设置页实时查看连接状态与一键重连。详见 [docs/remote-im-usage.md](docs/remote-im-usage.md)。
+- **IM 远程控制**：通过 **飞书**、**钉钉**、**Telegram** 或 **QQ** 机器人远程下发任务、接收进度与截图、回答追问，并在设置页实时查看连接状态与一键重连。详见 [docs/remote-im-usage.md](docs/remote-im-usage.md)。
 - **Web 远程桌面 & FRP**：在局域网浏览器、异地组网（如 OpenVPN）或通过内置 FRP 内网穿透公网实时查看并操控虚拟桌面。详见 [docs/web-remote-frp.md](docs/web-remote-frp.md)。
   - **🔒 密码防爆破保护**：Web 远程桌面密码 / 访问令牌**连续输入错误 5 次后会自动关闭远程桌面**，防止公网暴露时的暴力破解。
-  - **🤖 支持 AI 自主开关与管理**：**AI 具备直接操作 Web 远程桌面与 FRP 的能力**——你可以直接在对话中（或通过飞书 / Telegram / QQ 远程 IM）让 AI 按需开启/关闭远程桌面、启停 FRP 内网穿透并发送访问地址，用完即关，安全又省心。
+  - **🤖 支持 AI 自主开关与管理**：**AI 具备直接操作 Web 远程桌面与 FRP 的能力**——你可以直接在对话中（或通过飞书 / 钉钉 / Telegram / QQ 远程 IM）让 AI 按需开启/关闭远程桌面、启停 FRP 内网穿透并发送访问地址，用完即关，安全又省心。
 
 ### 6. 内置双协议代理与异地组网（Clash / mihomo + OpenVPN / Tailscale）
 > 特别感谢 [@cat-clever](https://github.com/cat-clever) 设计并贡献本模块。
@@ -204,7 +204,7 @@ AOSP 集成与平台签名说明见 [android/README-AOSP.md](android/README-AOSP
 - [设备端 Linux 沙盒](docs/linux-sandbox.md)
 - [远端 ACP 部署指南（VPS）](docs/remote-acp-vps.md)
 - [Web 远程桌面与 FRP 部署指南](docs/web-remote-frp.md)
-- [IM 远程控制使用说明（飞书 / Telegram / QQ）](docs/remote-im-usage.md)
+- [IM 远程控制使用说明（飞书 / 钉钉 / Telegram / QQ）](docs/remote-im-usage.md)
 - [模型评测报告](docs/model-benchmarks.md)
 - [AOSP 系统应用集成](android/README-AOSP.md)
 
