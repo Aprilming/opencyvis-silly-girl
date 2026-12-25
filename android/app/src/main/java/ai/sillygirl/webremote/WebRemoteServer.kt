@@ -13,6 +13,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
@@ -65,6 +66,27 @@ data class WebAppEntry(
     val label: String,
     val isTop: Boolean,
     val isSystem: Boolean,
+)
+
+/** One active notification shown in the web remote notification panel. */
+data class WebNotificationEntry(
+    val key: String,
+    val packageName: String,
+    val appName: String,
+    val title: String,
+    val text: String,
+    val subText: String,
+    val postTime: Long,
+    val isClearable: Boolean,
+    val isOngoing: Boolean,
+)
+
+/** Result of listing the device's active notifications. */
+data class WebNotificationsResult(
+    val ok: Boolean,
+    val permissionGranted: Boolean,
+    val notifications: List<WebNotificationEntry> = emptyList(),
+    val message: String = "",
 )
 
 /**
@@ -146,6 +168,22 @@ interface WebRemoteBridge {
     /** Write [text] to the Android device clipboard, optionally pasting it into the virtual display. */
     suspend fun setClipboardText(text: String, paste: Boolean): Pair<Boolean, String> =
         false to "当前环境不支持剪贴板同步"
+
+    /** List the device's active status bar notifications. */
+    suspend fun listNotifications(): WebNotificationsResult =
+        WebNotificationsResult(
+            ok = false,
+            permissionGranted = false,
+            message = "当前环境不支持读取通知栏消息",
+        )
+
+    /** Dismiss active clearable notifications by key. */
+    suspend fun dismissNotifications(keys: List<String>): Pair<Boolean, String> =
+        false to "当前环境不支持清理通知栏消息"
+
+    /** Dismiss all active clearable notifications. */
+    suspend fun clearAllNotifications(): Pair<Boolean, String> =
+        false to "当前环境不支持清理通知栏消息"
 
     /** Toggle virtual display orientation between portrait and landscape. */
     suspend fun rotateVirtualDisplay(): Pair<Boolean, String> =
@@ -1075,6 +1113,33 @@ class WebRemoteServer(
             )
         }
 
+        private fun sendNotifications(result: WebNotificationsResult) {
+            if (!open) return
+            val arr = JSONArray()
+            for (item in result.notifications) {
+                arr.put(
+                    JSONObject()
+                        .put("key", item.key)
+                        .put("pkg", item.packageName)
+                        .put("app", item.appName)
+                        .put("title", item.title)
+                        .put("text", item.text)
+                        .put("subText", item.subText)
+                        .put("postTime", item.postTime)
+                        .put("clearable", item.isClearable)
+                        .put("ongoing", item.isOngoing)
+                )
+            }
+            sendJson(
+                JSONObject()
+                    .put("t", "notifications")
+                    .put("ok", result.ok)
+                    .put("permissionGranted", result.permissionGranted)
+                    .put("message", result.message)
+                    .put("notifications", arr)
+            )
+        }
+
         fun releaseControlIfActive() {
             if (control) setControl(false)
         }
@@ -1419,6 +1484,42 @@ class WebRemoteServer(
                         val (ok, msg) = bridge.setClipboardText(clipText, paste)
                         if (ok && paste) forceNextFrame = true
                         sendActionResult("set_clipboard", ok, msg)
+                    }
+                }
+                "list_notifications" -> {
+                    scope.launch {
+                        val result = bridge.listNotifications()
+                        sendNotifications(result)
+                    }
+                }
+                "dismiss_notifications" -> {
+                    val keys = ArrayList<String>()
+                    val arr = message.optJSONArray("keys")
+                    if (arr != null) {
+                        for (i in 0 until arr.length()) {
+                            val key = arr.optString(i, "")
+                            if (key.isNotBlank()) keys.add(key)
+                        }
+                    }
+                    val singleKey = message.optString("key", "")
+                    if (singleKey.isNotBlank()) keys.add(singleKey)
+                    scope.launch {
+                        val (ok, msg) = bridge.dismissNotifications(keys)
+                        sendActionResult("dismiss_notifications", ok, msg)
+                        if (ok) {
+                            delay(150)
+                            sendNotifications(bridge.listNotifications())
+                        }
+                    }
+                }
+                "clear_notifications" -> {
+                    scope.launch {
+                        val (ok, msg) = bridge.clearAllNotifications()
+                        sendActionResult("clear_notifications", ok, msg)
+                        if (ok) {
+                            delay(150)
+                            sendNotifications(bridge.listNotifications())
+                        }
                     }
                 }
                 "rotate_display" -> {

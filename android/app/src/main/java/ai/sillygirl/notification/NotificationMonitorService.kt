@@ -8,6 +8,7 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
 import ai.sillygirl.config.ConfigRepository
+import ai.sillygirl.webremote.WebNotificationEntry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -27,6 +28,9 @@ class NotificationMonitorService : NotificationListenerService() {
         private const val DEDUP_WINDOW_MS = 60_000L
         private const val MAX_DEDUP_ENTRIES = 128
 
+        @Volatile
+        var instance: NotificationMonitorService? = null
+
         fun isNotificationAccessGranted(context: Context): Boolean {
             val enabled = Settings.Secure.getString(
                 context.contentResolver,
@@ -36,6 +40,22 @@ class NotificationMonitorService : NotificationListenerService() {
             val flat = component.flattenToString()
             val shortFlat = component.flattenToShortString()
             return enabled.split(':').any { it == flat || it == shortFlat }
+        }
+
+        /**
+         * Whether a status bar notification is safe for the web remote panel to
+         * dismiss: clearable, not ongoing, not a group summary and not FLAG_NO_CLEAR.
+         */
+        internal fun isClearableNotification(
+            sbnClearable: Boolean,
+            sbnOngoing: Boolean,
+            flags: Int,
+        ): Boolean {
+            if (!sbnClearable || sbnOngoing) return false
+            if ((flags and Notification.FLAG_GROUP_SUMMARY) != 0) return false
+            if ((flags and Notification.FLAG_NO_CLEAR) != 0) return false
+            if ((flags and Notification.FLAG_ONGOING_EVENT) != 0) return false
+            return true
         }
     }
 
@@ -59,10 +79,115 @@ class NotificationMonitorService : NotificationListenerService() {
         }
     }
 
+    override fun onListenerConnected() {
+        super.onListenerConnected()
+        instance = this
+    }
+
+    override fun onListenerDisconnected() {
+        if (instance === this) {
+            instance = null
+        }
+        super.onListenerDisconnected()
+    }
+
     override fun onDestroy() {
+        if (instance === this) {
+            instance = null
+        }
         eventQueue.close()
         scope.cancel()
         super.onDestroy()
+    }
+
+    /** Current active notifications, newest first, for the web remote panel. */
+    fun listActiveNotifications(): List<WebNotificationEntry> {
+        val entries = ArrayList<WebNotificationEntry>()
+        try {
+            val active = activeNotifications ?: emptyArray()
+            for (sbn in active) {
+                try {
+                    val notification = sbn.notification ?: continue
+                    if ((notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0) continue
+                    val extras = notification.extras
+                    val title = extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim().orEmpty()
+                    val text = extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.trim().orEmpty()
+                    val bigText = extras?.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()?.trim().orEmpty()
+                    val subText = extras?.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString()?.trim().orEmpty()
+                    var body = if (bigText.length > text.length) bigText else text
+                    if (title.isBlank() && body.isBlank()) {
+                        body = notification.tickerText?.toString()?.trim().orEmpty()
+                    }
+                    if (title.isBlank() && body.isBlank() && subText.isBlank()) continue
+                    val pkg = sbn.packageName ?: ""
+                    entries.add(
+                        WebNotificationEntry(
+                            key = sbn.key ?: "",
+                            packageName = pkg,
+                            appName = resolveAppName(pkg),
+                            title = title,
+                            text = body,
+                            subText = subText,
+                            postTime = sbn.postTime,
+                            isClearable = sbn.isClearable,
+                            isOngoing = sbn.isOngoing,
+                        )
+                    )
+                } catch (_: Exception) {
+                    // Skip a malformed notification and keep listing the rest.
+                }
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to list active notifications: ${e.message}")
+        }
+        return entries.sortedByDescending { it.postTime }
+    }
+
+    /** Dismiss the given active clearable notifications; returns how many were requested. */
+    fun dismissNotifications(keys: List<String>): Int {
+        val unique = keys.filter { it.isNotBlank() }.toSet()
+        if (unique.isEmpty()) return 0
+        return try {
+            val active = activeNotifications ?: emptyArray()
+            var count = 0
+            for (sbn in active) {
+                try {
+                    val key = sbn.key ?: continue
+                    if (key !in unique) continue
+                    val notification = sbn.notification ?: continue
+                    if (!isClearableNotification(sbn.isClearable, sbn.isOngoing, notification.flags)) continue
+                    cancelNotification(key)
+                    count++
+                } catch (_: Exception) {
+                }
+            }
+            count
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to dismiss notifications: ${e.message}")
+            0
+        }
+    }
+
+    /** Cancel every active clearable non-ongoing notification; returns how many were requested. */
+    fun clearAllClearableNotifications(): Int {
+        return try {
+            val active = activeNotifications ?: emptyArray()
+            var count = 0
+            for (sbn in active) {
+                try {
+                    val notification = sbn.notification ?: continue
+                    if (!isClearableNotification(sbn.isClearable, sbn.isOngoing, notification.flags)) continue
+                    val key = sbn.key ?: continue
+                    cancelNotification(key)
+                    count++
+                } catch (_: Exception) {
+                }
+            }
+            count
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to clear notifications: ${e.message}")
+            0
+        }
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {

@@ -193,6 +193,42 @@
   }
   .app-badge.sys { background: rgba(255, 255, 255, .07); color: var(--muted); font-weight: 400; }
   .app-empty { padding: 20px 8px; text-align: center; color: var(--muted); font-size: 13px; }
+  #notificationsModal .card { max-width: 420px; }
+  .notif-list {
+    max-height: 46vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;
+    margin-bottom: 12px; padding-right: 2px;
+  }
+  .notif-item {
+    display: flex; align-items: flex-start; gap: 10px; padding: 9px 10px;
+    border-radius: 10px; border: 1px solid #2a2a32; background: #0f0f13;
+  }
+  .notif-item input[type="checkbox"] {
+    width: 16px; height: 16px; margin: 2px 0 0; padding: 0;
+    accent-color: var(--accent); flex-shrink: 0; cursor: pointer;
+  }
+  .notif-main { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+  .notif-meta {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11px; color: var(--muted);
+  }
+  .notif-app {
+    font-weight: 500; color: #c9c9d4;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .notif-time { flex-shrink: 0; }
+  .notif-badge {
+    font-size: 10px; padding: 1px 6px; border-radius: 999px; flex-shrink: 0;
+    background: rgba(255, 255, 255, .08); color: var(--muted);
+  }
+  .notif-title { font-size: 13px; font-weight: 500; word-break: break-word; }
+  .notif-text { font-size: 12px; color: var(--muted); line-height: 1.4; white-space: pre-wrap; word-break: break-word; }
+  .notif-sub { font-size: 11px; color: #777782; word-break: break-word; }
+  .card .notif-del {
+    width: auto; flex-shrink: 0; padding: 4px 9px; font-size: 11px; font-weight: 500;
+    border-radius: 8px; background: rgba(255, 92, 92, .12);
+    border-color: rgba(255, 92, 92, .3); color: var(--danger);
+  }
+  .notif-selection.hidden { display: none; }
   .card-actions.compact { margin-bottom: 10px; }
   .card select {
     appearance: none; -webkit-appearance: none; cursor: pointer;
@@ -273,6 +309,7 @@
   <button class="fps-option" role="menuitem" data-action="show_ime"><span>显示远程键盘</span><span class="fps-tag">系统键盘</span></button>
   <button class="fps-option" role="menuitem" data-action="apps"><span>应用切换</span><span class="fps-tag">启动/切换</span></button>
   <button class="fps-option" role="menuitem" data-action="clipboard"><span>剪贴板同步</span><span class="fps-tag">读写/粘贴</span></button>
+  <button class="fps-option" role="menuitem" data-action="notifications"><span>通知栏消息</span><span class="fps-tag">查看/清理</span></button>
   <div class="menu-sep"></div>
   <div class="menu-row">
     <button class="fps-option" role="menuitem" data-action="restart_app"><span>重启应用</span></button>
@@ -356,6 +393,24 @@
   </div>
 </div>
 
+<div id="notificationsModal" class="overlay hidden">
+  <div class="card">
+    <h1>通知栏消息</h1>
+    <p id="notifStatus">正在读取通知…</p>
+    <input id="notifSearchInput" type="text" autocomplete="off" spellcheck="false" placeholder="搜索应用名、标题或内容">
+    <div id="notifList" class="notif-list"><div class="app-empty">正在加载通知…</div></div>
+    <div id="notifSelectionBar" class="card-actions compact notif-selection hidden">
+      <button id="notifDeleteSelected" class="secondary">删除选中 (0)</button>
+      <button id="notifClearSelection" class="secondary">取消选择</button>
+    </div>
+    <div class="card-actions">
+      <button id="notifRefresh" class="secondary">刷新</button>
+      <button id="notifClearAll" class="secondary">清空全部</button>
+      <button id="notifClose">关闭</button>
+    </div>
+  </div>
+</div>
+
 <div id="settingsModal" class="overlay hidden">
   <div class="card">
     <h1>偏好设置</h1>
@@ -430,6 +485,15 @@
   const appListEl = $('appList');
   const clipboardModal = $('clipboardModal');
   const clipboardInput = $('clipboardInput');
+  const notificationsModal = $('notificationsModal');
+  const notifStatus = $('notifStatus');
+  const notifSearchInput = $('notifSearchInput');
+  const notifListEl = $('notifList');
+  const notifSelectionBar = $('notifSelectionBar');
+  const notifDeleteSelected = $('notifDeleteSelected');
+  const notifClearSelection = $('notifClearSelection');
+  const notifRefresh = $('notifRefresh');
+  const notifClearAll = $('notifClearAll');
   const kbProxy = $('kbProxy');
   const settingsModal = $('settingsModal');
   const settingInputMode = $('settingInputMode');
@@ -485,6 +549,7 @@
     { id: 'screenshot', label: '截图保存（下载当前画面）', shortLabel: '截图' },
     { id: 'apps', label: '应用切换（打开 / 切换应用）', shortLabel: '应用切换' },
     { id: 'clipboard', label: '剪贴板同步', shortLabel: '剪贴板' },
+    { id: 'notifications', label: '通知栏消息（查看 / 清理通知）', shortLabel: '通知栏' },
     { id: 'restart_app', label: '重启当前虚拟屏应用', shortLabel: '重启应用' },
     { id: 'stop_app', label: '强制停止当前虚拟屏应用', shortLabel: '强停应用' },
     { id: 'rotate_display', label: '切换虚拟屏横竖屏', shortLabel: '横竖屏' },
@@ -702,6 +767,7 @@
       blurKbProxy();
       updateControl();
       hideCompose();
+      hideNotificationsModal();
       toggleActionMenu(false);
       attempts++;
       if (!everConnected) {
@@ -853,10 +919,18 @@
         clipboardPullFeedback = false;
         toast('读取手机剪贴板失败');
       }
+    } else if (message.t === 'notifications') {
+      notificationsPermissionGranted = message.permissionGranted !== false;
+      notificationsStatusMessage = typeof message.message === 'string' ? message.message : '';
+      cachedNotifications = Array.isArray(message.notifications) ? message.notifications : [];
+      renderNotifications();
     } else if (message.t === 'ime') {
       toast(message.message || (message.shown ? '已呼出安卓系统键盘' : '未能呼出安卓系统键盘'));
     } else if (message.t === 'action_result') {
       if (message.message) toast(message.message);
+      if (message.action === 'dismiss_notifications' || message.action === 'clear_notifications') {
+        if (message.ok) selectedNotificationKeys.clear();
+      }
     } else if (message.t === 'error') {
       toast(message.message || '操作失败');
     }
@@ -1637,6 +1711,10 @@
         hideClipboardModal();
         return;
       }
+      if (!notificationsModal.classList.contains('hidden')) {
+        hideNotificationsModal();
+        return;
+      }
     }
     if (e.target !== kbProxy && canUseDesktopKeyboard() && !isEditable(e.target)) {
       if (handleDesktopKeydown(e)) {
@@ -1849,6 +1927,9 @@
         break;
       case 'clipboard':
         showClipboardModal();
+        break;
+      case 'notifications':
+        showNotificationsModal();
         break;
       case 'restart_app':
         if (!connected) { toast('尚未连接'); return; }
@@ -2233,6 +2314,225 @@
     if (e.target === clipboardModal) hideClipboardModal();
   });
 
+  // ── notifications modal ────────────────────────────────────────────
+
+  let cachedNotifications = [];
+  let notificationsPermissionGranted = true;
+  let notificationsStatusMessage = '';
+  const selectedNotificationKeys = new Set();
+
+  function formatNotificationTime(ts) {
+    const n = Number(ts);
+    if (!isFinite(n) || n <= 0) return '';
+    const d = new Date(n);
+    const now = new Date();
+    const pad2 = (v) => String(v).padStart(2, '0');
+    const hm = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+    if (d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate()) {
+      return hm;
+    }
+    return pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' + hm;
+  }
+
+  function updateNotificationSelectionUi() {
+    const count = selectedNotificationKeys.size;
+    notifSelectionBar.classList.toggle('hidden', count === 0);
+    notifDeleteSelected.textContent = '删除选中 (' + count + ')';
+  }
+
+  function renderNotifications() {
+    const clearableList = cachedNotifications.filter((n) => n && n.clearable);
+    if (!notificationsPermissionGranted) {
+      notifStatus.textContent = notificationsStatusMessage || '未开启通知使用权，请在手机「设置 → 通知监听」中授权傻妞';
+    } else if (cachedNotifications.length) {
+      notifStatus.textContent = '共 ' + cachedNotifications.length + ' 条通知 · ' + clearableList.length + ' 条可清除';
+    } else {
+      notifStatus.textContent = notificationsStatusMessage || '当前没有通知消息';
+    }
+    notifClearAll.disabled = !notificationsPermissionGranted || !clearableList.length;
+
+    const validKeys = new Set(clearableList.map((n) => n.key));
+    for (const key of Array.from(selectedNotificationKeys)) {
+      if (!validKeys.has(key)) selectedNotificationKeys.delete(key);
+    }
+    updateNotificationSelectionUi();
+
+    const q = notifSearchInput.value.trim().toLowerCase();
+    const list = q
+      ? cachedNotifications.filter((n) =>
+          [n.app, n.pkg, n.title, n.text, n.subText].some((v) =>
+            typeof v === 'string' && v.toLowerCase().includes(q)
+          )
+        )
+      : cachedNotifications;
+
+    notifListEl.innerHTML = '';
+    if (!list.length) {
+      const empty = document.createElement('div');
+      empty.className = 'app-empty';
+      if (!notificationsPermissionGranted) {
+        empty.textContent = '请先在手机上开启通知使用权';
+      } else if (!cachedNotifications.length) {
+        empty.textContent = '暂无通知消息';
+      } else {
+        empty.textContent = '未找到匹配的通知';
+      }
+      notifListEl.appendChild(empty);
+      return;
+    }
+
+    const frag = document.createDocumentFragment();
+    for (const n of list) {
+      const item = document.createElement('div');
+      item.className = 'notif-item';
+
+      if (n.clearable) {
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = selectedNotificationKeys.has(n.key);
+        cb.setAttribute('aria-label', '选择通知');
+        cb.addEventListener('change', () => {
+          if (cb.checked) selectedNotificationKeys.add(n.key);
+          else selectedNotificationKeys.delete(n.key);
+          updateNotificationSelectionUi();
+        });
+        item.appendChild(cb);
+      }
+
+      const main = document.createElement('div');
+      main.className = 'notif-main';
+      const meta = document.createElement('div');
+      meta.className = 'notif-meta';
+      const appEl = document.createElement('span');
+      appEl.className = 'notif-app';
+      appEl.textContent = n.app || n.pkg || '未知应用';
+      meta.appendChild(appEl);
+      const timeText = formatNotificationTime(n.postTime);
+      if (timeText) {
+        const timeEl = document.createElement('span');
+        timeEl.className = 'notif-time';
+        timeEl.textContent = timeText;
+        meta.appendChild(timeEl);
+      }
+      if (!n.clearable) {
+        const badge = document.createElement('span');
+        badge.className = 'notif-badge';
+        badge.textContent = n.ongoing ? '常驻' : '不可清除';
+        meta.appendChild(badge);
+      }
+      main.appendChild(meta);
+
+      if (n.title) {
+        const titleEl = document.createElement('div');
+        titleEl.className = 'notif-title';
+        titleEl.textContent = n.title;
+        main.appendChild(titleEl);
+      }
+      if (n.text) {
+        const textEl = document.createElement('div');
+        textEl.className = 'notif-text';
+        textEl.textContent = n.text;
+        main.appendChild(textEl);
+      }
+      if (n.subText) {
+        const subEl = document.createElement('div');
+        subEl.className = 'notif-sub';
+        subEl.textContent = n.subText;
+        main.appendChild(subEl);
+      }
+      item.appendChild(main);
+
+      if (n.clearable) {
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'notif-del';
+        del.textContent = '删除';
+        del.addEventListener('click', () => {
+          if (!connected) { toast('尚未连接'); return; }
+          if (!safeSend({ t: 'dismiss_notifications', keys: [n.key] })) {
+            toast('发送失败，请检查连接');
+            return;
+          }
+          selectedNotificationKeys.delete(n.key);
+          renderNotifications();
+          toast('正在删除通知…');
+        });
+        item.appendChild(del);
+      }
+      frag.appendChild(item);
+    }
+    notifListEl.appendChild(frag);
+  }
+
+  function requestNotifications() {
+    if (!connected) {
+      toast('尚未连接');
+      return;
+    }
+    if (!cachedNotifications.length) {
+      notifListEl.innerHTML = '<div class="app-empty">正在加载通知…</div>';
+    }
+    safeSend({ t: 'list_notifications' });
+  }
+
+  function showNotificationsModal() {
+    if (!connected) {
+      toast('尚未连接');
+      return;
+    }
+    blurKbProxy();
+    notifSearchInput.value = '';
+    cachedNotifications = [];
+    notificationsPermissionGranted = true;
+    notificationsStatusMessage = '';
+    selectedNotificationKeys.clear();
+    notifStatus.textContent = '正在读取通知…';
+    notifListEl.innerHTML = '<div class="app-empty">正在加载通知…</div>';
+    updateNotificationSelectionUi();
+    notifClearAll.disabled = true;
+    notificationsModal.classList.remove('hidden');
+    requestNotifications();
+    try {
+      notifSearchInput.focus({ preventScroll: true });
+    } catch (_) {
+      notifSearchInput.focus();
+    }
+  }
+
+  function hideNotificationsModal() {
+    if (notificationsModal.classList.contains('hidden')) return;
+    notificationsModal.classList.add('hidden');
+    notifSearchInput.blur();
+    focusKbProxy();
+  }
+
+  notifSearchInput.addEventListener('input', renderNotifications);
+  notifRefresh.addEventListener('click', requestNotifications);
+  notifClearSelection.addEventListener('click', () => {
+    selectedNotificationKeys.clear();
+    renderNotifications();
+  });
+  notifDeleteSelected.addEventListener('click', () => {
+    if (!connected) { toast('尚未连接'); return; }
+    const keys = Array.from(selectedNotificationKeys);
+    if (!keys.length) return;
+    if (safeSend({ t: 'dismiss_notifications', keys })) {
+      toast('正在删除选中的通知…');
+    }
+  });
+  notifClearAll.addEventListener('click', () => {
+    if (!connected) { toast('尚未连接'); return; }
+    if (!cachedNotifications.some((n) => n && n.clearable)) return;
+    if (!confirm('确认清空全部可清除通知？不可清除 / 常驻通知会保留。')) return;
+    if (safeSend({ t: 'clear_notifications' })) {
+      toast('正在清空可清除通知…');
+    }
+  });
+  $('notifClose').addEventListener('click', hideNotificationsModal);
+  notificationsModal.addEventListener('click', (e) => {
+    if (e.target === notificationsModal) hideNotificationsModal();
+  });
+
   // ── desktop keyboard proxy (auto-disabled in mobile mode) ──────────
 
   const DESKTOP_KEY_MAP = {
@@ -2259,6 +2559,7 @@
     if (!compose.classList.contains('hidden')) return false;
     if (!appsModal.classList.contains('hidden')) return false;
     if (!clipboardModal.classList.contains('hidden')) return false;
+    if (!notificationsModal.classList.contains('hidden')) return false;
     if (!settingsModal.classList.contains('hidden')) return false;
     if (!actionMenu.classList.contains('hidden')) return false;
     if (!fpsMenu.classList.contains('hidden')) return false;

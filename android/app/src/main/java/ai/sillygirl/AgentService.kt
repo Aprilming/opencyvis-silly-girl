@@ -87,8 +87,10 @@ import ai.sillygirl.webremote.WebDisplayInfo
 import ai.sillygirl.webremote.FrpClientManager
 import ai.sillygirl.webremote.FrpConfig
 import ai.sillygirl.webremote.H264StreamEncoder
+import ai.sillygirl.webremote.WebNotificationsResult
 import ai.sillygirl.webremote.WebRemoteBridge
 import ai.sillygirl.webremote.WebRemoteServer
+import ai.sillygirl.notification.NotificationMonitorService
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -757,6 +759,60 @@ class AgentService : Service() {
                 true to "已写入剪贴板（粘贴未生效）"
             }
         }
+
+        override suspend fun listNotifications(): WebNotificationsResult =
+            withContext(Dispatchers.IO) {
+                if (!NotificationMonitorService.isNotificationAccessGranted(this@AgentService)) {
+                    return@withContext WebNotificationsResult(
+                        ok = false,
+                        permissionGranted = false,
+                        message = "未开启通知使用权，请在手机「设置 → 通知监听」中授权傻妞",
+                    )
+                }
+                val service = NotificationMonitorService.instance
+                    ?: return@withContext WebNotificationsResult(
+                        ok = false,
+                        permissionGranted = true,
+                        message = "通知监听服务尚未连接，请稍后重试或重新开关通知使用权",
+                    )
+                val entries = service.listActiveNotifications()
+                WebNotificationsResult(
+                    ok = true,
+                    permissionGranted = true,
+                    notifications = entries,
+                    message = if (entries.isEmpty()) "当前没有通知消息" else "共 ${entries.size} 条通知",
+                )
+            }
+
+        override suspend fun dismissNotifications(keys: List<String>): Pair<Boolean, String> =
+            withContext(Dispatchers.IO) {
+                if (!NotificationMonitorService.isNotificationAccessGranted(this@AgentService)) {
+                    return@withContext false to "未开启通知使用权，请在手机「设置 → 通知监听」中授权傻妞"
+                }
+                val service = NotificationMonitorService.instance
+                    ?: return@withContext false to "通知监听服务尚未连接，请稍后重试或重新开关通知使用权"
+                val count = service.dismissNotifications(keys)
+                if (count > 0) {
+                    true to "已删除 $count 条通知"
+                } else {
+                    false to "没有可删除的通知"
+                }
+            }
+
+        override suspend fun clearAllNotifications(): Pair<Boolean, String> =
+            withContext(Dispatchers.IO) {
+                if (!NotificationMonitorService.isNotificationAccessGranted(this@AgentService)) {
+                    return@withContext false to "未开启通知使用权，请在手机「设置 → 通知监听」中授权傻妞"
+                }
+                val service = NotificationMonitorService.instance
+                    ?: return@withContext false to "通知监听服务尚未连接，请稍后重试或重新开关通知使用权"
+                val count = service.clearAllClearableNotifications()
+                if (count > 0) {
+                    true to "已清空全部可清除通知"
+                } else {
+                    false to "没有可清除的通知"
+                }
+            }
 
         override suspend fun rotateVirtualDisplay(): Pair<Boolean, String> =
             withContext(Dispatchers.IO) {

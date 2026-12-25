@@ -57,6 +57,48 @@ class WebRemoteServerTest {
 
         val injectedKeys = java.util.concurrent.CopyOnWriteArrayList<String>()
 
+        val dismissedKeyBatches = java.util.concurrent.CopyOnWriteArrayList<List<String>>()
+
+        @Volatile
+        var notificationListResult: WebNotificationsResult = WebNotificationsResult(
+            ok = true,
+            permissionGranted = true,
+            notifications = listOf(
+                WebNotificationEntry(
+                    key = "pkg1|1|null|0",
+                    packageName = "com.example.chat",
+                    appName = "示例聊天",
+                    title = "新消息",
+                    text = "你好",
+                    subText = "同事",
+                    postTime = 1_700_000_000_000L,
+                    isClearable = true,
+                    isOngoing = false,
+                ),
+                WebNotificationEntry(
+                    key = "pkg2|2|null|0",
+                    packageName = "com.example.music",
+                    appName = "示例音乐",
+                    title = "正在播放",
+                    text = "歌曲",
+                    subText = "",
+                    postTime = 1_700_000_100_000L,
+                    isClearable = false,
+                    isOngoing = true,
+                ),
+            ),
+            message = "共 2 条通知",
+        )
+
+        @Volatile
+        var dismissResponse: Pair<Boolean, String> = true to "已删除 1 条通知"
+
+        @Volatile
+        var clearResponse: Pair<Boolean, String> = true to "已清空全部可清除通知"
+
+        @Volatile
+        var clearRequestCount: Int = 0
+
         override fun displayInfo() = WebDisplayInfo(
             displayId = if (displayAlive) 7 else -1,
             width = if (displayAlive) 1080 else 0,
@@ -96,6 +138,18 @@ class WebRemoteServerTest {
         override fun setControlActive(active: Boolean) {
             controlEnabled = active
         }
+
+        override suspend fun listNotifications(): WebNotificationsResult = notificationListResult
+
+        override suspend fun dismissNotifications(keys: List<String>): Pair<Boolean, String> {
+            dismissedKeyBatches.add(keys)
+            return dismissResponse
+        }
+
+        override suspend fun clearAllNotifications(): Pair<Boolean, String> {
+            clearRequestCount++
+            return clearResponse
+        }
     }
 
     @After
@@ -126,6 +180,8 @@ class WebRemoteServerTest {
         assertTrue("index should include direct compose input", page.contains("id=\"compose\"") && page.contains("id=\"composeInput\""))
         assertTrue("index should not include removed Android keyboard menu or power/backspace buttons", !page.contains("id=\"inputOptionAndroidIme\"") && !page.contains("id=\"btnPower\"") && !page.contains("id=\"btnBackspace\""))
         assertTrue("index should include gesture and wheel settings modal", page.contains("id=\"settingsModal\"") && page.contains("id=\"settingHomeDouble\"") && page.contains("id=\"settingHomeLong\""))
+        assertTrue("index should include notifications action in menu", page.contains("data-action=\"notifications\"") && page.contains("通知栏消息"))
+        assertTrue("index should include notifications modal", page.contains("id=\"notificationsModal\""))
     }
 
     @Test
@@ -607,6 +663,217 @@ class WebRemoteServerTest {
         client.connectionPool.evictAll()
     }
 
+    @Test
+    fun `lists dismisses and clears notifications over websocket`() {
+        val bridge = FakeBridge()
+        val port = startServer(bridge)
+        val client = OkHttpClient.Builder()
+            .readTimeout(0, TimeUnit.MILLISECONDS)
+            .build()
+        val messages = LinkedBlockingQueue<String>()
+
+        val ws = client.newWebSocket(
+            Request.Builder().url("ws://127.0.0.1:$port/ws?token=$TOKEN").build(),
+            object : WebSocketListener() {
+                override fun onMessage(webSocket: WebSocket, text: String) {
+                    messages.offer(text)
+                }
+            }
+        )
+        ws.send("""{"t":"hello"}""")
+        assertNotNull(awaitMessage(messages) { it.contains("\"t\":\"state\"") })
+
+        ws.send("""{"t":"list_notifications"}""")
+        val listed = awaitMessage(messages) { it.contains("\"t\":\"notifications\"") }
+        assertNotNull("expected notifications message", listed)
+        val listedText = listed!!
+        assertTrue("should report ok=true: $listedText", listedText.contains("\"ok\":true"))
+        assertTrue("should report permissionGranted=true: $listedText", listedText.contains("\"permissionGranted\":true"))
+        assertTrue("should include first notification key: $listedText", listedText.contains("\"key\":\"pkg1|1|null|0\""))
+        assertTrue("should include app name: $listedText", listedText.contains("\"app\":\"示例聊天\""))
+        assertTrue("should include title: $listedText", listedText.contains("\"title\":\"新消息\""))
+        assertTrue("should include clearable flag: $listedText", listedText.contains("\"clearable\":true"))
+        assertTrue("should include ongoing flag: $listedText", listedText.contains("\"ongoing\":true"))
+
+        // Single-key dismiss (legacy `key` field) followed by a fresh notifications push.
+        ws.send("""{"t":"dismiss_notifications","key":"pkg1|1|null|0"}""")
+        val singleResult = awaitMessage(messages) {
+            it.contains("\"t\":\"action_result\"") && it.contains("\"action\":\"dismiss_notifications\"")
+        }
+        assertNotNull("expected dismiss action result", singleResult)
+        assertTrue("single dismiss should succeed: $singleResult", singleResult!!.contains("\"ok\":true"))
+        val refreshedAfterSingle = awaitMessage(messages) { it.contains("\"t\":\"notifications\"") }
+        assertNotNull("expected refreshed notifications after single dismiss", refreshedAfterSingle)
+        assertEquals(listOf(listOf("pkg1|1|null|0")), bridge.dismissedKeyBatches.toList())
+
+        // Multi-key dismiss via `keys` array.
+        ws.send("""{"t":"dismiss_notifications","keys":["pkg1|1|null|0","pkg3|3|null|0"]}""")
+        val multiResult = awaitMessage(messages) {
+            it.contains("\"t\":\"action_result\"") && it.contains("\"action\":\"dismiss_notifications\"")
+        }
+        assertNotNull("expected multi dismiss action result", multiResult)
+        val refreshedAfterMulti = awaitMessage(messages) { it.contains("\"t\":\"notifications\"") }
+        assertNotNull("expected refreshed notifications after multi dismiss", refreshedAfterMulti)
+        assertEquals(2, bridge.dismissedKeyBatches.size)
+        assertEquals(
+            listOf("pkg1|1|null|0", "pkg3|3|null|0"),
+            bridge.dismissedKeyBatches[1]
+        )
+
+        // Clear all clearable notifications.
+        ws.send("""{"t":"clear_notifications"}""")
+        val clearResult = awaitMessage(messages) {
+            it.contains("\"t\":\"action_result\"") && it.contains("\"action\":\"clear_notifications\"")
+        }
+        assertNotNull("expected clear action result", clearResult)
+        assertTrue("clear should succeed: $clearResult", clearResult!!.contains("\"ok\":true"))
+        val refreshedAfterClear = awaitMessage(messages) { it.contains("\"t\":\"notifications\"") }
+        assertNotNull("expected refreshed notifications after clear", refreshedAfterClear)
+        assertEquals(1, bridge.clearRequestCount)
+
+        ws.close(1000, "done")
+        client.dispatcher.executorService.shutdown()
+        client.connectionPool.evictAll()
+    }
+
+    @Test
+    fun `notifications report missing permission`() {
+        val bridge = FakeBridge()
+        bridge.notificationListResult = WebNotificationsResult(
+            ok = false,
+            permissionGranted = false,
+            message = "未开启通知使用权",
+        )
+        bridge.dismissResponse = false to "未开启通知使用权"
+        val port = startServer(bridge)
+        val client = OkHttpClient.Builder()
+            .readTimeout(0, TimeUnit.MILLISECONDS)
+            .build()
+        val messages = LinkedBlockingQueue<String>()
+
+        val ws = client.newWebSocket(
+            Request.Builder().url("ws://127.0.0.1:$port/ws?token=$TOKEN").build(),
+            object : WebSocketListener() {
+                override fun onMessage(webSocket: WebSocket, text: String) {
+                    messages.offer(text)
+                }
+            }
+        )
+        ws.send("""{"t":"hello"}""")
+        assertNotNull(awaitMessage(messages) { it.contains("\"t\":\"state\"") })
+
+        ws.send("""{"t":"list_notifications"}""")
+        val listed = awaitMessage(messages) { it.contains("\"t\":\"notifications\"") }
+        assertNotNull("expected notifications message", listed)
+        assertTrue("should report permissionGranted=false: $listed", listed!!.contains("\"permissionGranted\":false"))
+        assertTrue("should report ok=false: $listed", listed.contains("\"ok\":false"))
+
+        ws.send("""{"t":"dismiss_notifications","keys":["k1"]}""")
+        val result = awaitMessage(messages) {
+            it.contains("\"t\":\"action_result\"") && it.contains("\"action\":\"dismiss_notifications\"")
+        }
+        assertNotNull("expected dismiss action result", result)
+        assertTrue("dismiss should fail without permission: $result", result!!.contains("\"ok\":false"))
+        assertEquals(listOf(listOf("k1")), bridge.dismissedKeyBatches.toList())
+
+        ws.close(1000, "done")
+        client.dispatcher.executorService.shutdown()
+        client.connectionPool.evictAll()
+    }
+
+    @Test
+    fun `dismiss_notifications ignores empty blank and missing keys`() {
+        val bridge = FakeBridge()
+        bridge.dismissResponse = false to "没有可删除的通知"
+        val port = startServer(bridge)
+        val client = OkHttpClient.Builder()
+            .readTimeout(0, TimeUnit.MILLISECONDS)
+            .build()
+        val messages = LinkedBlockingQueue<String>()
+
+        val ws = client.newWebSocket(
+            Request.Builder().url("ws://127.0.0.1:$port/ws?token=$TOKEN").build(),
+            object : WebSocketListener() {
+                override fun onMessage(webSocket: WebSocket, text: String) {
+                    messages.offer(text)
+                }
+            }
+        )
+        ws.send("""{"t":"hello"}""")
+        assertNotNull(awaitMessage(messages) { it.contains("\"t\":\"state\"") })
+
+        val requests = listOf(
+            """{"t":"dismiss_notifications","keys":[]}""",
+            """{"t":"dismiss_notifications","keys":["   ",""]}""",
+            """{"t":"dismiss_notifications"}""",
+        )
+        for (request in requests) {
+            ws.send(request)
+            val result = awaitMessage(messages) {
+                it.contains("\"t\":\"action_result\"") && it.contains("\"action\":\"dismiss_notifications\"")
+            }
+            assertNotNull("expected dismiss action result for $request", result)
+            assertTrue("dismiss should fail with no valid keys: $result", result!!.contains("\"ok\":false"))
+        }
+        assertEquals(3, bridge.dismissedKeyBatches.size)
+        assertTrue(
+            "blank keys should be filtered before reaching the bridge",
+            bridge.dismissedKeyBatches.all { it.isEmpty() }
+        )
+        assertNoMessage(messages, 400) { it.contains("\"t\":\"notifications\"") }
+
+        ws.close(1000, "done")
+        client.dispatcher.executorService.shutdown()
+        client.connectionPool.evictAll()
+    }
+
+    @Test
+    fun `clear_notifications reports failure and does not refresh`() {
+        val bridge = FakeBridge()
+        bridge.clearResponse = false to "未开启通知使用权，请在手机「设置 → 通知监听」中授权傻妞"
+        val port = startServer(bridge)
+        val client = OkHttpClient.Builder()
+            .readTimeout(0, TimeUnit.MILLISECONDS)
+            .build()
+        val messages = LinkedBlockingQueue<String>()
+
+        val ws = client.newWebSocket(
+            Request.Builder().url("ws://127.0.0.1:$port/ws?token=$TOKEN").build(),
+            object : WebSocketListener() {
+                override fun onMessage(webSocket: WebSocket, text: String) {
+                    messages.offer(text)
+                }
+            }
+        )
+        ws.send("""{"t":"hello"}""")
+        assertNotNull(awaitMessage(messages) { it.contains("\"t\":\"state\"") })
+
+        ws.send("""{"t":"clear_notifications"}""")
+        val denied = awaitMessage(messages) {
+            it.contains("\"t\":\"action_result\"") && it.contains("\"action\":\"clear_notifications\"")
+        }
+        assertNotNull("expected clear action result", denied)
+        assertTrue("clear should report ok=false: $denied", denied!!.contains("\"ok\":false"))
+        assertTrue("clear should surface permission message: $denied", denied.contains("通知使用权"))
+        assertNoMessage(messages, 500) { it.contains("\"t\":\"notifications\"") }
+        assertEquals(1, bridge.clearRequestCount)
+
+        bridge.clearResponse = false to "没有可清除的通知"
+        ws.send("""{"t":"clear_notifications"}""")
+        val empty = awaitMessage(messages) {
+            it.contains("\"t\":\"action_result\"") && it.contains("\"action\":\"clear_notifications\"")
+        }
+        assertNotNull("expected second clear action result", empty)
+        assertTrue("second clear should report ok=false: $empty", empty!!.contains("\"ok\":false"))
+        assertTrue("second clear should explain no clearable notifications: $empty", empty.contains("没有可清除的通知"))
+        assertNoMessage(messages, 500) { it.contains("\"t\":\"notifications\"") }
+        assertEquals(2, bridge.clearRequestCount)
+
+        ws.close(1000, "done")
+        client.dispatcher.executorService.shutdown()
+        client.connectionPool.evictAll()
+    }
+
     private fun httpGet(url: String): String? {
         val connection = URL(url).openConnection() as HttpURLConnection
         connection.connectTimeout = 5_000
@@ -630,6 +897,21 @@ class WebRemoteServerTest {
             if (predicate(message)) return message
         }
         return null
+    }
+
+    private fun assertNoMessage(
+        queue: LinkedBlockingQueue<String>,
+        timeoutMs: Long,
+        predicate: (String) -> Boolean,
+    ) {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            val message = queue.poll(50, TimeUnit.MILLISECONDS) ?: continue
+            if (message.startsWith("FAILURE:")) return
+            if (predicate(message)) {
+                throw AssertionError("unexpected message: $message")
+            }
+        }
     }
 
     private companion object {
