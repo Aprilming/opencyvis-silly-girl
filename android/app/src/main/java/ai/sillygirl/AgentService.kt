@@ -270,6 +270,7 @@ class AgentService : Service() {
     @Volatile
     private var autoRestartAttempts = 0
     private var autoRestartJob: Job? = null
+    private var startAgentJob: Job? = null
     /** Re-attach the original attachment when the same run is restarted. */
     @Volatile
     private var currentImageBase64: String? = null
@@ -1113,6 +1114,8 @@ class AgentService : Service() {
         disconnectObserverJob?.cancel()
         autoMemoryJob?.cancel()
         autoMemoryJob = null
+        startAgentJob?.cancel()
+        startAgentJob = null
         releaseAgentWakeLock()
         engine?.destroy()
         engine = null
@@ -1247,6 +1250,9 @@ class AgentService : Service() {
             autoRestartJob?.cancel()
             autoRestartJob = null
         }
+        val generation = runGeneration
+        startAgentJob?.cancel()
+        startAgentJob = null
         runReasoningEffort = reasoningEffortOverride
         runPermissionMode = permissionModeOverride
         currentTaskSource = ConversationEntity.normalizeSource(source)
@@ -1279,8 +1285,9 @@ class AgentService : Service() {
         val llmClient: LLMClientInterface = createLlmClient()
 
         // Await backend detection, then create VDM + engine in coroutine
-        scope.launch {
+        startAgentJob = scope.launch {
             val b = backend ?: backendDeferred.await()
+            if (generation != runGeneration) return@launch
 
             // Always use VirtualDisplay — reuse existing when the configured
             // resolution still matches, otherwise recreate it.
@@ -1288,6 +1295,7 @@ class AgentService : Service() {
             var vdm = virtualDisplayManager
             var displayId: Int
             var displaySize: Point?
+            var createdDisplay: VirtualDisplayManager? = null
 
             if (vdm != null && vdm.isCreated &&
                 vdm.width == desiredSize.width && vdm.height == desiredSize.height
@@ -1307,6 +1315,7 @@ class AgentService : Service() {
                     displayId = id
                     displaySize = Point(vdm.width, vdm.height)
                     virtualDisplayManager = vdm
+                    createdDisplay = vdm
                     Log.i(TAG, "Virtual display created: $id (${vdm.width}x${vdm.height})")
                 } else {
                     Log.e(TAG, "Failed to create virtual display")
@@ -1322,6 +1331,21 @@ class AgentService : Service() {
                     }
                     return@launch
                 }
+            }
+
+            fun cleanupAbandonedDisplay() {
+                createdDisplay?.let { display ->
+                    runCatching { display.destroy() }
+                        .onFailure { Log.w(TAG, "Failed to destroy abandoned display: ${it.message}") }
+                    if (virtualDisplayManager === display) {
+                        virtualDisplayManager = null
+                    }
+                }
+            }
+
+            if (generation != runGeneration) {
+                cleanupAbandonedDisplay()
+                return@launch
             }
 
             // The agent now owns this display; disabling web remote must not
@@ -1344,6 +1368,10 @@ class AgentService : Service() {
             } else {
                 ConversationMetrics()
             }
+            if (generation != runGeneration) {
+                cleanupAbandonedDisplay()
+                return@launch
+            }
 
             val actionExecutor = ActionExecutor(
                 this@AgentService,
@@ -1357,6 +1385,10 @@ class AgentService : Service() {
                 blacklistedPackages = config.blacklistedPackages
             )
 
+            if (generation != runGeneration) {
+                cleanupAbandonedDisplay()
+                return@launch
+            }
             val newEngine = AgentEngine(
                 llmClient,
                 actionExecutor,
@@ -1465,6 +1497,17 @@ class AgentService : Service() {
             engine = newEngine
             currentInstruction = instruction
             _engineFlow.value = newEngine
+            if (generation != runGeneration) {
+                runCatching { newEngine.destroy() }
+                    .onFailure { Log.w(TAG, "Failed to destroy abandoned engine: ${it.message}") }
+                if (engine === newEngine) {
+                    engine = null
+                    _engineFlow.value = null
+                    currentInstruction = ""
+                }
+                cleanupAbandonedDisplay()
+                return@launch
+            }
             observeConnectorState(b)
             newEngine.start(instruction)
 
@@ -2290,6 +2333,8 @@ class AgentService : Service() {
         autoRestartAttempts = 0
         autoRestartJob?.cancel()
         autoRestartJob = null
+        startAgentJob?.cancel()
+        startAgentJob = null
         taskDisplayGuard?.stop()
         taskDisplayGuard = null
         taskRescueInProgress = false
@@ -2303,19 +2348,23 @@ class AgentService : Service() {
 
         // Resume agent if paused (for clean stop)
         if (displayState == DisplayState.TAKEOVER) {
-            engine?.resume()
+            runCatching { engine?.resume() }
+                .onFailure { Log.w(TAG, "Failed to resume engine for stop: ${it.message}") }
         }
 
-        engine?.stop()
+        runCatching { engine?.stop() }
+            .onFailure { Log.w(TAG, "Failed to stop engine: ${it.message}") }
         // The engine finalizes its metrics in a finally block that may land
         // after the observer is cancelled; snapshot it here so a manual stop
         // still persists the run.
         currentConversationId?.let { convId ->
-            engine?.metrics?.value?.let { metrics ->
-                val finalized = metrics.finalized()
-                ConversationMetricsStore.publish(convId, finalized)
-                scope.launch { historyRepo.saveMetrics(convId, finalized.toJson()) }
-            }
+            runCatching {
+                engine?.metrics?.value?.let { metrics ->
+                    val finalized = metrics.finalized()
+                    ConversationMetricsStore.publish(convId, finalized)
+                    scope.launch { historyRepo.saveMetrics(convId, finalized.toJson()) }
+                }
+            }.onFailure { Log.w(TAG, "Failed to snapshot metrics on stop: ${it.message}") }
         }
         historyObserverJob?.cancel()
         metricsObserverJob?.cancel()
@@ -2332,23 +2381,31 @@ class AgentService : Service() {
         // Capture task ID before destroying VD
         val vdm = virtualDisplayManager
         var rescueTaskId: Int? = null
-        if (vdm != null && vdm.isCreated) {
-            rescueTaskId = vdm.getTopTaskIdOnDisplay(vdm.displayId)
+        if (vdm != null) {
+            runCatching {
+                if (vdm.isCreated) {
+                    rescueTaskId = vdm.getTopTaskIdOnDisplay(vdm.displayId)
+                }
+            }.onFailure { Log.w(TAG, "Failed to read top task before stop: ${it.message}") }
         }
 
         // Destroy VD first so it stops rendering
-        virtualDisplayManager?.destroy()
+        runCatching { vdm?.destroy() }
+            .onFailure { Log.w(TAG, "Failed to destroy virtual display on stop: ${it.message}") }
         virtualDisplayManager = null
         webCreatedDisplay = false
 
         // Move task to Display 0 on next frame — deferred so the foreground
         // activity is fully composited and the controlled app won't flash.
         // Bring Silly Girl UI to front BEFORE the move to prevent z-order flicker.
-        if (rescueTaskId != null) {
+        val taskToRescue = rescueTaskId
+        if (taskToRescue != null) {
             Handler(Looper.getMainLooper()).post {
-                bringSillyGirlUiToFront()
-                vdm?.moveTaskToDisplay(rescueTaskId, 0)
-                Log.i(TAG, "Deferred move of task $rescueTaskId to Display 0")
+                runCatching { bringSillyGirlUiToFront() }
+                    .onFailure { Log.w(TAG, "Failed to bring UI to front: ${it.message}") }
+                runCatching { vdm?.moveTaskToDisplay(taskToRescue, 0) }
+                    .onFailure { Log.w(TAG, "Failed to move task $taskToRescue to Display 0: ${it.message}") }
+                Log.i(TAG, "Deferred move of task $taskToRescue to Display 0")
             }
         }
 
@@ -2359,7 +2416,8 @@ class AgentService : Service() {
         }
 
         displayState = DisplayState.CHAT
-        updateNotification("Agent stopped")
+        runCatching { updateNotification("Agent stopped") }
+            .onFailure { Log.w(TAG, "Failed to update notification on stop: ${it.message}") }
         Log.i(TAG, "Agent stopped, app moved to Display 0")
     }
 

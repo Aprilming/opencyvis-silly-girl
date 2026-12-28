@@ -234,6 +234,166 @@ class ReasoningParamsTest {
         client.shutdown()
     }
 
+    @Test
+    fun `GLM maps reasoning effort to low high and omits OFF`() = runTest {
+        val expectations = listOf(
+            ReasoningEffort.OFF to null,
+            ReasoningEffort.LOW to "low",
+            ReasoningEffort.MEDIUM to "high",
+            ReasoningEffort.HIGH to "high",
+        )
+        for ((effort, expected) in expectations) {
+            server.enqueue(MockResponse().setResponseCode(200).setBody(openAiSse()))
+            val client = LLMClient(
+                apiKey = "k",
+                model = "glm-4.7",
+                baseUrl = baseUrl(),
+                provider = ConfigRepository.PROVIDER_GLM,
+                reasoningEffort = { effort },
+            )
+
+            client.chatWithToolsBatch(listOf(mapOf("role" to "user", "content" to "go")))
+
+            val body = JSONObject(server.takeRequest().body.readUtf8())
+            if (expected == null) {
+                assertFalse("GLM OFF must not send reasoning_effort", body.has("reasoning_effort"))
+                assertFalse("GLM OFF must not send thinking", body.has("thinking"))
+            } else {
+                assertEquals(expected, body.getString("reasoning_effort"))
+            }
+            assertFalse("GLM never uses enable_thinking", body.has("enable_thinking"))
+            client.shutdown()
+        }
+    }
+
+    @Test
+    fun `glm model name triggers GLM mapping for any provider`() = runTest {
+        server.enqueue(MockResponse().setResponseCode(200).setBody(openAiSse()))
+        val client = LLMClient(
+            apiKey = "k",
+            model = "GLM-4.7",
+            baseUrl = baseUrl(),
+            provider = ConfigRepository.PROVIDER_OPENAI,
+            reasoningEffort = { ReasoningEffort.MEDIUM },
+        )
+
+        client.chatWithToolsBatch(listOf(mapOf("role" to "user", "content" to "go")))
+
+        val body = JSONObject(server.takeRequest().body.readUtf8())
+        assertEquals("high", body.getString("reasoning_effort"))
+        client.shutdown()
+    }
+
+    @Test
+    fun `GLM 400 always-thinking error retries once with low effort`() = runTest {
+        server.enqueue(
+            MockResponse().setResponseCode(400).setBody(
+                """{"error":{"code":"1210","message":"该模型始终思考，不支持关闭思考；请使用 low、high 或 max。"}}"""
+            )
+        )
+        server.enqueue(MockResponse().setResponseCode(200).setBody(openAiSse()))
+        val client = LLMClient(
+            apiKey = "k",
+            model = "glm-4.7",
+            baseUrl = baseUrl(),
+            provider = ConfigRepository.PROVIDER_GLM,
+            reasoningEffort = { ReasoningEffort.OFF },
+        )
+
+        val results = client.chatWithToolsBatch(listOf(mapOf("role" to "user", "content" to "go")))
+
+        assertEquals(1, results.size)
+        val first = JSONObject(server.takeRequest().body.readUtf8())
+        assertFalse(first.has("reasoning_effort"))
+        val second = JSONObject(server.takeRequest().body.readUtf8())
+        assertEquals("low", second.getString("reasoning_effort"))
+        assertFalse(second.has("thinking"))
+        client.shutdown()
+    }
+
+    @Test
+    fun `400 unsupported reasoning_effort retries once without reasoning params`() = runTest {
+        server.enqueue(
+            MockResponse().setResponseCode(400).setBody(
+                """{"error":{"message":"invalid reasoning_effort value"}}"""
+            )
+        )
+        server.enqueue(MockResponse().setResponseCode(200).setBody(openAiSse()))
+        val client = LLMClient(
+            apiKey = "k",
+            model = "reasoning-model",
+            baseUrl = baseUrl(),
+            provider = ConfigRepository.PROVIDER_OPENAI,
+            reasoningEffort = { ReasoningEffort.MEDIUM },
+        )
+
+        val results = client.chatWithToolsBatch(listOf(mapOf("role" to "user", "content" to "go")))
+
+        assertEquals(1, results.size)
+        val first = JSONObject(server.takeRequest().body.readUtf8())
+        assertEquals("medium", first.getString("reasoning_effort"))
+        val second = JSONObject(server.takeRequest().body.readUtf8())
+        assertFalse(second.has("reasoning_effort"))
+        client.shutdown()
+    }
+
+    @Test
+    fun `400 unsupported thinking block retries once without thinking`() = runTest {
+        server.enqueue(
+            MockResponse().setResponseCode(400).setBody(
+                """{"error":{"message":"unknown parameter: thinking"}}"""
+            )
+        )
+        server.enqueue(MockResponse().setResponseCode(200).setBody(openAiSse()))
+        val client = LLMClient(
+            apiKey = "k",
+            model = "kimi-k2.6",
+            baseUrl = baseUrl(),
+            provider = ConfigRepository.PROVIDER_KIMI,
+            reasoningEffort = { ReasoningEffort.HIGH },
+        )
+
+        val results = client.chatWithToolsBatch(listOf(mapOf("role" to "user", "content" to "go")))
+
+        assertEquals(1, results.size)
+        val first = JSONObject(server.takeRequest().body.readUtf8())
+        assertTrue(first.has("thinking"))
+        val second = JSONObject(server.takeRequest().body.readUtf8())
+        assertFalse(second.has("thinking"))
+        client.shutdown()
+    }
+
+    @Test
+    fun `reasoning fallback is attempted at most once`() = runTest {
+        server.enqueue(
+            MockResponse().setResponseCode(400).setBody(
+                """{"error":{"message":"invalid reasoning_effort value"}}"""
+            )
+        )
+        server.enqueue(
+            MockResponse().setResponseCode(400).setBody(
+                """{"error":{"message":"invalid reasoning_effort value"}}"""
+            )
+        )
+        val client = LLMClient(
+            apiKey = "k",
+            model = "reasoning-model",
+            baseUrl = baseUrl(),
+            provider = ConfigRepository.PROVIDER_OPENAI,
+            reasoningEffort = { ReasoningEffort.MEDIUM },
+        )
+
+        var failed = false
+        try {
+            client.chatWithToolsBatch(listOf(mapOf("role" to "user", "content" to "go")))
+        } catch (e: LLMException) {
+            failed = true
+        }
+        assertTrue("Expected LLMException after the one-shot fallback", failed)
+        assertEquals(2, server.requestCount)
+        client.shutdown()
+    }
+
     private fun ollamaResponse(): String = JSONObject().apply {
         put("message", JSONObject().apply {
             put("role", "assistant")

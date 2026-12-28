@@ -187,6 +187,15 @@ class AgentEngine(
         /** How many compact-and-retry passes a single step may spend on overflow. */
         private const val MAX_CONTEXT_OVERFLOW_RECOVERIES = 2
         private const val VD_CAPTURE_MAX_ATTEMPTS = 8
+        private val FATAL_CLIENT_ERROR_REGEX =
+            Regex("""\bapi error \((4\d\d)\)""", RegexOption.IGNORE_CASE)
+
+        /** True for HTTP 4xx client errors other than rate limiting (429). */
+        private fun isFatalClientError(message: String): Boolean {
+            val code = FATAL_CLIENT_ERROR_REGEX.find(message)?.groupValues?.get(1)
+                ?: return false
+            return code != "429"
+        }
 
         /**
          * Build the exact `/help` Markdown output shown in the app UI and
@@ -1189,7 +1198,11 @@ class AgentEngine(
                             e.message ?: "LLM error"
                         }
                         Log.w(TAG, "Step $step TIMING: capture=${captureMs}ms encode=${encodeMs}ms llm=${llmMs}ms (ERROR)")
-                        _state.value = AgentState.Error("LLM error: $detail")
+                        // 4xx client errors (bad parameter, auth, model) fail
+                        // identically on retry; do not feed the auto-restart
+                        // supervisor, except for context-overflow recovery.
+                        val retryable = e.isContextOverflow || !isFatalClientError(detail)
+                        _state.value = AgentState.Error("LLM error: $detail", retryable = retryable)
                         _stepResults.emit(
                             StepResult(step, "error", detail, false,
                                 "LLM API error: $detail", llmMs, true)

@@ -36,6 +36,34 @@ class AutoRestartPolicyTest {
     }
 
     @Test
+    fun `does not retry HTTP 400 parameter errors`() {
+        val fatal = listOf(
+            """LLM error: LLM API error (400): {"error":{"code":"1210","message":"该模型始终思考，不支持关闭思考；请使用 low、high 或 max。"}}""",
+            "LLM error: LLM API error (400): invalid reasoning_effort value",
+            "LLM API error (422): unprocessable entity",
+        )
+        for (message in fatal) {
+            assertFalse(message, AutoRestartPolicy.shouldRestart(AgentState.Error(message), 0))
+        }
+    }
+
+    @Test
+    fun `HTTP 400 context overflow remains restartable`() {
+        assertTrue(
+            AutoRestartPolicy.shouldRestart(
+                AgentState.Error("LLM error: LLM API error (400): maximum context length exceeded"),
+                0,
+            )
+        )
+        assertTrue(
+            AutoRestartPolicy.shouldRestart(
+                AgentState.Error("LLM error: LLM API error (400): context_length_exceeded"),
+                0,
+            )
+        )
+    }
+
+    @Test
     fun `context overflow and parse failures remain restartable`() {
         assertTrue(
             AutoRestartPolicy.shouldRestart(

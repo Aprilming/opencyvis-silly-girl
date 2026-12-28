@@ -1,5 +1,7 @@
 package ai.sillygirl.engine
 
+import ai.sillygirl.llm.LLMException
+
 /**
  * Decides whether a stopped run should be restarted automatically.
  *
@@ -18,9 +20,11 @@ object AutoRestartPolicy {
      * a fresh run rebuilds a much shorter history from the conversation table.
      */
     private val NON_RETRYABLE_HINTS = listOf(
+        "api error (400",
         "api error (401",
         "api error (403",
         "api error (404",
+        "api error (422",
         "invalid api key",
         "invalid_api_key",
         "unauthorized",
@@ -44,6 +48,13 @@ object AutoRestartPolicy {
 
     fun isNonRetryableMessage(message: String): Boolean {
         val text = message.lowercase()
+        // A full context window is often reported as HTTP 400, but a fresh run
+        // rebuilds a shorter history, so keep that case restartable.
+        if (LLMException.looksLikeContextOverflow(message) ||
+            "context window is full" in text
+        ) {
+            return false
+        }
         return NON_RETRYABLE_HINTS.any { it in text }
     }
 }

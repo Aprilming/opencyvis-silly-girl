@@ -210,6 +210,9 @@ class ControlPanelActivity : BaseActivity() {
     private var demoReceiverRegistered = false
     private var scrollPending = false
     private var lastInstruction: String? = null
+    /** Last error detail already rendered to avoid printing the same failure twice. */
+    private var lastDisplayedErrorDetail: String? = null
+    private var lastDisplayedErrorAt: Long = 0L
 
     /** Conversation currently opened from the recent list; new turns append here. */
     private var continuingConversationId: Long? = null
@@ -942,11 +945,50 @@ class ControlPanelActivity : BaseActivity() {
         }
     }
 
+    /** Strip known wrapper prefixes so state and step-result errors compare equal. */
+    private fun normalizeErrorDetail(detail: String): String {
+        var text = detail.trim()
+        val prefixes = listOf("LLM API error: ", "LLM error: ")
+        var changed = true
+        while (changed) {
+            changed = false
+            for (prefix in prefixes) {
+                if (text.startsWith(prefix, ignoreCase = true)) {
+                    text = text.substring(prefix.length).trim()
+                    changed = true
+                }
+            }
+        }
+        return text
+    }
+
+    private fun isDuplicateRecentError(detail: String): Boolean {
+        val previous = lastDisplayedErrorDetail ?: return false
+        val recent = android.os.SystemClock.elapsedRealtime() - lastDisplayedErrorAt < 3000L
+        if (!recent) return false
+        return normalizeErrorDetail(detail) == normalizeErrorDetail(previous)
+    }
+
+    private fun rememberDisplayedError(detail: String) {
+        lastDisplayedErrorDetail = normalizeErrorDetail(detail)
+        lastDisplayedErrorAt = android.os.SystemClock.elapsedRealtime()
+    }
+
+    private fun clearDisplayedError() {
+        lastDisplayedErrorDetail = null
+        lastDisplayedErrorAt = 0L
+    }
+
     private fun stopAgent() {
-        agentService?.stopAgent()
-        actionButtons.visibility = View.GONE
-        chatAdapter.addMessage(ChatMessage(MessageType.SYSTEM, "Agent stopped"))
-        scrollChatToBottom()
+        runCatching {
+            stopCycleAnimation()
+            actionButtons.visibility = View.GONE
+            btnViewOp.visibility = View.GONE
+            btnStop.visibility = View.GONE
+            agentService?.stopAgent()
+            chatAdapter.addMessage(ChatMessage(MessageType.SYSTEM, "Agent stopped"))
+            scrollChatToBottom()
+        }.onFailure { Log.w(TAG, "Failed to stop agent from UI: ${it.message}") }
     }
 
     // ── State collection ───────────────────────────────────────────────
@@ -1020,6 +1062,15 @@ class ControlPanelActivity : BaseActivity() {
                     }
 
                     if (result.completed) {
+                        if (result.actionType == "error") {
+                            val detail = normalizeErrorDetail(result.detail)
+                            if (isDuplicateRecentError(detail)) {
+                                clearDisplayedError()
+                                scrollChatToBottom()
+                                return@withContext
+                            }
+                            rememberDisplayedError(detail)
+                        }
                         val summary = when (result.actionType) {
                             "finish" -> result.thought.trim().ifEmpty { "✅ ${getString(R.string.notif_task_completed)}" }
                             "fail" -> "❌ ${getString(R.string.task_failed, result.detail.removePrefix("Task failed: "))}"
@@ -1090,6 +1141,7 @@ class ControlPanelActivity : BaseActivity() {
                 }
             }
             is AgentState.Running -> {
+                clearDisplayedError()
                 hideRoutines()
                 setHeaderText(
                     if (config.debugMode) {
@@ -1123,11 +1175,24 @@ class ControlPanelActivity : BaseActivity() {
             is AgentState.Error -> {
                 stopCycleAnimation()
                 setHeaderText(getString(R.string.home_status_error))
-                chatAdapter.addMessage(ChatMessage(MessageType.AGENT_RESULT, "Error: ${state.message}"))
                 actionButtons.visibility = View.GONE
                 btnViewOp.visibility = View.GONE
                 btnStop.visibility = View.GONE
                 editInput.isEnabled = true
+                val errorDetail = normalizeErrorDetail(state.message)
+                val errorText = "Error: ${state.message}"
+                // The engine usually emits StepResult("error", completed=true)
+                // right after the state change; wait a main-loop turn so we do
+                // not append the same failure twice.
+                chatRecycler.post {
+                    if (isDuplicateRecentError(errorDetail)) {
+                        clearDisplayedError()
+                    } else {
+                        rememberDisplayedError(errorDetail)
+                        chatAdapter.addMessage(ChatMessage(MessageType.AGENT_RESULT, errorText))
+                        scrollChatToBottom()
+                    }
+                }
                 scrollChatToBottom()
             }
             is AgentState.WaitingForUser -> {
@@ -2075,6 +2140,7 @@ class ControlPanelActivity : BaseActivity() {
         if (service?.isBusy() == true) {
             service.stopAgent()
         }
+        clearDisplayedError()
         continuingConversationId = null
         inConversationMode = false
         service?.resetConversation()

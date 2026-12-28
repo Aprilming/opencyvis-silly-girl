@@ -100,6 +100,11 @@ class LLMClient(
             // asking for usage (needed for exact token accounting) and fall
             // back to a plain stream if the endpoint pushes back.
             var includeUsage = true
+            // One-shot compatibility fallback for endpoints that reject the
+            // requested reasoning/thinking parameters with HTTP 400.
+            var reasoningOverride: String? = null
+            var disableReasoningParam = false
+            var reasoningFallbackUsed = false
             var attempts = 0
 
             for (attempt in 0 until MAX_RETRIES) {
@@ -117,7 +122,12 @@ class LLMClient(
                         put("temperature", temperature)
                         put("tools", ToolSchema.toolsArray(mode))
                         put("tool_choice", toolChoice)
-                        applyReasoningParams(this, effort)
+                        applyReasoningParams(
+                            this,
+                            effort,
+                            reasoningOverride = reasoningOverride,
+                            disableReasoningParam = disableReasoningParam,
+                        )
                         put("stream", true)
                         if (includeUsage) {
                             put(
@@ -152,6 +162,48 @@ class LLMClient(
                             Log.w(TAG, "Endpoint rejected stream_options; retrying without usage")
                             includeUsage = false
                             continue
+                        }
+
+                        // GLM always-thinking models reject turning thinking
+                        // off and only accept low/high/max. Retry once with
+                        // `reasoning_effort: "low"` instead of failing the run.
+                        if (code == 400 && !reasoningFallbackUsed) {
+                            val lowerError = errorBody.lowercase()
+                            val wantsLow = errorBody.contains("不支持关闭思考") ||
+                                errorBody.contains("请使用 low") ||
+                                (errorBody.contains("1210") &&
+                                    (errorBody.contains("思考") ||
+                                        lowerError.contains("reasoning") ||
+                                        lowerError.contains("thinking")))
+                            if (wantsLow) {
+                                Log.w(
+                                    TAG,
+                                    "Endpoint rejected thinking-off setting; retrying with reasoning_effort=low"
+                                )
+                                reasoningOverride = "low"
+                                disableReasoningParam = false
+                                reasoningFallbackUsed = true
+                                continue
+                            }
+                            val rejectsReasoningParam =
+                                errorBody.contains("reasoning_effort") ||
+                                    errorBody.contains("enable_thinking") ||
+                                    errorBody.contains("thinking_budget") ||
+                                    (lowerError.contains("thinking") &&
+                                        (lowerError.contains("invalid") ||
+                                            lowerError.contains("unsupported") ||
+                                            lowerError.contains("unknown") ||
+                                            errorBody.contains("不支持")))
+                            if (rejectsReasoningParam) {
+                                Log.w(
+                                    TAG,
+                                    "Endpoint rejected reasoning parameters; retrying without them"
+                                )
+                                reasoningOverride = null
+                                disableReasoningParam = true
+                                reasoningFallbackUsed = true
+                                continue
+                            }
                         }
 
                         if (code in 400..499 && code != 429) {
@@ -228,8 +280,29 @@ class LLMClient(
      * optional token budget. OFF deliberately sends nothing for generic
      * providers, preserving the behaviour of models that reason by default.
      */
-    private fun applyReasoningParams(payload: JSONObject, effort: ReasoningEffort) {
+    private fun applyReasoningParams(
+        payload: JSONObject,
+        effort: ReasoningEffort,
+        reasoningOverride: String? = null,
+        disableReasoningParam: Boolean = false,
+    ) {
+        if (disableReasoningParam) return
+        if (reasoningOverride != null) {
+            payload.put("reasoning_effort", reasoningOverride)
+            return
+        }
         when {
+            isGlmReasoningProvider -> {
+                if (effort.isEnabled) {
+                    // GLM only accepts low / high / max; collapse MEDIUM to high.
+                    val mapped = when (effort) {
+                        ReasoningEffort.LOW -> "low"
+                        ReasoningEffort.MEDIUM, ReasoningEffort.HIGH -> "high"
+                        ReasoningEffort.OFF -> null
+                    }
+                    if (mapped != null) payload.put("reasoning_effort", mapped)
+                }
+            }
             provider == ConfigRepository.PROVIDER_KIMI -> {
                 payload.put(
                     "thinking",
@@ -245,6 +318,10 @@ class LLMClient(
             effort.isEnabled -> payload.put("reasoning_effort", effort.storageValue)
         }
     }
+
+    private val isGlmReasoningProvider: Boolean
+        get() = provider == ConfigRepository.PROVIDER_GLM ||
+            model.lowercase().startsWith("glm")
 
     /**
      * Background summaries/memory extraction should never spend tokens on

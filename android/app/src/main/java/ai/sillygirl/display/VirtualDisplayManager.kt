@@ -79,8 +79,13 @@ class VirtualDisplayManager(
         private const val VIRTUAL_DISPLAY_FLAG_STEAL_TOP_FOCUS_DISABLED = 1 shl 16 // 65536
     }
 
+    /** Serialises create()/destroy() so stop and start cannot race each other. */
+    private val lifecycleLock = Any()
+    @Volatile
     private var virtualDisplay: VirtualDisplay? = null
+    @Volatile
     private var remoteVdDisplayId: Int = -1
+    @Volatile
     private var imageReader: ImageReader? = null
     private var readerHandlerThread: HandlerThread? = null
     private var readerHandler: Handler? = null
@@ -330,7 +335,7 @@ class VirtualDisplayManager(
         width: Int = DEFAULT_WIDTH,
         height: Int = DEFAULT_HEIGHT,
         dpi: Int = DEFAULT_DPI
-    ): Int {
+    ): Int = synchronized(lifecycleLock) {
         if (virtualDisplay != null) {
             Log.w(TAG, "Virtual display already created (displayId=$displayId)")
             return displayId
@@ -366,14 +371,20 @@ class VirtualDisplayManager(
                     image.close()
                 }
                 if (bmp != null) {
-                    val old: Bitmap?
-                    synchronized(cacheLock) {
-                        old = cachedBitmap
-                        cachedBitmap = bmp
-                        frameGeneration++
-                        cacheLock.notifyAll()
+                    synchronized(lifecycleLock) {
+                        if (virtualDisplay == null && remoteVdDisplayId <= 0) {
+                            runCatching { bmp.recycle() }
+                            return@setOnImageAvailableListener
+                        }
+                        val old: Bitmap?
+                        synchronized(cacheLock) {
+                            old = cachedBitmap
+                            cachedBitmap = bmp
+                            frameGeneration++
+                            cacheLock.notifyAll()
+                        }
+                        runCatching { old?.recycle() }
                     }
-                    old?.recycle()
                 }
             }, readerHandler)
 
@@ -645,29 +656,46 @@ class VirtualDisplayManager(
      * Destroy the virtual display and release resources.
      */
     fun destroy() {
-        if (remoteVdDisplayId > 0) {
-            backend.releaseVirtualDisplay()
+        synchronized(lifecycleLock) {
+            val vd = virtualDisplay
+            val reader = imageReader
+            val thread = readerHandlerThread
+            val remoteId = remoteVdDisplayId
+            virtualDisplay = null
+            imageReader = null
+            readerHandlerThread = null
+            readerHandler = null
             remoteVdDisplayId = -1
+
+            runCatching { reader?.setOnImageAvailableListener(null, null) }
+                .onFailure { Log.w(TAG, "Failed to detach image listener: ${it.message}") }
+            if (remoteId > 0) {
+                runCatching { backend.releaseVirtualDisplay() }
+                    .onFailure { Log.w(TAG, "Failed to release remote VD: ${it.message}") }
+            }
+            runCatching { (backend as? SystemBackend)?.stopLocalVdHandback() }
+                .onFailure { Log.w(TAG, "Failed to stop local VD handback: ${it.message}") }
+            runCatching { vd?.release() }
+                .onFailure { Log.w(TAG, "Failed to release virtual display: ${it.message}") }
+            runCatching { reader?.close() }
+                .onFailure { Log.w(TAG, "Failed to close image reader: ${it.message}") }
+            runCatching { thread?.quitSafely() }
+                .onFailure { Log.w(TAG, "Failed to quit image reader thread: ${it.message}") }
+            synchronized(cacheLock) {
+                val old = cachedBitmap
+                cachedBitmap = null
+                cacheLock.notifyAll()
+                runCatching { old?.recycle() }
+                    .onFailure { Log.w(TAG, "Failed to recycle cached bitmap: ${it.message}") }
+            }
+            synchronized(encodeLock) {
+                val scratch = encodeScratchBitmap
+                encodeScratchBitmap = null
+                encodeScratchCanvas = null
+                runCatching { scratch?.recycle() }
+                    .onFailure { Log.w(TAG, "Failed to recycle encode scratch: ${it.message}") }
+            }
+            Log.i(TAG, "Virtual display destroyed")
         }
-        (backend as? SystemBackend)?.stopLocalVdHandback()
-        virtualDisplay?.release()
-        virtualDisplay = null
-        imageReader?.setOnImageAvailableListener(null, null)
-        imageReader?.close()
-        imageReader = null
-        readerHandlerThread?.quitSafely()
-        readerHandlerThread = null
-        readerHandler = null
-        synchronized(cacheLock) {
-            cachedBitmap?.recycle()
-            cachedBitmap = null
-            cacheLock.notifyAll()
-        }
-        synchronized(encodeLock) {
-            encodeScratchBitmap?.recycle()
-            encodeScratchBitmap = null
-            encodeScratchCanvas = null
-        }
-        Log.i(TAG, "Virtual display destroyed")
     }
 }
