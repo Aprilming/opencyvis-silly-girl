@@ -38,23 +38,30 @@ class H264StreamEncoder(
     requestedHeight: Int,
     private val initialBitrateBps: Int = DEFAULT_BITRATE_BPS,
     private val targetFps: Int = 30,
+    private val maxWidth: Int = DEFAULT_MAX_WIDTH,
+    private val maxBitrateBps: Int = MAX_BITRATE_BPS,
     private val onFrame: (H264EncodedFrame) -> Unit,
 ) {
     companion object {
         private const val TAG = "H264StreamEncoder"
         private const val MIME_AVC = MediaFormat.MIMETYPE_VIDEO_AVC
-        const val DEFAULT_BITRATE_BPS = 3_200_000
-        const val MIN_BITRATE_BPS = 1_200_000
-        const val MAX_BITRATE_BPS = 5_000_000
-        private const val MAX_WIDTH = 720
+        const val DEFAULT_MAX_WIDTH = 1080
+        const val DEFAULT_BITRATE_BPS = 5_000_000
+        const val MIN_BITRATE_BPS = 1_500_000
+        const val MAX_BITRATE_BPS = 12_000_000
 
         /**
-         * Compute an encoder-safe resolution capped at [MAX_WIDTH] and aligned to 16px
+         * Compute an encoder-safe resolution capped at [maxWidth] and aligned to 16px
          * (broadest hardware AVC encoder compatibility) while preserving aspect ratio.
          */
-        fun resolveDimensions(srcWidth: Int, srcHeight: Int): Pair<Int, Int> {
-            val clampedW = if (srcWidth > MAX_WIDTH) MAX_WIDTH else srcWidth
-            val scaledH = if (srcWidth > MAX_WIDTH) {
+        fun resolveDimensions(
+            srcWidth: Int,
+            srcHeight: Int,
+            maxWidth: Int = DEFAULT_MAX_WIDTH,
+        ): Pair<Int, Int> {
+            val cap = if (maxWidth > 0) maxWidth else DEFAULT_MAX_WIDTH
+            val clampedW = if (srcWidth > cap) cap else srcWidth
+            val scaledH = if (srcWidth > cap) {
                 (srcHeight * (clampedW.toFloat() / srcWidth)).toInt()
             } else {
                 srcHeight
@@ -62,6 +69,16 @@ class H264StreamEncoder(
             val w = align16(clampedW)
             val h = align16(scaledH)
             return w to h
+        }
+
+        internal fun resolveLevel(width: Int, height: Int): Int {
+            val macroblocks = (width / 16) * (height / 16)
+            return when {
+                macroblocks <= 3600 -> MediaCodecInfo.CodecProfileLevel.AVCLevel31
+                macroblocks <= 8192 -> MediaCodecInfo.CodecProfileLevel.AVCLevel42
+                macroblocks <= 22080 -> MediaCodecInfo.CodecProfileLevel.AVCLevel5
+                else -> MediaCodecInfo.CodecProfileLevel.AVCLevel51
+            }
         }
 
         private fun align16(value: Int): Int {
@@ -85,10 +102,14 @@ class H264StreamEncoder(
         private set
 
     @Volatile
-    private var currentBitrateBps: Int = initialBitrateBps
+    private var bitrateBps: Int = initialBitrateBps
+
+    /** Current encoder target bitrate in bits per second. */
+    val currentBitrateBps: Int
+        get() = bitrateBps
 
     init {
-        val (w, h) = resolveDimensions(requestedWidth, requestedHeight)
+        val (w, h) = resolveDimensions(requestedWidth, requestedHeight, maxWidth)
         width = w
         height = h
         dstRect = Rect(0, 0, w, h)
@@ -120,16 +141,24 @@ class H264StreamEncoder(
     }
 
     private fun configureEncoder(encoder: MediaCodec): Boolean {
-        // Attempt 1: Baseline profile + low-latency hints for maximum browser compatibility and minimum delay.
-        val preferred = buildFormat(includeProfile = true, includeLowLatency = true)
-        try {
-            encoder.configure(preferred, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
-            return true
-        } catch (e: Exception) {
-            Log.d(TAG, "Preferred H.264 format rejected (${e.message}), retrying without profile/low-latency")
+        val level = resolveLevel(width, height)
+        val profiles = intArrayOf(
+            MediaCodecInfo.CodecProfileLevel.AVCProfileHigh,
+            MediaCodecInfo.CodecProfileLevel.AVCProfileMain,
+            MediaCodecInfo.CodecProfileLevel.AVCProfileBaseline,
+        )
+        // Prefer high-efficiency profiles for sharper text, degrading to Baseline for old devices.
+        for (profile in profiles) {
+            val format = buildFormat(profile, level, includeLowLatency = true)
+            try {
+                encoder.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+                return true
+            } catch (e: Exception) {
+                Log.d(TAG, "H.264 profile $profile rejected (${e.message}), trying next")
+            }
         }
-        // Attempt 2: Minimal standard AVC format fallback.
-        val fallback = buildFormat(includeProfile = false, includeLowLatency = false)
+        // Final fallback: minimal standard AVC format without profile/level hints.
+        val fallback = buildFormat(profile = null, level = null, includeLowLatency = false)
         return try {
             encoder.configure(fallback, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
             true
@@ -139,17 +168,23 @@ class H264StreamEncoder(
         }
     }
 
-    private fun buildFormat(includeProfile: Boolean, includeLowLatency: Boolean): MediaFormat {
+    private fun buildFormat(profile: Int?, level: Int?, includeLowLatency: Boolean): MediaFormat {
+        val clampedInitialBitrate = initialBitrateBps.coerceIn(
+            MIN_BITRATE_BPS,
+            maxBitrateBps.coerceIn(MIN_BITRATE_BPS, MAX_BITRATE_BPS)
+        )
         return MediaFormat.createVideoFormat(MIME_AVC, width, height).apply {
             setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
-            setInteger(MediaFormat.KEY_BIT_RATE, initialBitrateBps)
+            setInteger(MediaFormat.KEY_BIT_RATE, clampedInitialBitrate)
             setInteger(MediaFormat.KEY_FRAME_RATE, targetFps.coerceIn(15, 60))
             setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 2)
             setInteger(MediaFormat.KEY_MAX_B_FRAMES, 0)
             setInteger(MediaFormat.KEY_PRIORITY, 0)
-            if (includeProfile) {
-                setInteger(MediaFormat.KEY_PROFILE, MediaCodecInfo.CodecProfileLevel.AVCProfileBaseline)
-                setInteger(MediaFormat.KEY_LEVEL, MediaCodecInfo.CodecProfileLevel.AVCLevel31)
+            if (profile != null) {
+                setInteger(MediaFormat.KEY_PROFILE, profile)
+            }
+            if (level != null) {
+                setInteger(MediaFormat.KEY_LEVEL, level)
             }
             if (includeLowLatency) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -201,19 +236,21 @@ class H264StreamEncoder(
         }
     }
 
-    /** Dynamically adjust bitrate without restarting the encoder. */
-    fun updateBitrate(bitrateBps: Int) {
-        val clamped = bitrateBps.coerceIn(MIN_BITRATE_BPS, MAX_BITRATE_BPS)
-        if (kotlin.math.abs(clamped - currentBitrateBps) < 250_000) return
-        val encoder = codec ?: return
-        if (!running.get()) return
-        currentBitrateBps = clamped
+    /** Dynamically adjust bitrate without restarting the encoder. Returns true if it changed. */
+    fun updateBitrate(bitrateBps: Int): Boolean {
+        val upper = maxBitrateBps.coerceIn(MIN_BITRATE_BPS, MAX_BITRATE_BPS)
+        val clamped = bitrateBps.coerceIn(MIN_BITRATE_BPS, upper)
+        if (kotlin.math.abs(clamped - this.bitrateBps) < 250_000) return false
+        val encoder = codec ?: return false
+        if (!running.get()) return false
+        this.bitrateBps = clamped
         runCatching {
             val params = Bundle().apply {
                 putInt(MediaCodec.PARAMETER_KEY_VIDEO_BITRATE, clamped)
             }
             encoder.setParameters(params)
         }
+        return true
     }
 
     fun isAlive(): Boolean = running.get()

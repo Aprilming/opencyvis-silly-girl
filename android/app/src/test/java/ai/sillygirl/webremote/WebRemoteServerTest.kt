@@ -182,6 +182,7 @@ class WebRemoteServerTest {
         assertTrue("index should include gesture and wheel settings modal", page.contains("id=\"settingsModal\"") && page.contains("id=\"settingHomeDouble\"") && page.contains("id=\"settingHomeLong\""))
         assertTrue("index should include notifications action in menu", page.contains("data-action=\"notifications\"") && page.contains("通知栏消息"))
         assertTrue("index should include notifications modal", page.contains("id=\"notificationsModal\""))
+        assertTrue("index should include quality selector", page.contains("id=\"settingQuality\"") && page.contains("value=\"ultra\"") && page.contains("value=\"smooth\""))
     }
 
     @Test
@@ -614,14 +615,46 @@ class WebRemoteServerTest {
 
     @Test
     fun `packs H264 binary packet header and aligns encoder dimensions`() {
+        // Default maxWidth is 1080 and never exceeds the source width.
         val (w1, h1) = H264StreamEncoder.resolveDimensions(1080, 2400)
-        assertEquals(720, w1)
+        assertEquals(1072, w1)
+        assertEquals(2400, h1)
         assertEquals(0, w1 % 16)
         assertEquals(0, h1 % 16)
 
-        val (w2, h2) = H264StreamEncoder.resolveDimensions(540, 1170)
+        // Ultra caps at 1440 but keeps the source width when smaller.
+        val (uw, uh) = H264StreamEncoder.resolveDimensions(1080, 2400, 1440)
+        assertEquals(1072, uw)
+        assertEquals(2400, uh)
+        val (uw2, uh2) = H264StreamEncoder.resolveDimensions(1600, 2560, 1440)
+        assertEquals(1440, uw2)
+        assertEquals(2304, uh2)
+
+        // Smooth caps at 720 and scales height proportionally.
+        val (sw, sh) = H264StreamEncoder.resolveDimensions(1080, 2400, 720)
+        assertEquals(720, sw)
+        assertEquals(1600, sh)
+        assertEquals(0, sw % 16)
+        assertEquals(0, sh % 16)
+
+        // High caps at 1080.
+        val (hw, hh) = H264StreamEncoder.resolveDimensions(1440, 2560, 1080)
+        assertEquals(1072, hw)
+        assertEquals(1920, hh)
+
+        // Source narrower than cap stays unscaled.
+        val (w2, h2) = H264StreamEncoder.resolveDimensions(540, 1170, 1080)
         assertEquals(528, w2)
         assertEquals(1168, h2)
+
+        // Level selection follows the frame macroblock count (MaxFS per AVC level).
+        assertEquals(android.media.MediaCodecInfo.CodecProfileLevel.AVCLevel31, H264StreamEncoder.resolveLevel(720, 720))
+        assertEquals(android.media.MediaCodecInfo.CodecProfileLevel.AVCLevel31, H264StreamEncoder.resolveLevel(720, 1280))
+        assertEquals(android.media.MediaCodecInfo.CodecProfileLevel.AVCLevel42, H264StreamEncoder.resolveLevel(1080, 1280))
+        assertEquals(android.media.MediaCodecInfo.CodecProfileLevel.AVCLevel42, H264StreamEncoder.resolveLevel(1080, 1920))
+        assertEquals(android.media.MediaCodecInfo.CodecProfileLevel.AVCLevel5, H264StreamEncoder.resolveLevel(1072, 2400))
+        assertEquals(android.media.MediaCodecInfo.CodecProfileLevel.AVCLevel5, H264StreamEncoder.resolveLevel(1440, 3200))
+        assertEquals(android.media.MediaCodecInfo.CodecProfileLevel.AVCLevel51, H264StreamEncoder.resolveLevel(2560, 2560))
 
         val payload = byteArrayOf(0x00, 0x00, 0x00, 0x01, 0x65, 0x88.toByte())
         val ptsUs = 0x0102030405060708L
@@ -635,6 +668,115 @@ class WebRemoteServerTest {
         assertEquals(0x01.toByte(), packet[4])
         assertEquals(0x08.toByte(), packet[11])
         assertArrayEquals(payload, packet.copyOfRange(WebRemoteServer.H264_HEADER_BYTES, packet.size))
+    }
+
+    @Test
+    fun `parses quality modes and selects adaptive parameters`() {
+        assertEquals(QualityMode.AUTO, QualityMode.parse(null))
+        assertEquals(QualityMode.AUTO, QualityMode.parse("bogus"))
+        assertEquals(QualityMode.AUTO, QualityMode.parse("auto"))
+        assertEquals(QualityMode.ULTRA, QualityMode.parse("ULTRA"))
+        assertEquals(QualityMode.HIGH, QualityMode.parse(" high "))
+        assertEquals(QualityMode.SMOOTH, QualityMode.parse("smooth"))
+
+        val auto = WebRemoteServer.h264QualityParams(QualityMode.AUTO)
+        assertEquals(1080, auto.maxWidth)
+        assertEquals(5_000_000, auto.targetBitrateBps)
+        assertEquals(2_500_000, auto.minBitrateBps)
+        assertEquals(8_000_000, auto.maxBitrateBps)
+        assertTrue(auto.adaptive)
+        assertEquals(2_500_000, WebRemoteServer.h264AdaptiveBitrate(QualityMode.AUTO, 220.0))
+        assertEquals(4_000_000, WebRemoteServer.h264AdaptiveBitrate(QualityMode.AUTO, 110.0))
+        assertEquals(6_000_000, WebRemoteServer.h264AdaptiveBitrate(QualityMode.AUTO, 30.0))
+
+        val ultra = WebRemoteServer.h264QualityParams(QualityMode.ULTRA)
+        assertEquals(1440, ultra.maxWidth)
+        assertEquals(9_000_000, ultra.targetBitrateBps)
+        assertEquals(12_000_000, ultra.maxBitrateBps)
+        assertTrue(!ultra.adaptive)
+        assertEquals(9_000_000, WebRemoteServer.h264AdaptiveBitrate(QualityMode.ULTRA, 999.0))
+
+        val high = WebRemoteServer.h264QualityParams(QualityMode.HIGH)
+        assertEquals(1080, high.maxWidth)
+        assertEquals(6_500_000, high.targetBitrateBps)
+        assertTrue(!high.adaptive)
+
+        val smooth = WebRemoteServer.h264QualityParams(QualityMode.SMOOTH)
+        assertEquals(720, smooth.maxWidth)
+        assertEquals(1_800_000, smooth.minBitrateBps)
+        assertEquals(3_500_000, smooth.maxBitrateBps)
+        assertTrue(smooth.adaptive)
+        assertEquals(1_800_000, WebRemoteServer.h264AdaptiveBitrate(QualityMode.SMOOTH, 250.0))
+        assertEquals(2_500_000, WebRemoteServer.h264AdaptiveBitrate(QualityMode.SMOOTH, 120.0))
+        assertEquals(3_500_000, WebRemoteServer.h264AdaptiveBitrate(QualityMode.SMOOTH, 40.0))
+    }
+
+    @Test
+    fun `selects jpeg profiles with mode specific hysteresis`() {
+        // Auto: relaxed thresholds, no downgrade on mild jitter.
+        val (tierHigh, highProfile) = WebRemoteServer.selectJpegQuality(QualityMode.AUTO, 0, 80.0)
+        assertEquals(0, tierHigh)
+        assertEquals(JpegQualityProfile(1080, 85), highProfile)
+        assertEquals(1, WebRemoteServer.selectJpegQuality(QualityMode.AUTO, 0, 110.0).first)
+        assertEquals(JpegQualityProfile(864, 78), WebRemoteServer.selectJpegQuality(QualityMode.AUTO, 0, 110.0).second)
+        assertEquals(0, WebRemoteServer.selectJpegQuality(QualityMode.AUTO, 1, 65.0).first)
+        assertEquals(1, WebRemoteServer.selectJpegQuality(QualityMode.AUTO, 1, 66.0).first)
+        assertEquals(2, WebRemoteServer.selectJpegQuality(QualityMode.AUTO, 1, 220.0).first)
+        assertEquals(JpegQualityProfile(720, 70), WebRemoteServer.selectJpegQuality(QualityMode.AUTO, 2, 300.0).second)
+        assertEquals(1, WebRemoteServer.selectJpegQuality(QualityMode.AUTO, 2, 150.0).first)
+        assertEquals(0, WebRemoteServer.selectJpegQuality(QualityMode.AUTO, 2, 65.0).first)
+        assertEquals(JpegQualityProfile(1080, 92), WebRemoteServer.jpegIdleSharpenProfile(QualityMode.AUTO))
+
+        // Ultra / High never downgrade.
+        assertEquals(0, WebRemoteServer.selectJpegQuality(QualityMode.ULTRA, 2, 999.0).first)
+        assertEquals(JpegQualityProfile(1440, 92), WebRemoteServer.selectJpegQuality(QualityMode.ULTRA, 0, 999.0).second)
+        assertEquals(JpegQualityProfile(1440, 92), WebRemoteServer.jpegIdleSharpenProfile(QualityMode.ULTRA))
+        assertEquals(JpegQualityProfile(1080, 88), WebRemoteServer.selectJpegQuality(QualityMode.HIGH, 0, 999.0).second)
+
+        // Smooth: 720/76 can drop to 640/68 on weak networks, sharpen at 720/86.
+        assertEquals(JpegQualityProfile(720, 76), WebRemoteServer.selectJpegQuality(QualityMode.SMOOTH, 0, 80.0).second)
+        assertEquals(JpegQualityProfile(640, 68), WebRemoteServer.selectJpegQuality(QualityMode.SMOOTH, 0, 110.0).second)
+        assertEquals(0, WebRemoteServer.selectJpegQuality(QualityMode.SMOOTH, 1, 65.0).first)
+        assertEquals(JpegQualityProfile(720, 86), WebRemoteServer.jpegIdleSharpenProfile(QualityMode.SMOOTH))
+    }
+
+    @Test
+    fun `websocket accepts quality mode in hello and supports dynamic switching`() {
+        val port = startServer(FakeBridge())
+        val client = OkHttpClient.Builder()
+            .readTimeout(0, TimeUnit.MILLISECONDS)
+            .build()
+        val messages = LinkedBlockingQueue<String>()
+
+        val ws = client.newWebSocket(
+            Request.Builder().url("ws://127.0.0.1:$port/ws?token=$TOKEN").build(),
+            object : WebSocketListener() {
+                override fun onMessage(webSocket: WebSocket, text: String) {
+                    messages.offer(text)
+                }
+            }
+        )
+        ws.send("""{"t":"hello","quality":"ultra"}""")
+        val initialState = awaitMessage(messages) {
+            it.contains("\"t\":\"state\"") && it.contains("\"quality\":\"ultra\"")
+        }
+        assertNotNull("state should echo hello quality=ultra: ${messages.peek()}", initialState)
+
+        ws.send("""{"t":"quality","mode":"smooth"}""")
+        val switched = awaitMessage(messages) {
+            it.contains("\"t\":\"state\"") && it.contains("\"quality\":\"smooth\"")
+        }
+        assertNotNull("state should reflect dynamic quality switch", switched)
+
+        ws.send("""{"t":"quality","mode":"not-a-mode"}""")
+        val fallback = awaitMessage(messages) {
+            it.contains("\"t\":\"state\"") && it.contains("\"quality\":\"auto\"")
+        }
+        assertNotNull("invalid quality should fall back to auto", fallback)
+
+        ws.close(1000, "done")
+        client.dispatcher.executorService.shutdown()
+        client.connectionPool.evictAll()
     }
 
     @Test

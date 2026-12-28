@@ -23,9 +23,11 @@ import ai.sillygirl.config.PermissionMode
 import ai.sillygirl.config.SubAgentConfig
 import ai.sillygirl.config.SubAgentDefinition
 import ai.sillygirl.config.SubAgentRoster
+import ai.sillygirl.db.AppDatabase
 import ai.sillygirl.db.BundledSkills
 import ai.sillygirl.db.GlobalMemoryEntity
 import ai.sillygirl.db.GlobalMemoryRepository
+import ai.sillygirl.db.LlmUsageRecordEntity
 import ai.sillygirl.db.SkillEntity
 import ai.sillygirl.db.SkillRepository
 import ai.sillygirl.display.VirtualDisplayManager
@@ -47,6 +49,7 @@ import ai.sillygirl.engine.metrics.estimateText
 import ai.sillygirl.llm.LLMClientInterface
 import ai.sillygirl.llm.LLMException
 import ai.sillygirl.llm.LlmCallUsage
+import ai.sillygirl.llm.LlmCostEstimator
 import ai.sillygirl.llm.TextCompletionClient
 import ai.sillygirl.llm.ToolSchema
 import ai.sillygirl.sandbox.ExecutionCoordinator
@@ -154,6 +157,12 @@ class AgentEngine(
     private val onWebRemoteControl: (suspend (action: String) -> Pair<Boolean, String>)? = null,
     /** Controls the Dual-Protocol Proxy VPN (start/stop/pause/debug/logs/etc.) and returns (ok, detail). */
     private val onProxyControl: (suspend (action: Map<String, Any?>) -> Pair<Boolean, String>)? = null,
+    /** Provider/base URL/model of the active LLM client, recorded for usage statistics. */
+    private val llmProvider: String = "",
+    private val llmBaseUrl: String = "",
+    private val llmModel: String = "",
+    /** Resolves the conversation id for a usage record; null when not persisted to a chat. */
+    private val usageConversationIdProvider: (() -> Long?)? = null,
 ) {
 
     companion object {
@@ -187,6 +196,7 @@ class AgentEngine(
             val builtIn = listOf(
                 SlashCommands.HelpEntry("/help", context.getString(R.string.input_tool_help_desc)),
                 SlashCommands.HelpEntry("/acp <prompt>", context.getString(R.string.input_tool_acp_desc)),
+                SlashCommands.HelpEntry("/ai [model]", context.getString(R.string.input_tool_ai_desc)),
                 SlashCommands.HelpEntry("/clear, /new", context.getString(R.string.input_tool_new_chat_desc)),
                 SlashCommands.HelpEntry("/compact", context.getString(R.string.input_tool_compact_desc)),
                 SlashCommands.HelpEntry("/memory", context.getString(R.string.input_tool_memory_desc)),
@@ -3245,6 +3255,47 @@ class AgentEngine(
                     toolArgsMs = current.timing.toolArgsMs + usage.toolArgsMs,
                 ),
             )
+        }
+
+        persistLlmUsage(prompt, completion, usage)
+    }
+
+    /**
+     * Writes one call to the local usage ledger on an IO dispatcher. Failures
+     * are logged only; accounting must never block or abort a conversation.
+     */
+    private fun persistLlmUsage(
+        promptTokens: Long,
+        completionTokens: Long,
+        usage: LlmCallUsage,
+    ) {
+        val context = App.appContext ?: return
+        val prompt = promptTokens.coerceAtLeast(0L)
+            .coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        val completion = completionTokens.coerceAtLeast(0L)
+            .coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        val cached = (usage.cachedTokens ?: 0).coerceAtLeast(0)
+        val reasoning = (usage.reasoningTokens ?: 0).coerceAtLeast(0)
+        val estimate = LlmCostEstimator.estimate(llmModel, prompt, cached, completion)
+        val record = LlmUsageRecordEntity(
+            timestamp = System.currentTimeMillis(),
+            conversationId = usageConversationIdProvider?.invoke(),
+            provider = llmProvider,
+            baseUrl = llmBaseUrl,
+            model = llmModel,
+            promptTokens = prompt,
+            cachedTokens = cached.coerceAtMost(prompt),
+            completionTokens = completion,
+            reasoningTokens = reasoning,
+            estimatedCostCny = estimate?.amount,
+            currency = estimate?.currency ?: LlmCostEstimator.CURRENCY_CNY,
+        )
+        scope.launch(Dispatchers.IO) {
+            try {
+                AppDatabase.getInstance(context).llmUsageDao().insert(record)
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to persist LLM usage record: ${e.message}")
+            }
         }
     }
 

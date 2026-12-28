@@ -424,6 +424,15 @@
       </select>
     </div>
     <div class="setting-group">
+      <label class="setting-label" for="settingQuality"><strong>画面清晰度</strong><span>按网络与设备性能选择</span></label>
+      <select id="settingQuality">
+        <option value="auto">自动高清（默认）</option>
+        <option value="ultra">原画超清（局域网/看小字推荐）</option>
+        <option value="high">高清（固定 1080p）</option>
+        <option value="smooth">流畅省流（弱网推荐）</option>
+      </select>
+    </div>
+    <div class="setting-group">
       <label class="setting-label" for="settingHomeDouble"><strong>Home 键双击</strong><span>单击固定为主页</span></label>
       <select id="settingHomeDouble"></select>
     </div>
@@ -498,6 +507,7 @@
   const settingsModal = $('settingsModal');
   const settingInputMode = $('settingInputMode');
   const settingInputModeBadge = $('settingInputModeBadge');
+  const settingQuality = $('settingQuality');
   const settingHomeDouble = $('settingHomeDouble');
   const settingHomeLong = $('settingHomeLong');
   const wheelSpeedGroup = $('wheelSpeedGroup');
@@ -570,7 +580,17 @@
   const DEFAULT_WHEEL_SPEED = 1;
   const DEFAULT_WHEEL_REVERSE = false;
   const DEFAULT_INPUT_MODE = 'auto';
+  const DEFAULT_QUALITY = 'auto';
+  const QUALITY_LABELS = {
+    auto: '自动高清',
+    ultra: '原画超清',
+    high: '高清',
+    smooth: '流畅省流',
+  };
 
+  function parseQualityMode(raw) {
+    return (raw === 'auto' || raw === 'ultra' || raw === 'high' || raw === 'smooth') ? raw : DEFAULT_QUALITY;
+  }
   function parseHomeAction(raw, fallback) {
     return raw && HOME_ACTION_IDS.has(raw) ? raw : fallback;
   }
@@ -592,6 +612,7 @@
   }
 
   let inputMode = parseInputMode(storage.get('oc_web_input_mode'));
+  let qualityMode = parseQualityMode(storage.get('oc_web_quality'));
   let detectedDesktop = detectDesktopMode();
   let homeDoubleAction = parseHomeAction(storage.get('oc_web_home_double'), DEFAULT_HOME_DOUBLE);
   let homeLongAction = parseHomeAction(storage.get('oc_web_home_long'), DEFAULT_HOME_LONG);
@@ -625,6 +646,8 @@
   let activeRenderMode = 'canvas'; // 'canvas' | 'video'
   let videoWidth = 540;
   let videoHeight = 1170;
+  let encodedWidth = 0;
+  let encodedHeight = 0;
 
   let h264ConfigBytes = null;
   let h264FallbackTimer = 0;
@@ -632,6 +655,8 @@
   let wcConfigured = false;
   let wcNeedKey = true;
 
+  let mseConfigBytes = null;
+  let mseGeneration = 0;
   let mseSource = null;
   let mseBuffer = null;
   let mseUrl = null;
@@ -741,7 +766,7 @@
       control = true;
       updateControl();
       setStatus('已连接', 'ok');
-      safeSend({ t: 'hello', fps: targetFps, ack: true, codec: preferredCodec });
+      safeSend({ t: 'hello', fps: targetFps, ack: true, codec: preferredCodec, quality: qualityMode });
       focusKbProxy();
     };
 
@@ -841,6 +866,10 @@
             canvas.height = message.height;
           }
           fit();
+        }
+        if (typeof message.encodedWidth === 'number' && message.encodedWidth > 0) {
+          encodedWidth = message.encodedWidth;
+          encodedHeight = typeof message.encodedHeight === 'number' ? message.encodedHeight : 0;
         }
         if (message.codec === 'jpeg' && activeRenderMode === 'video') {
           resetH264Decoders();
@@ -990,6 +1019,7 @@
 
   function resetH264Decoders() {
     clearTimeout(h264FallbackTimer);
+    mseGeneration++;
     h264ConfigBytes = null;
     wcConfigured = false;
     wcNeedKey = true;
@@ -1000,6 +1030,7 @@
     mseQueue = [];
     mseInitSent = false;
     mseNeedKey = true;
+    mseConfigBytes = null;
     mseSeq = 1;
     mseBasePtsUs = -1;
     mseLastPtsUs = 0;
@@ -1346,6 +1377,126 @@
     return frag;
   }
 
+  function bytesEqual(a, b) {
+    if (!a || !b || a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) {
+      if (a[i] !== b[i]) return false;
+    }
+    return true;
+  }
+
+  function parseSpsDimensions(spsNal) {
+    if (!spsNal || spsNal.length < 4) return null;
+    // Strip emulation prevention bytes (00 00 03 -> 00 00).
+    const rbsp = [];
+    let zeros = 0;
+    for (let i = 0; i < spsNal.length; i++) {
+      const b = spsNal[i];
+      if (zeros >= 2 && b === 3) {
+        zeros = 0;
+        continue;
+      }
+      rbsp.push(b);
+      zeros = b === 0 ? zeros + 1 : 0;
+    }
+    if (rbsp.length < 4) return null;
+    const totalBits = rbsp.length * 8;
+    let bitPos = 32; // skip NAL header + profile_idc + constraint flags + level_idc
+    function readBit() {
+      if (bitPos >= totalBits) throw new Error('eof');
+      const bit = (rbsp[bitPos >> 3] >> (7 - (bitPos & 7))) & 1;
+      bitPos++;
+      return bit;
+    }
+    function readBits(n) {
+      let v = 0;
+      for (let i = 0; i < n; i++) v = (v << 1) | readBit();
+      return v;
+    }
+    function readUe() {
+      let leadingZeros = 0;
+      while (readBit() === 0) {
+        leadingZeros++;
+        if (leadingZeros > 31) throw new Error('ue');
+      }
+      return (Math.pow(2, leadingZeros) - 1) + (leadingZeros > 0 ? readBits(leadingZeros) : 0);
+    }
+    function readSe() {
+      const k = readUe();
+      return (k & 1) ? (k + 1) >> 1 : -(k >> 1);
+    }
+    function skipScalingList(size) {
+      let lastScale = 8;
+      let nextScale = 8;
+      for (let i = 0; i < size; i++) {
+        if (nextScale !== 0) {
+          const delta = readSe();
+          nextScale = (lastScale + delta + 256) % 256;
+        }
+        if (nextScale !== 0) lastScale = nextScale;
+      }
+    }
+    try {
+      const profileIdc = rbsp[1];
+      let chromaFormatIdc = 1;
+      let separateColourPlane = 0;
+      const highProfiles = [100, 110, 122, 244, 44, 83, 86, 118, 128, 138, 139, 134, 135];
+      if (highProfiles.indexOf(profileIdc) >= 0) {
+        chromaFormatIdc = readUe();
+        if (chromaFormatIdc === 3) separateColourPlane = readBit();
+        readUe(); // bit_depth_luma_minus8
+        readUe(); // bit_depth_chroma_minus8
+        readBit(); // qpprime_y_zero_transform_bypass_flag
+        if (readBit()) { // seq_scaling_matrix_present_flag
+          const count = chromaFormatIdc !== 3 ? 8 : 12;
+          for (let i = 0; i < count; i++) {
+            if (readBit()) skipScalingList(i < 6 ? 16 : 64);
+          }
+        }
+      }
+      readUe(); // log2_max_frame_num_minus4
+      const picOrderCntType = readUe();
+      if (picOrderCntType === 0) {
+        readUe();
+      } else if (picOrderCntType === 1) {
+        readBit();
+        readSe();
+        readSe();
+        const numRef = readUe();
+        for (let i = 0; i < numRef; i++) readSe();
+      }
+      readUe(); // max_num_ref_frames
+      readBit(); // gaps_in_frame_num_value_allowed_flag
+      const picWidthInMbsMinus1 = readUe();
+      const picHeightInMapUnitsMinus1 = readUe();
+      const frameMbsOnlyFlag = readBit();
+      if (!frameMbsOnlyFlag) readBit(); // mb_adaptive_frame_field_flag
+      readBit(); // direct_8x8_inference_flag
+      let cropLeft = 0, cropRight = 0, cropTop = 0, cropBottom = 0;
+      if (readBit()) {
+        cropLeft = readUe();
+        cropRight = readUe();
+        cropTop = readUe();
+        cropBottom = readUe();
+      }
+      let width = (picWidthInMbsMinus1 + 1) * 16;
+      let height = (2 - frameMbsOnlyFlag) * (picHeightInMapUnitsMinus1 + 1) * 16;
+      if (chromaFormatIdc === 0 || separateColourPlane === 1) {
+        width -= (cropLeft + cropRight);
+        height -= (cropTop + cropBottom) * (2 - frameMbsOnlyFlag);
+      } else {
+        const subWidthC = (chromaFormatIdc === 1 || chromaFormatIdc === 2) ? 2 : 1;
+        const subHeightC = chromaFormatIdc === 1 ? 2 : 1;
+        width -= subWidthC * (cropLeft + cropRight);
+        height -= subHeightC * (2 - frameMbsOnlyFlag) * (cropTop + cropBottom);
+      }
+      if (width <= 0 || height <= 0) return null;
+      return { width: width, height: height };
+    } catch (_) {
+      return null;
+    }
+  }
+
   function initMseFromConfig(configBytes) {
     const nals = splitAnnexBNals(configBytes);
     let sps = null, pps = null;
@@ -1361,35 +1512,49 @@
       fallbackH264ToJpeg();
       return;
     }
+    const sameConfig = mseConfigBytes && mseSource && mseBuffer && mseInitSent &&
+      bytesEqual(mseConfigBytes, configBytes);
+    if (sameConfig) return;
     try {
-      const initSegment = buildFmp4Init(sps, pps, videoWidth || 540, videoHeight || 1170);
-      if (mseSource && mseBuffer && mseInitSent) {
-        mseQueue.push(initSegment);
-        flushMseQueue();
-        return;
+      // Prefer the actual encoded dimensions from SPS (fallback: server-reported encoded size, then source size).
+      const spsDims = parseSpsDimensions(sps);
+      const initWidth = (spsDims && spsDims.width) || encodedWidth || videoWidth || 540;
+      const initHeight = (spsDims && spsDims.height) || encodedHeight || videoHeight || 1170;
+      const initSegment = buildFmp4Init(sps, pps, initWidth, initHeight);
+      if (mseSource || mseBuffer || mseInitSent) {
+        // Resolution/profile changed: rebuild MediaSource so the new SPS/PPS takes effect.
+        resetH264Decoders();
       }
-      resetH264Decoders();
-      h264ConfigBytes = configBytes;
-      mseSource = new MediaSource();
-      mseUrl = URL.createObjectURL(mseSource);
+      h264ConfigBytes = new Uint8Array(configBytes);
+      mseConfigBytes = new Uint8Array(configBytes);
+      const ms = new MediaSource();
+      const gen = ++mseGeneration;
+      mseSource = ms;
+      mseUrl = URL.createObjectURL(ms);
       videoScreen.src = mseUrl;
       setRenderMode('video');
-      mseSource.addEventListener('sourceopen', () => {
-        if (!mseSource || mseSource.readyState !== 'open') return;
+      ms.addEventListener('sourceopen', () => {
+        if (ms !== mseSource || gen !== mseGeneration) return;
+        if (ms.readyState !== 'open') return;
         try {
-          mseBuffer = mseSource.addSourceBuffer(mime);
-          mseBuffer.mode = 'segments';
-          mseBuffer.addEventListener('updateend', () => {
+          const sb = ms.addSourceBuffer(mime);
+          mseBuffer = sb;
+          sb.mode = 'segments';
+          sb.addEventListener('updateend', () => {
+            if (ms !== mseSource || gen !== mseGeneration) return;
             keepMseLowLatency();
             flushMseQueue();
           });
-          mseBuffer.addEventListener('error', () => fallbackH264ToJpeg());
+          sb.addEventListener('error', () => {
+            if (ms !== mseSource || gen !== mseGeneration) return;
+            fallbackH264ToJpeg();
+          });
           mseInitSent = true;
           mseQueue.unshift(initSegment);
           flushMseQueue();
           videoScreen.play().catch(() => {});
         } catch (_) {
-          fallbackH264ToJpeg();
+          if (ms === mseSource && gen === mseGeneration) fallbackH264ToJpeg();
         }
       }, { once: true });
     } catch (_) {
@@ -1759,6 +1924,7 @@
     const desktop = isDesktopMode();
     settingInputMode.value = inputMode;
     settingInputModeBadge.textContent = desktop ? '当前：电脑模式' : '当前：手机模式';
+    settingQuality.value = qualityMode;
     settingHomeDouble.value = homeDoubleAction;
     settingHomeLong.value = homeLongAction;
     settingWheelSpeed.value = String(wheelSpeed);
@@ -1800,11 +1966,14 @@
   $('settingsClose').addEventListener('click', hideSettings);
   $('settingsReset').addEventListener('click', () => {
     inputMode = DEFAULT_INPUT_MODE;
+    qualityMode = DEFAULT_QUALITY;
     homeDoubleAction = DEFAULT_HOME_DOUBLE;
     homeLongAction = DEFAULT_HOME_LONG;
     wheelSpeed = DEFAULT_WHEEL_SPEED;
     wheelReverse = DEFAULT_WHEEL_REVERSE;
     storage.set('oc_web_input_mode', inputMode);
+    storage.set('oc_web_quality', qualityMode);
+    if (connected) safeSend({ t: 'quality', mode: qualityMode });
     storage.set('oc_web_home_double', homeDoubleAction);
     storage.set('oc_web_home_long', homeLongAction);
     storage.set('oc_web_wheel_speed', String(wheelSpeed));
@@ -1821,6 +1990,14 @@
     storage.set('oc_web_input_mode', inputMode);
     syncSettingsUi();
     toast(isDesktopMode() ? '已切换为电脑模式（启用键鼠）' : '已切换为手机模式（仅触控）');
+  });
+
+  settingQuality.addEventListener('change', () => {
+    qualityMode = parseQualityMode(settingQuality.value);
+    storage.set('oc_web_quality', qualityMode);
+    syncSettingsUi();
+    if (connected) safeSend({ t: 'quality', mode: qualityMode });
+    toast('画面清晰度已设为' + QUALITY_LABELS[qualityMode]);
   });
 
   settingHomeDouble.addEventListener('change', () => {

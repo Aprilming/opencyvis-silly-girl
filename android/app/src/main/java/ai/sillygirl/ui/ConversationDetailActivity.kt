@@ -22,6 +22,7 @@ import ai.sillygirl.config.ConfigRepository
 import ai.sillygirl.db.ChatHistoryRepository
 import ai.sillygirl.engine.AgentState
 import ai.sillygirl.llm.DeepSeekBalanceClient
+import ai.sillygirl.llm.GlmQuotaClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -35,9 +36,11 @@ class ConversationDetailActivity : BaseActivity() {
     private lateinit var historyRepo: ChatHistoryRepository
     private lateinit var config: ConfigRepository
     private lateinit var titleView: TextView
+    private lateinit var balanceView: TextView
     private var conversationTitle: String = ""
-    /** " · 余额 ¥12.34" appended after the conversation title for official DeepSeek. */
+    /** Formatted DeepSeek balance (e.g. "余额 ¥12.34") or empty when unavailable. */
     private var balanceSuffix: String = ""
+    private var balanceRequestKey: String = ""
     private var balanceJob: Job? = null
     private var conversationId: Long = -1
     private var conversationStatus: String = ""
@@ -103,6 +106,11 @@ class ConversationDetailActivity : BaseActivity() {
                 )
             }
         }
+        balanceView = findViewById(R.id.text_balance)
+        balanceView.setOnClickListener {
+            startActivity(Intent(this@ConversationDetailActivity, UsageStatsActivity::class.java))
+        }
+        applyBalanceLabel()
         findViewById<TextView>(R.id.text_subtitle).text = buildSubtitle(createdAt, conversationStatus)
         findViewById<Button>(R.id.btn_back).setOnClickListener { finish() }
         findViewById<Button>(R.id.btn_delete).setOnClickListener { confirmDelete() }
@@ -160,35 +168,54 @@ class ConversationDetailActivity : BaseActivity() {
     }
 
     private fun applyTitle() {
-        val parts = listOfNotNull(
-            conversationTitle.takeIf { it.isNotBlank() },
-            balanceSuffix.takeIf { it.isNotBlank() },
-        )
-        titleView.text = parts.joinToString(" · ")
+        titleView.text = conversationTitle
+    }
+
+    private fun applyBalanceLabel() {
+        if (!::balanceView.isInitialized) return
+        balanceView.text = balanceSuffix.ifEmpty { getString(R.string.usage_entry_label) }
     }
 
     /**
-     * Shows the DeepSeek account balance after the conversation title when the
-     * active endpoint is DeepSeek's official API. No-op for other endpoints.
+     * Shows the DeepSeek balance or GLM Coding Plan quota in the usage entry
+     * when the active endpoint is official; otherwise shows the compact Usage
+     * label.
      */
     private fun refreshBalance() {
         balanceJob?.cancel()
         val baseUrl = config.baseUrl
         val apiKey = config.apiKey
-        if (!DeepSeekBalanceClient.isOfficialEndpoint(baseUrl) || apiKey.isBlank()) {
+        val requestKey = "$baseUrl|$apiKey"
+        if (requestKey != balanceRequestKey) {
+            balanceRequestKey = requestKey
             if (balanceSuffix.isNotEmpty()) {
                 balanceSuffix = ""
-                applyTitle()
+                applyBalanceLabel()
+            }
+        }
+        val isDeepSeek = DeepSeekBalanceClient.isOfficialEndpoint(baseUrl)
+        val isGlm = GlmQuotaClient.isOfficialEndpoint(baseUrl)
+        if ((!isDeepSeek && !isGlm) || apiKey.isBlank()) {
+            if (balanceSuffix.isNotEmpty()) {
+                balanceSuffix = ""
+                applyBalanceLabel()
             }
             return
         }
         balanceJob = scope.launch {
-            val balance = DeepSeekBalanceClient.fetch(apiKey, baseUrl)
+            val suffix = if (isDeepSeek) {
+                val balance = DeepSeekBalanceClient.fetch(apiKey, baseUrl)
+                balance?.let {
+                    getString(R.string.account_balance_suffix, it.display())
+                }.orEmpty()
+            } else {
+                val quota = GlmQuotaClient.fetch(apiKey, baseUrl)
+                val remaining = quota?.remainingPercentage
+                if (remaining != null) getString(R.string.glm_quota_suffix, remaining) else ""
+            }
             if (isFinishing || isDestroyed) return@launch
-            balanceSuffix = balance?.let {
-                getString(R.string.account_balance_suffix, it.display())
-            }.orEmpty()
-            applyTitle()
+            balanceSuffix = suffix
+            applyBalanceLabel()
         }
     }
 

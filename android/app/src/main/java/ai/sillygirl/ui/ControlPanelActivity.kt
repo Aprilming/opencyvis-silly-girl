@@ -69,7 +69,9 @@ import ai.sillygirl.engine.AgentState
 import ai.sillygirl.engine.ConversationMemoryExtraction
 import ai.sillygirl.engine.SlashCommands
 import ai.sillygirl.engine.context.ContextCompressionStore
+import ai.sillygirl.config.AiModelCommandHandler
 import ai.sillygirl.llm.DeepSeekBalanceClient
+import ai.sillygirl.llm.GlmQuotaClient
 import ai.sillygirl.sandbox.SandboxSettingsActivity
 import ai.sillygirl.acp.AcpClient
 import ai.sillygirl.acp.AcpConnectionState
@@ -136,6 +138,7 @@ class ControlPanelActivity : BaseActivity() {
 
     // Views
     private lateinit var statusSubtitle: TextView
+    private lateinit var statusBalance: TextView
     private lateinit var statusDot: View
     private lateinit var acpEntryContainer: View
     private lateinit var acpStatusDot: View
@@ -145,6 +148,7 @@ class ControlPanelActivity : BaseActivity() {
     private var acpCommandJob: Job? = null
     /** " · 余额 ¥12.34" appended after the header name for official DeepSeek. */
     private var balanceSuffix: String = ""
+    private var balanceRequestKey: String = ""
     private var balanceJob: Job? = null
     private lateinit var chatRecycler: RecyclerView
     private lateinit var chatAdapter: ChatAdapter
@@ -405,6 +409,11 @@ class ControlPanelActivity : BaseActivity() {
         // Bind views
         statusSubtitle = findViewById(R.id.text_status_subtitle)
         statusDot = findViewById(R.id.status_dot)
+        statusBalance = findViewById(R.id.text_balance)
+        statusBalance.setOnClickListener {
+            startActivity(Intent(this, UsageStatsActivity::class.java))
+        }
+        refreshBalanceLabel()
         findViewById<TextView>(R.id.text_status).apply {
             isClickable = true
             isFocusable = true
@@ -417,11 +426,7 @@ class ControlPanelActivity : BaseActivity() {
                 foreground = ContextCompat.getDrawable(this@ControlPanelActivity, ripple.resourceId)
             }
             setOnClickListener {
-                if (inConversationMode) {
-                    openContextInspector()
-                } else {
-                    showSoulSwitcher()
-                }
+                showSoulSwitcher()
             }
         }
         statusSubtitle.apply {
@@ -1232,13 +1237,16 @@ class ControlPanelActivity : BaseActivity() {
         ai.sillygirl.soul.SoulStore.refreshCache(this)
         val name = ai.sillygirl.soul.SoulStore.cachedMetadata.value.name
             .ifBlank { getString(R.string.app_name) }
-        val title = if (inConversationMode) name else "$name ▾"
         findViewById<TextView>(R.id.text_status)?.apply {
-            text = if (balanceSuffix.isEmpty()) title else "$title · $balanceSuffix"
-            contentDescription = getString(
-                if (inConversationMode) R.string.metrics_cd_open else R.string.soul_cd_switch
-            )
+            text = "$name ▾"
+            contentDescription = getString(R.string.soul_cd_switch)
         }
+    }
+
+    /** Balance label when available, otherwise the compact Usage entry. */
+    private fun refreshBalanceLabel() {
+        if (!::statusBalance.isInitialized) return
+        statusBalance.text = balanceSuffix.ifEmpty { getString(R.string.usage_entry_label) }
     }
 
     private fun showSoulSwitcher() {
@@ -1293,31 +1301,48 @@ class ControlPanelActivity : BaseActivity() {
     }
 
     /**
-     * Appends the DeepSeek account balance after the header name when the
-     * active endpoint is DeepSeek's official API. Silently does nothing for
-     * other providers, proxies, or an unset API key.
+     * Shows the DeepSeek balance or GLM Coding Plan quota next to the header
+     * when the active endpoint is an official one. Standard pay-as-you-go GLM
+     * keys without a Coding Plan fall back to the compact Usage entry.
      */
     private fun refreshBalanceHeader(force: Boolean = false) {
         balanceJob?.cancel()
         val baseUrl = config.baseUrl
         val apiKey = config.apiKey
-        if (!DeepSeekBalanceClient.isOfficialEndpoint(baseUrl) || apiKey.isBlank()) {
+        val requestKey = "$baseUrl|$apiKey"
+        val endpointChanged = requestKey != balanceRequestKey
+        balanceRequestKey = requestKey
+        if (force || endpointChanged) {
             if (balanceSuffix.isNotEmpty()) {
                 balanceSuffix = ""
-                refreshSoulHeader()
+                refreshBalanceLabel()
+            }
+        }
+        val isDeepSeek = DeepSeekBalanceClient.isOfficialEndpoint(baseUrl)
+        val isGlm = GlmQuotaClient.isOfficialEndpoint(baseUrl)
+        if ((!isDeepSeek && !isGlm) || apiKey.isBlank()) {
+            if (balanceSuffix.isNotEmpty()) {
+                balanceSuffix = ""
+                refreshBalanceLabel()
             }
             return
         }
         balanceJob = scope.launch {
-            val balance = DeepSeekBalanceClient.fetch(apiKey, baseUrl, force)
-            withContext(Dispatchers.Main) {
-                if (isFinishing || isDestroyed) return@withContext
-                val suffix = balance?.let {
+            val suffix = if (isDeepSeek) {
+                val balance = DeepSeekBalanceClient.fetch(apiKey, baseUrl, force)
+                balance?.let {
                     getString(R.string.account_balance_suffix, it.display())
                 }.orEmpty()
+            } else {
+                val quota = GlmQuotaClient.fetch(apiKey, baseUrl, force)
+                val remaining = quota?.remainingPercentage
+                if (remaining != null) getString(R.string.glm_quota_suffix, remaining) else ""
+            }
+            withContext(Dispatchers.Main) {
+                if (isFinishing || isDestroyed) return@withContext
                 if (balanceSuffix != suffix) {
                     balanceSuffix = suffix
-                    refreshSoulHeader()
+                    refreshBalanceLabel()
                 }
             }
         }
@@ -2274,6 +2299,15 @@ class ControlPanelActivity : BaseActivity() {
                 editInput.requestFocus()
             },
             InputMenuItem(
+                token = "/ai",
+                subtitle = getString(R.string.input_tool_ai_desc),
+                iconRes = R.drawable.ic_settings_sparkles,
+            ) {
+                editInput.setText("/ai ")
+                editInput.setSelection(editInput.text.length)
+                editInput.requestFocus()
+            },
+            InputMenuItem(
                 token = "/clear",
                 subtitle = getString(R.string.input_tool_new_chat_desc),
                 iconRes = R.drawable.ic_close,
@@ -2728,6 +2762,11 @@ class ControlPanelActivity : BaseActivity() {
             }
             return true
         }
+        if (token == "ai") {
+            editInput.text.clear()
+            runAiCommand(invocation.rest)
+            return true
+        }
         if (invocation.rest.isNotEmpty()) return false
         val service = agentService
 
@@ -2813,6 +2852,32 @@ class ControlPanelActivity : BaseActivity() {
             chatAdapter.addMessage(ChatMessage(MessageType.AGENT_RESULT, helpText))
             scrollChatToBottom()
         }
+    }
+
+    /**
+     * `/ai` lists saved models; `/ai <name or model>` switches the default
+     * profile without invoking the local AI. Feedback is shown as chat rows so
+     * it is visible even from the idle home screen.
+     */
+    private fun runAiCommand(rest: String) {
+        val profileRepo = ai.sillygirl.config.ProfileRepository(config, this)
+        val handler = AiModelCommandHandler(
+            profileRepo,
+            AiModelCommandHandler.Strings.fromContext(this),
+        )
+        val query = rest.trim()
+        chatAdapter.addMessage(
+            ChatMessage(MessageType.USER_INPUT, if (query.isEmpty()) "/ai" else "/ai $query")
+        )
+        hideRoutines()
+        val result = handler.execute(query)
+        if (result is AiModelCommandHandler.Result.Switched) {
+            refreshIdleHeader()
+            refreshBalanceHeader(force = true)
+            startApiStatusMonitor()
+        }
+        chatAdapter.addMessage(ChatMessage(MessageType.AGENT_RESULT, result.text))
+        scrollChatToBottom()
     }
 
     /**

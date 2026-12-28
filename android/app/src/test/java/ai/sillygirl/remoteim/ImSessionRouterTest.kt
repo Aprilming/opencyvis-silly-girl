@@ -5,6 +5,7 @@ import ai.sillygirl.engine.AgentState
 import io.mockk.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 
@@ -337,6 +338,43 @@ class ImSessionRouterTest {
                 "### 内置命令\n- `/help`\n\n### 技能命令\n- `/weather` — 天气",
             )
         }
+        coVerify(exactly = 0) { agent.startTask(any()) }
+    }
+
+    @Test
+    fun `ai command routes rest to handler and returns reply`() = runTest {
+        var capturedRest: String? = null
+        val aiRouter = ImSessionRouter(
+            agent,
+            manager,
+            config,
+            pairingManager,
+            stringProvider,
+            aiRunner = { rest ->
+                capturedRest = rest
+                if (rest.isBlank()) "LIST" else "SWITCHED:$rest"
+            },
+        )
+        coEvery { manager.sendText(any(), any(), any()) } just Runs
+
+        aiRouter.onInbound(fakeChannel, makeMsg("/ai"))
+        assertEquals("", capturedRest)
+        coVerify { manager.sendText("telegram", "999", "LIST") }
+
+        aiRouter.onInbound(fakeChannel, makeMsg("/ai GLM"))
+        assertEquals("GLM", capturedRest)
+        coVerify { manager.sendText("telegram", "999", "SWITCHED:GLM") }
+        coVerify(exactly = 0) { agent.startTask(any()) }
+    }
+
+    @Test
+    fun `ai command without runner reports unavailable without calling agent`() = runTest {
+        every { stringProvider.aiNotConfigured() } returns "AI 不可用"
+        coEvery { manager.sendText(any(), any(), any()) } just Runs
+
+        router.onInbound(fakeChannel, makeMsg("/ai GLM"))
+
+        coVerify { manager.sendText("telegram", "999", "AI 不可用") }
         coVerify(exactly = 0) { agent.startTask(any()) }
     }
 

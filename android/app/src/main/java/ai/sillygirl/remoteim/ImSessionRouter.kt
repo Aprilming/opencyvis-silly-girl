@@ -16,6 +16,7 @@ class ImSessionRouter(
     private val acpRunner: (suspend (String) -> String)? = null,
     private val helpProvider: (suspend () -> String)? = null,
     private val acpChannelRunner: (suspend (channelId: String, chatId: String, prompt: String) -> String)? = null,
+    private val aiRunner: (suspend (rest: String) -> String)? = null,
 ) {
     companion object {
         private const val TAG = "ImSessionRouter"
@@ -69,6 +70,7 @@ class ImSessionRouter(
                     builtInCommands = listOf(
                         SlashCommands.HelpEntry("/help", "List available / commands"),
                         SlashCommands.HelpEntry("/acp <prompt>", "Send directly to ACP"),
+                        SlashCommands.HelpEntry("/ai [model]", "List AI models or switch the default model"),
                         SlashCommands.HelpEntry("/status", "Show agent status"),
                         SlashCommands.HelpEntry("/stop", "Stop current task"),
                         SlashCommands.HelpEntry("/new", "Start a new session"),
@@ -88,6 +90,11 @@ class ImSessionRouter(
                     acpRunner != null -> acpRunner.invoke(slash.rest)
                     else -> stringProvider.acpNotConfigured()
                 }
+                manager.sendText(channel.channelId, msg.chatId, reply)
+            }
+
+            slash != null && slash.token.equals("ai", ignoreCase = true) -> {
+                val reply = aiRunner?.invoke(slash.rest) ?: stringProvider.aiNotConfigured()
                 manager.sendText(channel.channelId, msg.chatId, reply)
             }
 

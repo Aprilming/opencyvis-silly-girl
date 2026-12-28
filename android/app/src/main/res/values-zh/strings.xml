@@ -1815,4 +1815,55 @@
     <string name="proxy_delay_need_connect">请先连接 VPN 后再测试真实延迟</string>
     <string name="proxy_delay_url_title">延迟测试网址</string>
     <string name="proxy_delay_url_reset">恢复默认</string>
+
+    <!-- 花费与使用量统计 -->
+    <string name="usage_entry_label">用量</string>
+    <string name="usage_cd_open">打开花费与使用量统计</string>
+    <string name="usage_title">花费与使用量</string>
+    <string name="usage_range_1h">1小时</string>
+    <string name="usage_range_6h">6小时</string>
+    <string name="usage_range_12h">12小时</string>
+    <string name="usage_range_24h">24小时</string>
+    <string name="usage_range_2d">2天</string>
+    <string name="usage_range_4d">4天</string>
+    <string name="usage_range_7d">7天</string>
+    <string name="usage_range_custom">自定义</string>
+    <string name="usage_range_label">%1$s – %2$s</string>
+    <string name="usage_summary_title">汇总</string>
+    <string name="usage_estimated_cost">估算花费</string>
+    <string name="usage_cost_unpriced">—</string>
+    <string name="usage_unpriced_note">含 %1$d 次未定价模型调用，仅统计 token。</string>
+    <string name="usage_total_tokens">总 Token</string>
+    <string name="usage_input_tokens">输入 Token</string>
+    <string name="usage_cache_hit">缓存命中</string>
+    <string name="usage_cache_miss">缓存未命中</string>
+    <string name="usage_output_tokens">输出 Token</string>
+    <string name="usage_output_value">%1$s（思考 %2$s）</string>
+    <string name="usage_calls">调用次数</string>
+    <string name="usage_models_title">按模型明细</string>
+    <string name="usage_models_empty">该时间段内暂无调用。</string>
+    <string name="usage_model_meta">%1$s · %2$d 次调用</string>
+    <string name="usage_model_detail">输入 %1$s · 缓存 %2$s · 输出 %3$s · %4$s</string>
+    <string name="usage_model_cost_unpriced">未定价</string>
+    <string name="usage_loading">加载中…</string>
+    <string name="usage_custom_start_title">选择开始时间</string>
+    <string name="usage_custom_end_title">选择结束时间</string>
+    <string name="usage_invalid_range">结束时间必须晚于开始时间</string>
+
+    <!-- GLM 额度与 /ai 命令 -->
+    <string name="glm_quota_suffix">额度 %1$d%%</string>
+    <string name="glm_quota_title">GLM 套餐额度</string>
+    <string name="glm_quota_level">套餐：%1$s</string>
+    <string name="glm_quota_5h">5 小时窗口：剩余 %1$d%% · 下次重置 %2$s</string>
+    <string name="glm_quota_weekly">周窗口：剩余 %1$d%% · 下次重置 %2$s</string>
+    <string name="glm_quota_monthly">月窗口：剩余 %1$d%% · 下次重置 %2$s</string>
+    <string name="input_tool_ai_desc">查看可用模型或切换默认模型</string>
+    <string name="ai_cmd_list_title">可用 AI 模型：</string>
+    <string name="ai_cmd_list_hint">使用 /ai &lt;名称或模型名&gt; 切换默认模型。</string>
+    <string name="ai_cmd_switched">已切换到 %1$s（%2$s · %3$s）</string>
+    <string name="ai_cmd_ambiguous">有多个配置匹配「%1$s」：%2$s。请指定配置名称。</string>
+    <string name="ai_cmd_not_found">未找到匹配「%1$s」的 AI 模型。</string>
+    <string name="ai_cmd_switch_failed">切换到「%1$s」失败。</string>
+    <string name="ai_cmd_unavailable">AI 模型切换不可用</string>
+    <string name="ai_cmd_no_profiles">还没有配置任何 AI 模型。</string>
 </resources>

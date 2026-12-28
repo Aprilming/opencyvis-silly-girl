@@ -1273,6 +1273,9 @@ class AgentService : Service() {
         releaseAgentWakeLock()
 
         Log.i(TAG, "startAgent config: provider=${config.apiProvider} model=${config.model} baseUrl=${config.baseUrl} key=${config.apiKey.take(10)}...")
+        val llmProvider = config.apiProvider
+        val llmBaseUrl = config.baseUrl
+        val llmModel = config.model
         val llmClient: LLMClientInterface = createLlmClient()
 
         // Await backend detection, then create VDM + engine in coroutine
@@ -1454,6 +1457,10 @@ class AgentService : Service() {
                     val res = proxyToolExecutor.execute(action)
                     res.ok to res.message
                 },
+                llmProvider = llmProvider,
+                llmBaseUrl = llmBaseUrl,
+                llmModel = llmModel,
+                usageConversationIdProvider = { currentConversationId ?: effectiveConversationId },
             )
             engine = newEngine
             currentInstruction = instruction

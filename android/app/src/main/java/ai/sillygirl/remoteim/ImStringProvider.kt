@@ -34,4 +34,5 @@ interface ImStringProvider {
 
     fun acpUsage(): String = "Usage: /acp <prompt>"
     fun acpNotConfigured(): String = "Add an ACP server first"
+    fun aiNotConfigured(): String = "AI model switching is not available"
 }

@@ -210,6 +210,7 @@ class ConfigRepository(context: Context) {
         const val PROVIDER_OLLAMA = "ollama"
         const val PROVIDER_KIMI = "kimi"
         const val PROVIDER_DEEPSEEK = "deepseek"
+        const val PROVIDER_GLM = "glm"
         const val DEFAULT_MODEL = "gpt-5.5"
         const val DEFAULT_BASE_URL = "https://api.openai.com/v1"
         const val DEFAULT_ANTHROPIC_MODEL = "claude-sonnet-4-7-20250415"
@@ -220,6 +221,8 @@ class ConfigRepository(context: Context) {
         const val DEFAULT_KIMI_BASE_URL = "https://api.moonshot.cn/v1"
         const val DEFAULT_DEEPSEEK_MODEL = "deepseek-chat"
         const val DEFAULT_DEEPSEEK_BASE_URL = "https://api.deepseek.com/v1"
+        const val DEFAULT_GLM_MODEL = "glm-4.5"
+        const val DEFAULT_GLM_BASE_URL = "https://open.bigmodel.cn/api/paas/v4"
         const val DEFAULT_MAX_STEPS = 100
 
         /** Returns true if model or url matches any known provider default.
@@ -232,6 +235,7 @@ class ConfigRepository(context: Context) {
                 DEFAULT_OLLAMA_MODEL,
                 DEFAULT_KIMI_MODEL,
                 DEFAULT_DEEPSEEK_MODEL,
+                DEFAULT_GLM_MODEL,
             ) ||
             url in listOf(
                 DEFAULT_BASE_URL,
@@ -239,6 +243,7 @@ class ConfigRepository(context: Context) {
                 DEFAULT_OLLAMA_BASE_URL,
                 DEFAULT_KIMI_BASE_URL,
                 DEFAULT_DEEPSEEK_BASE_URL,
+                DEFAULT_GLM_BASE_URL,
             )
     }
 

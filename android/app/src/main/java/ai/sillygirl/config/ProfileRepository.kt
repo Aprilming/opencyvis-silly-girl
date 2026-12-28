@@ -12,6 +12,7 @@ class ProfileRepository(private val config: ConfigRepository, context: Context) 
         /** Built-in profiles seeded on first run. */
         const val DEFAULT_OLLAMA_PROFILE_NAME = "ollama"
         const val DEFAULT_DEEPSEEK_PROFILE_NAME = "DeepSeek"
+        const val DEFAULT_GLM_PROFILE_NAME = "GLM"
 
         fun defaultsForProvider(provider: String): Pair<String, String> = when (provider) {
             ConfigRepository.PROVIDER_ANTHROPIC ->
@@ -22,6 +23,8 @@ class ProfileRepository(private val config: ConfigRepository, context: Context) 
                 ConfigRepository.DEFAULT_KIMI_MODEL to ConfigRepository.DEFAULT_KIMI_BASE_URL
             ConfigRepository.PROVIDER_DEEPSEEK ->
                 ConfigRepository.DEFAULT_DEEPSEEK_MODEL to ConfigRepository.DEFAULT_DEEPSEEK_BASE_URL
+            ConfigRepository.PROVIDER_GLM ->
+                ConfigRepository.DEFAULT_GLM_MODEL to ConfigRepository.DEFAULT_GLM_BASE_URL
             else -> ConfigRepository.DEFAULT_MODEL to ConfigRepository.DEFAULT_BASE_URL
         }
     }
@@ -172,7 +175,19 @@ class ProfileRepository(private val config: ConfigRepository, context: Context) 
                 baseUrl = ConfigRepository.DEFAULT_DEEPSEEK_BASE_URL
             ))
         }
+        if (getProfile(DEFAULT_GLM_PROFILE_NAME) == null) {
+            saveProfile(ProviderProfile(
+                name = DEFAULT_GLM_PROFILE_NAME,
+                provider = ConfigRepository.PROVIDER_GLM,
+                apiKey = "",
+                model = ConfigRepository.DEFAULT_GLM_MODEL,
+                baseUrl = ConfigRepository.DEFAULT_GLM_BASE_URL
+            ))
+        }
     }
+
+    /** Name of the currently active profile, or empty when none is selected. */
+    fun activeProfileName(): String = config.activeProfileName
 
     private fun persist(profiles: List<ProviderProfile>) {
         prefs.edit().putString(KEY_PROFILES, ProviderProfile.toJsonArray(profiles)).apply()

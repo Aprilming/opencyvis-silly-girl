@@ -96,6 +96,8 @@ object ConfigDeepLink {
             ConfigRepository.DEFAULT_KIMI_MODEL to ConfigRepository.DEFAULT_KIMI_BASE_URL
         ConfigRepository.PROVIDER_DEEPSEEK ->
             ConfigRepository.DEFAULT_DEEPSEEK_MODEL to ConfigRepository.DEFAULT_DEEPSEEK_BASE_URL
+        ConfigRepository.PROVIDER_GLM ->
+            ConfigRepository.DEFAULT_GLM_MODEL to ConfigRepository.DEFAULT_GLM_BASE_URL
         else -> ConfigRepository.DEFAULT_MODEL to ConfigRepository.DEFAULT_BASE_URL
     }
 
@@ -107,6 +109,7 @@ object ConfigDeepLink {
         ConfigRepository.PROVIDER_ANTHROPIC,
         ConfigRepository.PROVIDER_OLLAMA,
         ConfigRepository.PROVIDER_KIMI,
-        ConfigRepository.PROVIDER_DEEPSEEK
+        ConfigRepository.PROVIDER_DEEPSEEK,
+        ConfigRepository.PROVIDER_GLM
     )
 }

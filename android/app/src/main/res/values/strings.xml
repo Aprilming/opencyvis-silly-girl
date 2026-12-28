@@ -1859,4 +1859,55 @@
     <string name="proxy_delay_need_connect">Connect VPN first to run real latency test</string>
     <string name="proxy_delay_url_title">Latency Test URL</string>
     <string name="proxy_delay_url_reset">Reset Default</string>
+
+    <!-- Spending & usage stats -->
+    <string name="usage_entry_label">Usage</string>
+    <string name="usage_cd_open">Open spending and usage</string>
+    <string name="usage_title">Spending &amp; Usage</string>
+    <string name="usage_range_1h">1h</string>
+    <string name="usage_range_6h">6h</string>
+    <string name="usage_range_12h">12h</string>
+    <string name="usage_range_24h">24h</string>
+    <string name="usage_range_2d">2d</string>
+    <string name="usage_range_4d">4d</string>
+    <string name="usage_range_7d">7d</string>
+    <string name="usage_range_custom">Custom</string>
+    <string name="usage_range_label">%1$s – %2$s</string>
+    <string name="usage_summary_title">Summary</string>
+    <string name="usage_estimated_cost">Estimated cost</string>
+    <string name="usage_cost_unpriced">—</string>
+    <string name="usage_unpriced_note">Includes %1$d call(s) from unpriced models; tokens only.</string>
+    <string name="usage_total_tokens">Total tokens</string>
+    <string name="usage_input_tokens">Input tokens</string>
+    <string name="usage_cache_hit">Cache hit</string>
+    <string name="usage_cache_miss">Cache miss</string>
+    <string name="usage_output_tokens">Output tokens</string>
+    <string name="usage_output_value">%1$s (reasoning %2$s)</string>
+    <string name="usage_calls">Calls</string>
+    <string name="usage_models_title">By model</string>
+    <string name="usage_models_empty">No calls in this period.</string>
+    <string name="usage_model_meta">%1$s · %2$d calls</string>
+    <string name="usage_model_detail">Input %1$s · Cache %2$s · Output %3$s · %4$s</string>
+    <string name="usage_model_cost_unpriced">Unpriced</string>
+    <string name="usage_loading">Loading…</string>
+    <string name="usage_custom_start_title">Select start time</string>
+    <string name="usage_custom_end_title">Select end time</string>
+    <string name="usage_invalid_range">End time must be after start time</string>
+
+    <!-- GLM quota & /ai command -->
+    <string name="glm_quota_suffix">Quota %1$d%%</string>
+    <string name="glm_quota_title">GLM Plan Quota</string>
+    <string name="glm_quota_level">Plan: %1$s</string>
+    <string name="glm_quota_5h">5h window: %1$d%% left · resets %2$s</string>
+    <string name="glm_quota_weekly">Weekly: %1$d%% left · resets %2$s</string>
+    <string name="glm_quota_monthly">Monthly: %1$d%% left · resets %2$s</string>
+    <string name="input_tool_ai_desc">List AI models or switch the default model</string>
+    <string name="ai_cmd_list_title">Available AI models:</string>
+    <string name="ai_cmd_list_hint">Use /ai &lt;name or model&gt; to switch.</string>
+    <string name="ai_cmd_switched">Switched to %1$s (%2$s · %3$s)</string>
+    <string name="ai_cmd_ambiguous">Multiple profiles match \'%1$s\': %2$s. Please specify the profile name.</string>
+    <string name="ai_cmd_not_found">No AI model matched \'%1$s\'.</string>
+    <string name="ai_cmd_switch_failed">Failed to switch to \'%1$s\'.</string>
+    <string name="ai_cmd_unavailable">AI model switching is not available</string>
+    <string name="ai_cmd_no_profiles">No AI profiles configured.</string>
 </resources>

@@ -39,4 +39,5 @@ class AndroidImStringProvider(private val context: Context) : ImStringProvider {
 
     override fun acpUsage() = context.getString(R.string.acp_cmd_usage)
     override fun acpNotConfigured() = context.getString(R.string.acp_no_server_configured)
+    override fun aiNotConfigured() = context.getString(R.string.ai_cmd_unavailable)
 }

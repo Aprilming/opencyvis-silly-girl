@@ -96,6 +96,7 @@ class AiProfileAdapter(
             ConfigRepository.PROVIDER_OLLAMA -> "Ollama"
             ConfigRepository.PROVIDER_KIMI -> "Kimi"
             ConfigRepository.PROVIDER_DEEPSEEK -> "DeepSeek"
+            ConfigRepository.PROVIDER_GLM -> "GLM"
             else -> "OpenAI Compatible"
         }
 

@@ -240,6 +240,12 @@
             android:theme="@style/Theme.SillyGirl.NoActionBar" />
 
         <activity
+            android:name=".ui.UsageStatsActivity"
+            android:exported="false"
+            android:label="@string/usage_title"
+            android:theme="@style/Theme.SillyGirl.NoActionBar" />
+
+        <activity
             android:name=".ui.AgentHubActivity"
             android:exported="false"
             android:label="@string/agent_hub_title"

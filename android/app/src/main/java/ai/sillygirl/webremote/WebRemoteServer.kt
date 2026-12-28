@@ -206,6 +206,39 @@ interface WebRemoteBridge {
     fun onTooManyFailedAuthAttempts(attempts: Int, remoteAddress: String?) {}
 }
 
+/** Client-selectable capture quality preset. */
+enum class QualityMode(val wireName: String) {
+    AUTO("auto"),
+    ULTRA("ultra"),
+    HIGH("high"),
+    SMOOTH("smooth");
+
+    internal val rank: Int
+        get() = when (this) {
+            SMOOTH -> 0
+            AUTO -> 1
+            HIGH -> 2
+            ULTRA -> 3
+        }
+
+    companion object {
+        fun parse(raw: String?): QualityMode {
+            val normalized = raw?.trim()?.lowercase()
+            return entries.firstOrNull { it.wireName == normalized } ?: AUTO
+        }
+    }
+}
+
+internal data class H264QualityParams(
+    val maxWidth: Int,
+    val targetBitrateBps: Int,
+    val minBitrateBps: Int,
+    val maxBitrateBps: Int,
+    val adaptive: Boolean,
+)
+
+internal data class JpegQualityProfile(val maxWidth: Int, val quality: Int)
+
 /**
  * Minimal noVNC-style remote desktop server.
  *
@@ -228,14 +261,7 @@ class WebRemoteServer(
     companion object {
         private const val TAG = "WebRemoteServer"
         private const val WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
-        private const val HIGH_WIDTH = 720
-        private const val HIGH_QUALITY = 78
-        private const val MEDIUM_WIDTH = 640
-        private const val MEDIUM_QUALITY = 68
-        private const val LOW_WIDTH = 540
-        private const val LOW_QUALITY = 58
-        private const val SHARPEN_QUALITY = 84
-        private const val IDLE_SHARPEN_DELAY_NS = 350_000_000L
+        private const val IDLE_SHARPEN_DELAY_NS = 400_000_000L
         private const val MAX_IN_FLIGHT_FRAMES = 2
         private const val MAX_H264_IN_FLIGHT_FRAMES = 4
         private const val ACK_STALL_TIMEOUT_NS = 1_200_000_000L
@@ -273,6 +299,110 @@ class WebRemoteServer(
             }
             System.arraycopy(frame.data, 0, packet, H264_HEADER_BYTES, frame.data.size)
             return packet
+        }
+
+        internal fun h264QualityParams(mode: QualityMode): H264QualityParams = when (mode) {
+            QualityMode.AUTO -> H264QualityParams(
+                maxWidth = 1080,
+                targetBitrateBps = 5_000_000,
+                minBitrateBps = 2_500_000,
+                maxBitrateBps = 8_000_000,
+                adaptive = true,
+            )
+            QualityMode.ULTRA -> H264QualityParams(
+                maxWidth = 1440,
+                targetBitrateBps = 9_000_000,
+                minBitrateBps = 9_000_000,
+                maxBitrateBps = 12_000_000,
+                adaptive = false,
+            )
+            QualityMode.HIGH -> H264QualityParams(
+                maxWidth = 1080,
+                targetBitrateBps = 6_500_000,
+                minBitrateBps = 6_500_000,
+                maxBitrateBps = 6_500_000,
+                adaptive = false,
+            )
+            QualityMode.SMOOTH -> H264QualityParams(
+                maxWidth = 720,
+                targetBitrateBps = 3_500_000,
+                minBitrateBps = 1_800_000,
+                maxBitrateBps = 3_500_000,
+                adaptive = true,
+            )
+        }
+
+        internal fun h264AdaptiveBitrate(mode: QualityMode, slowestMs: Double): Int {
+            val params = h264QualityParams(mode)
+            if (!params.adaptive) return params.targetBitrateBps
+            return when (mode) {
+                QualityMode.AUTO -> when {
+                    slowestMs >= 220.0 -> 2_500_000
+                    slowestMs >= 110.0 -> 4_000_000
+                    else -> 6_000_000
+                }
+                QualityMode.SMOOTH -> when {
+                    slowestMs >= 220.0 -> 1_800_000
+                    slowestMs >= 110.0 -> 2_500_000
+                    else -> 3_500_000
+                }
+                else -> params.targetBitrateBps
+            }
+        }
+
+        internal fun jpegProfileFor(mode: QualityMode, tier: Int): JpegQualityProfile = when (mode) {
+            QualityMode.AUTO -> when (tier) {
+                0 -> JpegQualityProfile(1080, 85)
+                1 -> JpegQualityProfile(864, 78)
+                else -> JpegQualityProfile(720, 70)
+            }
+            QualityMode.ULTRA -> JpegQualityProfile(1440, 92)
+            QualityMode.HIGH -> JpegQualityProfile(1080, 88)
+            QualityMode.SMOOTH -> if (tier == 0) {
+                JpegQualityProfile(720, 76)
+            } else {
+                JpegQualityProfile(640, 68)
+            }
+        }
+
+        internal fun jpegIdleSharpenProfile(mode: QualityMode): JpegQualityProfile = when (mode) {
+            QualityMode.AUTO -> JpegQualityProfile(1080, 92)
+            QualityMode.ULTRA -> JpegQualityProfile(1440, 92)
+            QualityMode.HIGH -> JpegQualityProfile(1080, 88)
+            QualityMode.SMOOTH -> JpegQualityProfile(720, 86)
+        }
+
+        internal fun selectJpegQuality(
+            mode: QualityMode,
+            currentTier: Int,
+            slowestMs: Double,
+        ): Pair<Int, JpegQualityProfile> {
+            val nextTier = when (mode) {
+                QualityMode.ULTRA, QualityMode.HIGH -> 0
+                QualityMode.AUTO -> when (currentTier) {
+                    0 -> when { // HIGH
+                        slowestMs >= 220.0 -> 2
+                        slowestMs >= 110.0 -> 1
+                        else -> 0
+                    }
+                    1 -> when { // MEDIUM
+                        slowestMs >= 220.0 -> 2
+                        slowestMs <= 65.0 -> 0
+                        else -> 1
+                    }
+                    else -> when { // LOW
+                        slowestMs <= 65.0 -> 0
+                        slowestMs <= 150.0 -> 1
+                        else -> 2
+                    }
+                }
+                QualityMode.SMOOTH -> if (currentTier == 0) {
+                    if (slowestMs >= 110.0) 1 else 0
+                } else {
+                    if (slowestMs <= 65.0) 0 else 1
+                }
+            }
+            return nextTier to jpegProfileFor(mode, nextTier)
         }
     }
 
@@ -359,7 +489,7 @@ class WebRemoteServer(
         runCatching { serverSocket?.close() }
         serverSocket = null
         stopH264Encoder()
-        for (client in clients.toList()) client.close()
+        for (client in clients.toTypedArray()) client.close()
         clients.clear()
         acceptThread?.interrupt()
         pumpThread?.interrupt()
@@ -369,23 +499,33 @@ class WebRemoteServer(
         Log.i(TAG, "Web remote stopped")
     }
 
-    private fun ensureH264Encoder(width: Int, height: Int, fps: Int): H264StreamEncoder? {
+    private fun ensureH264Encoder(
+        width: Int,
+        height: Int,
+        fps: Int,
+        maxWidth: Int,
+        initialBitrateBps: Int,
+        maxBitrateBps: Int,
+    ): H264StreamEncoder? {
         if (h264Unavailable || !bridge.supportsH264()) return null
-        val key = "${width}x${height}"
-        synchronized(h264Lock) {
+        val key = "${width}x${height}@${maxWidth}"
+        val encoder = synchronized(h264Lock) {
             val existing = h264Encoder
             if (existing != null && existing.isAlive() && h264DisplayKey == key) {
                 return existing
             }
             existing?.stop()
             h264Encoder = null
-            val encoder = H264StreamEncoder(
+            val created = H264StreamEncoder(
                 requestedWidth = width,
                 requestedHeight = height,
+                initialBitrateBps = initialBitrateBps,
                 targetFps = if (fps > 0) fps else 30,
-                onFrame = { encoded -> broadcastH264Frame(encoded) }
+                maxWidth = maxWidth,
+                maxBitrateBps = maxBitrateBps,
+                onFrame = { encoded -> broadcastH264Frame(encoded) },
             )
-            if (!encoder.start()) {
+            if (!created.start()) {
                 h264Unavailable = true
                 Log.w(TAG, "Hardware H.264 unavailable on this device; falling back to JPEG")
                 for (client in clients) {
@@ -395,11 +535,23 @@ class WebRemoteServer(
                 }
                 return null
             }
-            h264Encoder = encoder
+            h264Encoder = created
             h264DisplayKey = key
-            return encoder
+            created
         }
+        // Resolution/quality switched: reset per-client decoder state so the new SPS/PPS + IDR is applied cleanly.
+        for (client in clients) {
+            if (client.useH264) {
+                client.onEncoderRestarted()
+                client.sendState()
+            }
+        }
+        encoder.requestKeyFrame()
+        return encoder
     }
+
+    private fun effectiveQualityMode(): QualityMode =
+        clients.maxByOrNull { it.qualityMode.rank }?.qualityMode ?: QualityMode.AUTO
 
     private fun stopH264Encoder() {
         synchronized(h264Lock) {
@@ -571,43 +723,17 @@ class WebRemoteServer(
 
     // ── Frame pump ───────────────────────────────────────────────────────
 
-    private data class QualityProfile(val maxWidth: Int, val quality: Int)
-
-    private fun selectQualityProfile(currentTier: Int, slowestFrameMs: Double): Pair<Int, QualityProfile> {
-        // Hysteresis prevents rapid oscillation between quality tiers.
-        val nextTier = when (currentTier) {
-            0 -> when { // HIGH
-                slowestFrameMs >= 145.0 -> 2
-                slowestFrameMs >= 65.0 -> 1
-                else -> 0
-            }
-            1 -> when { // MEDIUM
-                slowestFrameMs >= 145.0 -> 2
-                slowestFrameMs <= 42.0 -> 0
-                else -> 1
-            }
-            else -> when { // LOW
-                slowestFrameMs <= 42.0 -> 0
-                slowestFrameMs <= 105.0 -> 1
-                else -> 2
-            }
-        }
-        val profile = when (nextTier) {
-            0 -> QualityProfile(HIGH_WIDTH, HIGH_QUALITY)
-            1 -> QualityProfile(MEDIUM_WIDTH, MEDIUM_QUALITY)
-            else -> QualityProfile(LOW_WIDTH, LOW_QUALITY)
-        }
-        return nextTier to profile
-    }
-
     private fun pumpLoop() {
         var lastGeneration: Long? = null
         var lastHash = 0
         var lastCaptureAtNs = 0L
         var lastMotionAtNs = 0L
-        var lastSentQuality = HIGH_QUALITY
+        var lastSentQuality = jpegIdleSharpenProfile(QualityMode.AUTO).quality
         var qualityTier = 0
         var lastSignature = ""
+        var lastH264BitrateBps = 0
+        var lastH264MotionAtNs = 0L
+        var lastH264Encoder: H264StreamEncoder? = null
 
         while (isRunning) {
             try {
@@ -616,7 +742,10 @@ class WebRemoteServer(
                     lastHash = 0
                     lastSignature = ""
                     qualityTier = 0
-                    lastSentQuality = HIGH_QUALITY
+                    lastSentQuality = jpegIdleSharpenProfile(QualityMode.AUTO).quality
+                    lastH264BitrateBps = 0
+                    lastH264MotionAtNs = 0L
+                    lastH264Encoder = null
                     stopH264Encoder()
                     Thread.sleep(250)
                     continue
@@ -637,13 +766,33 @@ class WebRemoteServer(
 
                 val nowNs = System.nanoTime()
                 val force = forceNextFrame
+                val qualityMode = effectiveQualityMode()
+                val h264Params = h264QualityParams(qualityMode)
+                val jpegSharpenProfile = jpegIdleSharpenProfile(qualityMode)
 
                 val h264Requested = clients.any { it.useH264 }
                 val activeEncoder = if (h264Requested && bridge.supportsH264()) {
-                    ensureH264Encoder(info.width, info.height, effectiveFps(requestedFps, info.maxFps))
+                    ensureH264Encoder(
+                        info.width,
+                        info.height,
+                        effectiveFps(requestedFps, info.maxFps),
+                        h264Params.maxWidth,
+                        h264Params.targetBitrateBps,
+                        h264Params.maxBitrateBps,
+                    )
                 } else {
                     if (h264Encoder != null) stopH264Encoder()
                     null
+                }
+
+                if (activeEncoder == null) {
+                    lastH264Encoder = null
+                    lastH264BitrateBps = 0
+                    lastH264MotionAtNs = 0L
+                } else if (activeEncoder !== lastH264Encoder) {
+                    lastH264Encoder = activeEncoder
+                    lastH264BitrateBps = activeEncoder.currentBitrateBps
+                    lastH264MotionAtNs = 0L
                 }
 
                 val readyH264 = if (activeEncoder != null) {
@@ -672,12 +821,22 @@ class WebRemoteServer(
 
                 val needIdleSharpen = readyJpeg.isNotEmpty() &&
                     !force &&
-                    lastSentQuality < HIGH_QUALITY &&
+                    lastSentQuality < jpegSharpenProfile.quality &&
                     lastMotionAtNs != 0L &&
                     (nowNs - lastMotionAtNs) >= IDLE_SHARPEN_DELAY_NS
 
-                if (hasLocalReader && !force && !needIdleSharpen && generation == lastGeneration) {
-                    val waitMs = if (readyJpeg.isNotEmpty() && lastSentQuality < HIGH_QUALITY) 50L else 120L
+                val h264Degraded = activeEncoder != null &&
+                    readyH264.isNotEmpty() &&
+                    lastH264BitrateBps > 0 &&
+                    lastH264BitrateBps < h264Params.targetBitrateBps - 100_000
+                val needH264IdleSharpen = h264Degraded &&
+                    !force &&
+                    lastH264MotionAtNs != 0L &&
+                    (nowNs - lastH264MotionAtNs) >= IDLE_SHARPEN_DELAY_NS
+
+                if (hasLocalReader && !force && !needIdleSharpen && !needH264IdleSharpen && generation == lastGeneration) {
+                    val sharpenPending = (readyJpeg.isNotEmpty() && lastSentQuality < jpegSharpenProfile.quality) || h264Degraded
+                    val waitMs = if (sharpenPending) 50L else 120L
                     bridge.waitForNextFrame(generation!!, waitMs)
                     continue
                 }
@@ -688,28 +847,32 @@ class WebRemoteServer(
                 // Fast hardware H.264 path (zero JPEG encode, zero full-res Bitmap copy).
                 if (activeEncoder != null && readyH264.isNotEmpty()) {
                     val slowestH264Ms = readyH264.maxOfOrNull { it.estimatedFrameMs() } ?: 20.0
-                    val targetBitrate = when {
-                        slowestH264Ms >= 130.0 -> 1_600_000
-                        slowestH264Ms >= 65.0 -> 2_600_000
-                        else -> 3_800_000
-                    }
-                    activeEncoder.updateBitrate(targetBitrate)
-                    if (force || readyH264.any { it.needsKeyFrame }) {
+                    if (needH264IdleSharpen) {
+                        // Motion stopped after adaptive downshift: restore target bitrate and send a fresh IDR.
+                        activeEncoder.updateBitrate(h264Params.targetBitrateBps)
                         activeEncoder.requestKeyFrame()
+                    } else {
+                        val targetBitrate = h264AdaptiveBitrate(qualityMode, slowestH264Ms)
+                        activeEncoder.updateBitrate(targetBitrate)
+                        if (force || readyH264.any { it.needsKeyFrame }) {
+                            activeEncoder.requestKeyFrame()
+                        }
                     }
                     val renderedGen = bridge.renderLatestFrameForH264(activeEncoder)
                     if (renderedGen != null) {
                         updatedGeneration = renderedGen
+                        lastH264BitrateBps = activeEncoder.currentBitrateBps
+                        lastH264MotionAtNs = nowNs
                     }
                 }
 
                 // Fallback / compatible JPEG path for clients not using H.264.
                 if (readyJpeg.isNotEmpty()) {
                     val slowestMs = readyJpeg.maxOfOrNull { it.estimatedFrameMs() } ?: 20.0
-                    val (nextTier, adaptiveProfile) = selectQualityProfile(qualityTier, slowestMs)
+                    val (nextTier, adaptiveProfile) = selectJpegQuality(qualityMode, qualityTier, slowestMs)
                     qualityTier = nextTier
                     val profile = if (needIdleSharpen) {
-                        QualityProfile(HIGH_WIDTH, SHARPEN_QUALITY)
+                        jpegSharpenProfile
                     } else {
                         adaptiveProfile
                     }
@@ -958,6 +1121,9 @@ class WebRemoteServer(
         var useH264 = false
             private set
         @Volatile
+        var qualityMode: QualityMode = QualityMode.AUTO
+            private set
+        @Volatile
         var needsKeyFrame = false
             private set
         @Volatile
@@ -1061,6 +1227,14 @@ class WebRemoteServer(
             }
         }
 
+        fun onEncoderRestarted() {
+            needsKeyFrame = true
+            sentConfig = false
+            synchronized(queueLock) { frameQueue.clear() }
+            inFlightFrames.set(0)
+            synchronized(metricsLock) { sentTimestampsNs.clear() }
+        }
+
         fun fallbackToJpeg() {
             if (!useH264) return
             useH264 = false
@@ -1076,6 +1250,7 @@ class WebRemoteServer(
             val info = bridge.displayInfo()
             val effective = effectiveFps(requestedFps, info.maxFps)
             val activeCodec = if (useH264 && !h264Unavailable && bridge.supportsH264()) "h264" else "jpeg"
+            val encoder = if (activeCodec == "h264") synchronized(h264Lock) { h264Encoder } else null
             sendJson(
                 JSONObject()
                     .put("t", "state")
@@ -1089,6 +1264,9 @@ class WebRemoteServer(
                     .put("fps", effective)
                     .put("screenOn", info.screenOn)
                     .put("codec", activeCodec)
+                    .put("quality", qualityMode.wireName)
+                    .put("encodedWidth", encoder?.width ?: 0)
+                    .put("encodedHeight", encoder?.height ?: 0)
             )
         }
 
@@ -1354,6 +1532,9 @@ class WebRemoteServer(
                         clientSupportsAck = true
                     }
                     applyCodecPreference(message.optString("codec", "jpeg"))
+                    if (message.has("quality")) {
+                        applyQualityPreference(message.optString("quality"))
+                    }
                     if (message.has("fps")) {
                         applyFps(message.opt("fps"))
                     }
@@ -1364,6 +1545,19 @@ class WebRemoteServer(
                     applyCodecPreference(message.optString("codec", "jpeg"))
                     forceNextFrame = true
                     sendState()
+                }
+                "quality" -> {
+                    val rawMode = if (message.has("mode")) {
+                        message.optString("mode")
+                    } else {
+                        message.optString("quality", "auto")
+                    }
+                    applyQualityPreference(rawMode)
+                    for (client in clients) {
+                        if (client.useH264) client.needsKeyFrame = true
+                        client.sendState()
+                    }
+                    requestH264KeyFrame()
                 }
                 "keyframe" -> {
                     if (useH264) {
@@ -1551,6 +1745,15 @@ class WebRemoteServer(
                     }
                 }
                 "ping" -> sendJson(JSONObject().put("t", "pong"))
+            }
+        }
+
+        private fun applyQualityPreference(raw: String?) {
+            qualityMode = QualityMode.parse(raw)
+            forceNextFrame = true
+            if (useH264) {
+                needsKeyFrame = true
+                requestH264KeyFrame()
             }
         }
 

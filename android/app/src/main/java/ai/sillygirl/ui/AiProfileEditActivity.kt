@@ -73,6 +73,7 @@ class AiProfileEditActivity : BaseActivity() {
             ConfigRepository.PROVIDER_OLLAMA to findViewById(R.id.pill_ollama),
             ConfigRepository.PROVIDER_KIMI to findViewById(R.id.pill_kimi),
             ConfigRepository.PROVIDER_DEEPSEEK to findViewById(R.id.pill_deepseek),
+            ConfigRepository.PROVIDER_GLM to findViewById(R.id.pill_glm),
         )
 
         selectedProvider = existing?.provider ?: ConfigRepository.PROVIDER_OPENAI

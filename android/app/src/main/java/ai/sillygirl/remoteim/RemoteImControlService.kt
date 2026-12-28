@@ -15,7 +15,9 @@ import ai.sillygirl.App
 import ai.sillygirl.R
 import ai.sillygirl.acp.AcpClient
 import ai.sillygirl.acp.AcpServerRepository
+import ai.sillygirl.config.AiModelCommandHandler
 import ai.sillygirl.config.ConfigRepository
+import ai.sillygirl.config.ProfileRepository
 import ai.sillygirl.db.ChatHistoryRepository
 import ai.sillygirl.db.SkillRepository
 import ai.sillygirl.engine.SlashCommands
@@ -113,6 +115,17 @@ class RemoteImControlService : Service() {
             stringProvider,
             helpProvider = { buildImHelpText() },
             acpChannelRunner = { channelId, chatId, prompt -> runDirectAcp(channelId, chatId, prompt) },
+            aiRunner = { rest ->
+                // ProfileRepository.switchTo is @MainThread; keep the handler
+                // on the main dispatcher even when invoked from IM coroutines.
+                withContext(Dispatchers.Main.immediate) {
+                    val handler = AiModelCommandHandler(
+                        ProfileRepository(config, this@RemoteImControlService),
+                        AiModelCommandHandler.Strings.fromContext(this@RemoteImControlService),
+                    )
+                    handler.handle(rest)
+                }
+            },
         )
         channelManager.setRouter(router)
         App.imPairingManager = pairingManager
@@ -252,6 +265,7 @@ class RemoteImControlService : Service() {
         val builtIn = listOf(
             SlashCommands.HelpEntry("/help", getString(R.string.input_tool_help_desc)),
             SlashCommands.HelpEntry("/acp <prompt>", getString(R.string.input_tool_acp_desc)),
+            SlashCommands.HelpEntry("/ai [model]", getString(R.string.input_tool_ai_desc)),
             SlashCommands.HelpEntry("/status", getString(R.string.input_tool_status_desc)),
             SlashCommands.HelpEntry("/stop", getString(R.string.input_tool_stop_desc)),
             SlashCommands.HelpEntry("/new", getString(R.string.input_tool_new_chat_desc)),
